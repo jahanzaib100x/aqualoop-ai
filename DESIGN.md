@@ -1,0 +1,2 @@
+# Design baseline
+AquaLoop Control desktop and AquaLoop Home mobile. Teal/navy, accessible contrast, clear units, status text not color alone. Mobile overview first, desktop sidebar, tank cards, forecast, agent timeline, incidents, supply approval. Clearly mark real/manual/simulated, stale, pending, failed and estimated data. No fake charts or successful actions. Stitch design timebox 90 minutes; export screenshots/code if supported. Freeze design before coding.
