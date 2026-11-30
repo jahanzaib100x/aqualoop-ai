@@ -1,0 +1,97 @@
+{
+  "synthetic_fixture": true,
+  "data_notice": "SYNTHETIC MOCK DATA — NOT LIVE TELEMETRY",
+  "scenario": "circular_recovery_verified",
+  "is_fictional": true,
+  "state": {
+    "site_id": "11111111-1111-4111-8111-111111111111",
+    "name": "Circular Bench Demo (Synthetic)",
+    "mode": "real",
+    "demo_scale_label": "bench_demo",
+    "utc_now": "2026-11-30T11:00:00Z",
+    "reserve_liters": 5.0,
+    "nonpotable_reuse_approved": true,
+    "incidents_open": 0,
+    "tanks": [
+      {
+        "id": "22222222-2222-4222-8222-222222222221",
+        "name": "Fresh Tank",
+        "kind": "fresh",
+        "capacity_liters": 20.0,
+        "current_liters": 12.0,
+        "source": "sensor",
+        "observed_at": "2026-11-30T10:59:50Z",
+        "stale": false,
+        "sensor_health": "ok",
+        "sensor_fault_reason": null,
+        "last_valid_liters": 12.0,
+        "last_valid_observed_at": "2026-11-30T10:59:50Z",
+        "is_calibrated": true
+      },
+      {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "name": "Grey Tank",
+        "kind": "grey",
+        "capacity_liters": 15.0,
+        "current_liters": 6.4,
+        "source": "sensor",
+        "observed_at": "2026-11-30T10:59:50Z",
+        "stale": false,
+        "sensor_health": "ok",
+        "sensor_fault_reason": null,
+        "last_valid_liters": 6.4,
+        "last_valid_observed_at": "2026-11-30T10:59:50Z",
+        "is_calibrated": true
+      },
+      {
+        "id": "22222222-2222-4222-8222-222222222223",
+        "name": "Recovered Non-Potable Tank",
+        "kind": "recovered",
+        "capacity_liters": 15.0,
+        "current_liters": 5.2,
+        "source": "sensor",
+        "observed_at": "2026-11-30T10:59:50Z",
+        "stale": false,
+        "sensor_health": "ok",
+        "sensor_fault_reason": null,
+        "last_valid_liters": 5.2,
+        "last_valid_observed_at": "2026-11-30T10:59:50Z",
+        "is_calibrated": true
+      }
+    ],
+    "pumps": [
+      {
+        "id": "33333333-3333-4333-8333-333333333332",
+        "name": "Grey-to-Recovered Pump",
+        "pump_role": "recovery",
+        "source_tank_id": "22222222-2222-4222-8222-222222222222",
+        "destination_tank_id": "22222222-2222-4222-8222-222222222223",
+        "status": "off",
+        "locked": false,
+        "lock_reason": null,
+        "autonomous_allowed": true,
+        "last_status_observed_at": "2026-11-30T10:59:50Z"
+      }
+    ],
+    "devices": []
+  },
+  "recovery_runs": [
+    {
+      "id": "88888888-8888-4888-8888-888888888881",
+      "command_id": "99999999-9999-4999-8999-999999999991",
+      "source_tank_id": "22222222-2222-4222-8222-222222222222",
+      "destination_tank_id": "22222222-2222-4222-8222-222222222223",
+      "source_before_liters": 9.0,
+      "source_after_liters": 6.4,
+      "destination_before_liters": 2.7,
+      "destination_after_liters": 5.2,
+      "verified_liters": 2.5,
+      "physical_completed_at": "2026-11-30T10:58:00Z",
+      "verify_after_utc": "2026-11-30T10:58:15Z",
+      "status": "verified",
+      "verification_note": "Synthetic fixture verified transfer after settlement window.",
+      "verified_at": "2026-11-30T10:58:30Z",
+      "created_at": "2026-11-30T10:57:40Z"
+    }
+  ]
+}
