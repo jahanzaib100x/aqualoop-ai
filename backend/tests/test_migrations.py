@@ -810,4 +810,3 @@ def test_apply_migrations_script_requires_explicit_confirm_and_reads_approved_di
 
     # Refuses --commit without explicit --confirm-apply before touching any DB connection
     assert module.main(["--commit"]) == 2
-

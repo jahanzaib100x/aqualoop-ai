@@ -11,12 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.agent.boundary import AgentBoundary
+from app.auth.jwt import SupabaseJWTVerifier
 from app.config import Settings, load_settings
 from app.db.boundary import DatabaseBoundary
 from app.db.context import TenantContextManager
 from app.errors import register_exception_handlers
 from app.logging_config import configure_logging
-from app.routers import health
+from app.routers import assets, devices, health, operations, simulation, sites, state, supply
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     db_boundary = DatabaseBoundary(runtime_settings)
     db_context = TenantContextManager(db_boundary)
+    jwt_verifier = SupabaseJWTVerifier(runtime_settings)
     agent_boundary = AgentBoundary(runtime_settings)
 
     @asynccontextmanager
@@ -49,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.settings = runtime_settings
     application.state.db = db_boundary
     application.state.db_context = db_context
+    application.state.jwt_verifier = jwt_verifier
     application.state.agent = agent_boundary
 
     application.add_middleware(
@@ -66,6 +69,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(application)
     application.include_router(health.router, prefix="/api/v1")
+    application.include_router(sites.router, prefix="/api/v1")
+    application.include_router(assets.router, prefix="/api/v1")
+    application.include_router(state.router, prefix="/api/v1")
+    application.include_router(supply.router, prefix="/api/v1")
+    application.include_router(operations.router, prefix="/api/v1")
+    application.include_router(devices.router, prefix="/api/v1")
+    application.include_router(simulation.router, prefix="/api/v1")
 
     return application
 

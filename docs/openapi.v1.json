@@ -1,0 +1,7124 @@
+{
+  "components": {
+    "schemas": {
+      "AgentActionOut": {
+        "properties": {
+          "args": {
+            "additionalProperties": true,
+            "title": "Args",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "result": {
+            "additionalProperties": true,
+            "title": "Result",
+            "type": "object"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "sequence_no": {
+            "title": "Sequence No",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "succeeded",
+              "failed",
+              "denied"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "sequence_no",
+          "tool",
+          "args",
+          "result",
+          "status",
+          "duration_ms",
+          "created_at"
+        ],
+        "title": "AgentActionOut",
+        "type": "object"
+      },
+      "AgentRunDetailResponse": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/AgentActionOut"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "run": {
+            "$ref": "#/components/schemas/AgentRunOut"
+          }
+        },
+        "required": [
+          "run",
+          "actions"
+        ],
+        "title": "AgentRunDetailResponse",
+        "type": "object"
+      },
+      "AgentRunOut": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "model_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Name"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gemini_developer_api",
+                  "vertex_ai"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "site_id": {
+            "format": "uuid",
+            "title": "Site Id",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed",
+              "timed_out",
+              "debounced"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "tool_calls_count": {
+            "title": "Tool Calls Count",
+            "type": "integer"
+          },
+          "trigger": {
+            "enum": [
+              "low_reserve",
+              "supply_delay",
+              "leak",
+              "recovery_opportunity",
+              "verify_recovery",
+              "manual_review",
+              "scheduled_check"
+            ],
+            "title": "Trigger",
+            "type": "string"
+          },
+          "triggered_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triggered By"
+          }
+        },
+        "required": [
+          "id",
+          "site_id",
+          "trigger",
+          "status",
+          "idempotency_key",
+          "triggered_by",
+          "model_name",
+          "provider",
+          "tool_calls_count",
+          "summary",
+          "error_code",
+          "error_message",
+          "started_at",
+          "completed_at",
+          "created_at"
+        ],
+        "title": "AgentRunOut",
+        "type": "object"
+      },
+      "AgentRunsListResponse": {
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/AgentRunOut"
+            },
+            "title": "Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "runs"
+        ],
+        "title": "AgentRunsListResponse",
+        "type": "object"
+      },
+      "DataProvenanceOut": {
+        "properties": {
+          "manual_readings": {
+            "title": "Manual Readings",
+            "type": "integer"
+          },
+          "sensor_readings": {
+            "title": "Sensor Readings",
+            "type": "integer"
+          },
+          "simulated_readings": {
+            "title": "Simulated Readings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sensor_readings",
+          "manual_readings",
+          "simulated_readings"
+        ],
+        "title": "DataProvenanceOut",
+        "type": "object"
+      },
+      "DeletedResponse": {
+        "properties": {
+          "deleted": {
+            "const": true,
+            "default": true,
+            "title": "Deleted",
+            "type": "boolean"
+          }
+        },
+        "title": "DeletedResponse",
+        "type": "object"
+      },
+      "DeviceCommandAckRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "accepted",
+              "rejected",
+              "completed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "DeviceCommandAckRequest",
+        "type": "object"
+      },
+      "DeviceCommandAckResponse": {
+        "properties": {
+          "command_id": {
+            "format": "uuid",
+            "title": "Command Id",
+            "type": "string"
+          },
+          "deduplicated": {
+            "title": "Deduplicated",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "dispatched",
+              "accepted",
+              "rejected",
+              "completed",
+              "failed",
+              "expired",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command_id",
+          "status",
+          "deduplicated"
+        ],
+        "title": "DeviceCommandAckResponse",
+        "type": "object"
+      },
+      "DeviceCommandPollResponse": {
+        "properties": {
+          "command": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceNextCommandOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "server_utc": {
+            "format": "date-time",
+            "title": "Server Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command",
+          "server_utc"
+        ],
+        "title": "DeviceCommandPollResponse",
+        "type": "object"
+      },
+      "DeviceCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "device_kind": {
+            "enum": [
+              "esp32",
+              "virtual"
+            ],
+            "title": "Device Kind",
+            "type": "string"
+          },
+          "firmware_version": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firmware Version"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "device_kind"
+        ],
+        "title": "DeviceCreateRequest",
+        "type": "object"
+      },
+      "DeviceCreateResponse": {
+        "properties": {
+          "device": {
+            "$ref": "#/components/schemas/DeviceOut"
+          },
+          "device_secret": {
+            "title": "Device Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device",
+          "device_secret"
+        ],
+        "title": "DeviceCreateResponse",
+        "type": "object"
+      },
+      "DeviceNextCommandOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "start",
+              "stop"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dispatch_attempt": {
+            "title": "Dispatch Attempt",
+            "type": "integer"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pump_id": {
+            "format": "uuid",
+            "title": "Pump Id",
+            "type": "string"
+          },
+          "stop_barrier_seq": {
+            "title": "Stop Barrier Seq",
+            "type": "integer"
+          },
+          "ttl_seconds": {
+            "title": "Ttl Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "pump_id",
+          "action",
+          "duration_seconds",
+          "expires_at",
+          "ttl_seconds",
+          "stop_barrier_seq",
+          "created_at",
+          "dispatch_attempt"
+        ],
+        "title": "DeviceNextCommandOut",
+        "type": "object"
+      },
+      "DeviceOut": {
+        "properties": {
+          "assigned_tank_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Assigned Tank Ids",
+            "type": "array"
+          },
+          "device_kind": {
+            "enum": [
+              "esp32",
+              "virtual"
+            ],
+            "title": "Device Kind",
+            "type": "string"
+          },
+          "firmware_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firmware Version"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_boot_id": {
+            "title": "Last Boot Id",
+            "type": "integer"
+          },
+          "last_faults": {
+            "items": {},
+            "title": "Last Faults",
+            "type": "array"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "last_sequence": {
+            "title": "Last Sequence",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "safety_flags": {
+            "additionalProperties": true,
+            "title": "Safety Flags",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "revoked"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "device_kind",
+          "status",
+          "firmware_version",
+          "last_seen_at",
+          "last_boot_id",
+          "last_sequence",
+          "safety_flags",
+          "last_faults",
+          "assigned_tank_ids"
+        ],
+        "title": "DeviceOut",
+        "type": "object"
+      },
+      "DeviceRevokeResponse": {
+        "properties": {
+          "device_id": {
+            "format": "uuid",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "revoked",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_id",
+          "status"
+        ],
+        "title": "DeviceRevokeResponse",
+        "type": "object"
+      },
+      "DeviceSecretRotateResponse": {
+        "properties": {
+          "device_id": {
+            "format": "uuid",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "device_secret": {
+            "title": "Device Secret",
+            "type": "string"
+          },
+          "rotated_at": {
+            "format": "date-time",
+            "title": "Rotated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_id",
+          "device_secret",
+          "rotated_at"
+        ],
+        "title": "DeviceSecretRotateResponse",
+        "type": "object"
+      },
+      "DeviceTankAssignRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "sensor_channel": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensor Channel"
+          }
+        },
+        "title": "DeviceTankAssignRequest",
+        "type": "object"
+      },
+      "DeviceTankAssignmentOut": {
+        "properties": {
+          "device_id": {
+            "format": "uuid",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "sensor_channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensor Channel"
+          },
+          "tank_id": {
+            "format": "uuid",
+            "title": "Tank Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_id",
+          "tank_id",
+          "sensor_channel"
+        ],
+        "title": "DeviceTankAssignmentOut",
+        "type": "object"
+      },
+      "DeviceTelemetryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "boot_id": {
+            "minimum": 0.0,
+            "title": "Boot Id",
+            "type": "integer"
+          },
+          "boot_session_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Boot Session Id",
+            "type": "string"
+          },
+          "destination_full": {
+            "default": false,
+            "title": "Destination Full",
+            "type": "boolean"
+          },
+          "event_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "faults": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Faults",
+            "type": "array"
+          },
+          "firmware_version": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firmware Version"
+          },
+          "leak_detected": {
+            "default": false,
+            "title": "Leak Detected",
+            "type": "boolean"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "physical_reset_cleared": {
+            "default": false,
+            "title": "Physical Reset Cleared",
+            "type": "boolean"
+          },
+          "pumps": {
+            "items": {
+              "$ref": "#/components/schemas/TelemetryPumpStatusIn"
+            },
+            "title": "Pumps",
+            "type": "array"
+          },
+          "sequence": {
+            "minimum": 0.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "source_low": {
+            "default": false,
+            "title": "Source Low",
+            "type": "boolean"
+          },
+          "tanks": {
+            "items": {
+              "$ref": "#/components/schemas/TelemetryTankReadingIn"
+            },
+            "title": "Tanks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "event_id",
+          "boot_id",
+          "boot_session_id",
+          "sequence",
+          "observed_at"
+        ],
+        "title": "DeviceTelemetryRequest",
+        "type": "object"
+      },
+      "DeviceTelemetryResponse": {
+        "properties": {
+          "accepted": {
+            "const": true,
+            "default": true,
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "deduplicated": {
+            "title": "Deduplicated",
+            "type": "boolean"
+          },
+          "server_utc": {
+            "format": "date-time",
+            "title": "Server Utc",
+            "type": "string"
+          },
+          "state_updated": {
+            "title": "State Updated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deduplicated",
+          "state_updated",
+          "server_utc"
+        ],
+        "title": "DeviceTelemetryResponse",
+        "type": "object"
+      },
+      "DevicesListResponse": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceOut"
+            },
+            "title": "Devices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "devices"
+        ],
+        "title": "DevicesListResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "description": "Contract response payload for GET /api/v1/health.",
+        "properties": {
+          "db_reachable": {
+            "title": "Db Reachable",
+            "type": "boolean"
+          },
+          "service": {
+            "const": "aqualoop-api",
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "utc_now": {
+            "title": "Utc Now",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "utc_now",
+          "db_reachable"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "IncidentManagerOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "leak",
+              "low_reserve",
+              "supply_delay",
+              "sensor_stale",
+              "sensor_fault",
+              "pump_fault",
+              "recovery_unverified",
+              "unauthorized_command",
+              "agent_failure"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "severity",
+          "status",
+          "resolved_at",
+          "created_at",
+          "details",
+          "run_id",
+          "resolved_by",
+          "resolution_note"
+        ],
+        "title": "IncidentManagerOut",
+        "type": "object"
+      },
+      "IncidentResidentOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "leak",
+              "low_reserve",
+              "supply_delay",
+              "sensor_stale",
+              "sensor_fault",
+              "pump_fault",
+              "recovery_unverified",
+              "unauthorized_command",
+              "agent_failure"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "severity",
+          "status",
+          "resolved_at",
+          "created_at"
+        ],
+        "title": "IncidentResidentOut",
+        "type": "object"
+      },
+      "IncidentResolveRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "IncidentResolveRequest",
+        "type": "object"
+      },
+      "IncidentsListResponse": {
+        "properties": {
+          "incidents": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/IncidentManagerOut"
+                },
+                {
+                  "$ref": "#/components/schemas/IncidentResidentOut"
+                }
+              ]
+            },
+            "title": "Incidents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "incidents"
+        ],
+        "title": "IncidentsListResponse",
+        "type": "object"
+      },
+      "ManualReadingCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "current_liters": {
+            "title": "Current Liters",
+            "type": "number"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "tank_id": {
+            "format": "uuid",
+            "title": "Tank Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tank_id",
+          "current_liters"
+        ],
+        "title": "ManualReadingCreateRequest",
+        "type": "object"
+      },
+      "MembershipCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "enum": [
+              "manager",
+              "resident"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "role"
+        ],
+        "title": "MembershipCreateRequest",
+        "type": "object"
+      },
+      "MembershipOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "manager",
+              "resident"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "role",
+          "created_at"
+        ],
+        "title": "MembershipOut",
+        "type": "object"
+      },
+      "MembershipUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "enum": [
+              "manager",
+              "resident"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "MembershipUpdateRequest",
+        "type": "object"
+      },
+      "MembershipsListResponse": {
+        "properties": {
+          "memberships": {
+            "items": {
+              "$ref": "#/components/schemas/MembershipOut"
+            },
+            "title": "Memberships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "memberships"
+        ],
+        "title": "MembershipsListResponse",
+        "type": "object"
+      },
+      "ProcurementDecisionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ProcurementDecisionRequest",
+        "type": "object"
+      },
+      "ProcurementOut": {
+        "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "arrival_feasibility": {
+            "enum": [
+              "feasible",
+              "too_late",
+              "unknown"
+            ],
+            "title": "Arrival Feasibility",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note"
+          },
+          "estimated_cost_pkr": {
+            "title": "Estimated Cost Pkr",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "liters": {
+            "title": "Liters",
+            "type": "number"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "shortage_fingerprint": {
+            "title": "Shortage Fingerprint",
+            "type": "string"
+          },
+          "shortfall_snapshot_liters": {
+            "title": "Shortfall Snapshot Liters",
+            "type": "number"
+          },
+          "site_id": {
+            "format": "uuid",
+            "title": "Site Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "approved",
+              "rejected",
+              "superseded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
+          },
+          "supplier_id": {
+            "format": "uuid",
+            "title": "Supplier Id",
+            "type": "string"
+          },
+          "supplier_is_fictional": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Is Fictional"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          }
+        },
+        "required": [
+          "id",
+          "site_id",
+          "supplier_id",
+          "supplier_name",
+          "supplier_is_fictional",
+          "run_id",
+          "liters",
+          "estimated_cost_pkr",
+          "shortfall_snapshot_liters",
+          "shortage_fingerprint",
+          "arrival_feasibility",
+          "status",
+          "supersedes_id",
+          "rationale",
+          "approved_by",
+          "approved_at",
+          "decision_note",
+          "created_at"
+        ],
+        "title": "ProcurementOut",
+        "type": "object"
+      },
+      "ProcurementsListResponse": {
+        "properties": {
+          "procurements": {
+            "items": {
+              "$ref": "#/components/schemas/ProcurementOut"
+            },
+            "title": "Procurements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "procurements"
+        ],
+        "title": "ProcurementsListResponse",
+        "type": "object"
+      },
+      "PumpCommandCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "start",
+              "stop"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "maximum": 600.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "idempotency_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "pump_id": {
+            "format": "uuid",
+            "title": "Pump Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pump_id",
+          "action",
+          "idempotency_key"
+        ],
+        "title": "PumpCommandCreateRequest",
+        "type": "object"
+      },
+      "PumpCommandOut": {
+        "properties": {
+          "ack_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ack Reason"
+          },
+          "acked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acked At"
+          },
+          "action": {
+            "enum": [
+              "start",
+              "stop"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dispatch_attempts": {
+            "title": "Dispatch Attempts",
+            "type": "integer"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "idempotent_replay": {
+            "default": false,
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          },
+          "issued_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued By"
+          },
+          "last_dispatched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Dispatched At"
+          },
+          "pump_id": {
+            "format": "uuid",
+            "title": "Pump Id",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "dispatched",
+              "accepted",
+              "rejected",
+              "completed",
+              "failed",
+              "expired",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "stop_barrier_seq": {
+            "title": "Stop Barrier Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "pump_id",
+          "action",
+          "duration_seconds",
+          "expires_at",
+          "status",
+          "stop_barrier_seq",
+          "dispatch_attempts",
+          "last_dispatched_at",
+          "ack_reason",
+          "acked_at",
+          "issued_by",
+          "run_id",
+          "created_at"
+        ],
+        "title": "PumpCommandOut",
+        "type": "object"
+      },
+      "PumpCommandsListResponse": {
+        "properties": {
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/PumpCommandOut"
+            },
+            "title": "Commands",
+            "type": "array"
+          }
+        },
+        "required": [
+          "commands"
+        ],
+        "title": "PumpCommandsListResponse",
+        "type": "object"
+      },
+      "PumpCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "destination_tank_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Tank Id"
+          },
+          "device_id": {
+            "format": "uuid",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "max_runtime_seconds": {
+            "default": 30,
+            "maximum": 600.0,
+            "minimum": 1.0,
+            "title": "Max Runtime Seconds",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "pump_role": {
+            "enum": [
+              "bench_test",
+              "transfer",
+              "recovery"
+            ],
+            "title": "Pump Role",
+            "type": "string"
+          },
+          "required_safety_sensors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Safety Sensors",
+            "type": "array"
+          },
+          "source_tank_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Tank Id"
+          }
+        },
+        "required": [
+          "name",
+          "device_id",
+          "pump_role"
+        ],
+        "title": "PumpCreateRequest",
+        "type": "object"
+      },
+      "PumpManagerOut": {
+        "description": "Full pump operational projection returned to managers.",
+        "properties": {
+          "autonomous_allowed": {
+            "title": "Autonomous Allowed",
+            "type": "boolean"
+          },
+          "commissioned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commissioned At"
+          },
+          "commissioned_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commissioned By"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "destination_tank_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Tank Id"
+          },
+          "device_id": {
+            "format": "uuid",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "fault_flags": {
+            "items": {},
+            "title": "Fault Flags",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_status_observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status Observed At"
+          },
+          "lock_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lock Reason"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "max_runtime_seconds": {
+            "title": "Max Runtime Seconds",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pump_role": {
+            "enum": [
+              "bench_test",
+              "transfer",
+              "recovery"
+            ],
+            "title": "Pump Role",
+            "type": "string"
+          },
+          "required_safety_sensors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Safety Sensors",
+            "type": "array"
+          },
+          "safety_sensors_verified": {
+            "title": "Safety Sensors Verified",
+            "type": "boolean"
+          },
+          "source_tank_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Tank Id"
+          },
+          "status": {
+            "enum": [
+              "off",
+              "on",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "stop_barrier_seq": {
+            "title": "Stop Barrier Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pump_role",
+          "source_tank_id",
+          "destination_tank_id",
+          "status",
+          "locked",
+          "lock_reason",
+          "autonomous_allowed",
+          "last_status_observed_at",
+          "device_id",
+          "max_runtime_seconds",
+          "required_safety_sensors",
+          "safety_sensors_verified",
+          "commissioned_at",
+          "commissioned_by",
+          "fault_flags",
+          "stop_barrier_seq",
+          "created_at"
+        ],
+        "title": "PumpManagerOut",
+        "type": "object"
+      },
+      "PumpPatchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "destination_tank_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Tank Id"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id"
+          },
+          "max_runtime_seconds": {
+            "anyOf": [
+              {
+                "maximum": 600.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Runtime Seconds"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "pump_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bench_test",
+                  "transfer",
+                  "recovery"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pump Role"
+          },
+          "required_safety_sensors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Safety Sensors"
+          },
+          "source_tank_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Tank Id"
+          }
+        },
+        "title": "PumpPatchRequest",
+        "type": "object"
+      },
+      "PumpResidentOut": {
+        "description": "Sanitized pump projection returned to residents (omits commissioning/internal fields).",
+        "properties": {
+          "autonomous_allowed": {
+            "title": "Autonomous Allowed",
+            "type": "boolean"
+          },
+          "destination_tank_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Tank Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_status_observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status Observed At"
+          },
+          "lock_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lock Reason"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pump_role": {
+            "enum": [
+              "bench_test",
+              "transfer",
+              "recovery"
+            ],
+            "title": "Pump Role",
+            "type": "string"
+          },
+          "source_tank_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Tank Id"
+          },
+          "status": {
+            "enum": [
+              "off",
+              "on",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pump_role",
+          "source_tank_id",
+          "destination_tank_id",
+          "status",
+          "locked",
+          "lock_reason",
+          "autonomous_allowed",
+          "last_status_observed_at"
+        ],
+        "title": "PumpResidentOut",
+        "type": "object"
+      },
+      "PumpStateOut": {
+        "properties": {
+          "autonomous_allowed": {
+            "title": "Autonomous Allowed",
+            "type": "boolean"
+          },
+          "destination_tank_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Tank Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_status_observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status Observed At"
+          },
+          "lock_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lock Reason"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pump_role": {
+            "enum": [
+              "bench_test",
+              "transfer",
+              "recovery"
+            ],
+            "title": "Pump Role",
+            "type": "string"
+          },
+          "source_tank_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Tank Id"
+          },
+          "status": {
+            "enum": [
+              "off",
+              "on",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pump_role",
+          "source_tank_id",
+          "destination_tank_id",
+          "status",
+          "locked",
+          "lock_reason",
+          "autonomous_allowed",
+          "last_status_observed_at"
+        ],
+        "title": "PumpStateOut",
+        "type": "object"
+      },
+      "PumpsListResponse": {
+        "properties": {
+          "pumps": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PumpManagerOut"
+                },
+                {
+                  "$ref": "#/components/schemas/PumpResidentOut"
+                }
+              ]
+            },
+            "title": "Pumps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pumps"
+        ],
+        "title": "PumpsListResponse",
+        "type": "object"
+      },
+      "ReadingOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "liters": {
+            "title": "Liters",
+            "type": "number"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "site_id": {
+            "format": "uuid",
+            "title": "Site Id",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "sensor",
+              "manual",
+              "simulated"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "tank_id": {
+            "format": "uuid",
+            "title": "Tank Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "site_id",
+          "tank_id",
+          "liters",
+          "source",
+          "observed_at"
+        ],
+        "title": "ReadingOut",
+        "type": "object"
+      },
+      "RecoveryRunOut": {
+        "properties": {
+          "command_id": {
+            "format": "uuid",
+            "title": "Command Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "destination_after_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination After Liters"
+          },
+          "destination_before_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Before Liters"
+          },
+          "destination_tank_id": {
+            "format": "uuid",
+            "title": "Destination Tank Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "physical_completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Physical Completed At"
+          },
+          "source_after_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source After Liters"
+          },
+          "source_before_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Before Liters"
+          },
+          "source_tank_id": {
+            "format": "uuid",
+            "title": "Source Tank Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending_verification",
+              "verified",
+              "partial",
+              "unverified",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "verification_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Note"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "verified_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Liters"
+          },
+          "verify_after_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verify After Utc"
+          }
+        },
+        "required": [
+          "id",
+          "command_id",
+          "source_tank_id",
+          "destination_tank_id",
+          "source_before_liters",
+          "source_after_liters",
+          "destination_before_liters",
+          "destination_after_liters",
+          "verified_liters",
+          "physical_completed_at",
+          "verify_after_utc",
+          "status",
+          "verification_note",
+          "verified_at",
+          "created_at"
+        ],
+        "title": "RecoveryRunOut",
+        "type": "object"
+      },
+      "RecoveryRunsListResponse": {
+        "properties": {
+          "recovery_runs": {
+            "items": {
+              "$ref": "#/components/schemas/RecoveryRunOut"
+            },
+            "title": "Recovery Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recovery_runs"
+        ],
+        "title": "RecoveryRunsListResponse",
+        "type": "object"
+      },
+      "SimulationEventRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "liters": {
+            "anyOf": [
+              {
+                "gt": "0",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liters"
+          },
+          "pump_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pump Id"
+          },
+          "tank_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tank Id"
+          },
+          "type": {
+            "enum": [
+              "consume",
+              "refill",
+              "leak",
+              "clear_fault",
+              "supply_delay",
+              "sensor_disconnect",
+              "pump_complete",
+              "pump_fail"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "SimulationEventRequest",
+        "type": "object"
+      },
+      "SimulationEventResponse": {
+        "properties": {
+          "accepted": {
+            "const": true,
+            "default": true,
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "mode": {
+            "const": "simulation",
+            "default": "simulation",
+            "title": "Mode",
+            "type": "string"
+          },
+          "server_utc": {
+            "format": "date-time",
+            "title": "Server Utc",
+            "type": "string"
+          },
+          "site_id": {
+            "format": "uuid",
+            "title": "Site Id",
+            "type": "string"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "title": "Summary",
+            "type": "object"
+          },
+          "type": {
+            "enum": [
+              "consume",
+              "refill",
+              "leak",
+              "clear_fault",
+              "supply_delay",
+              "sensor_disconnect",
+              "pump_complete",
+              "pump_fail"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "site_id",
+          "server_utc"
+        ],
+        "title": "SimulationEventResponse",
+        "type": "object"
+      },
+      "SiteReportResponse": {
+        "properties": {
+          "data_provenance": {
+            "$ref": "#/components/schemas/DataProvenanceOut"
+          },
+          "demo_scale_label": {
+            "title": "Demo Scale Label",
+            "type": "string"
+          },
+          "fresh_consumption_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fresh Consumption Liters"
+          },
+          "mode": {
+            "enum": [
+              "real",
+              "simulation"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "open_incidents": {
+            "title": "Open Incidents",
+            "type": "integer"
+          },
+          "period_end": {
+            "format": "date-time",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date-time",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "procurements_approved_count": {
+            "title": "Procurements Approved Count",
+            "type": "integer"
+          },
+          "procurements_approved_liters": {
+            "title": "Procurements Approved Liters",
+            "type": "number"
+          },
+          "procurements_estimated_pkr": {
+            "title": "Procurements Estimated Pkr",
+            "type": "number"
+          },
+          "resolved_incidents": {
+            "title": "Resolved Incidents",
+            "type": "integer"
+          },
+          "site_id": {
+            "format": "uuid",
+            "title": "Site Id",
+            "type": "string"
+          },
+          "unverified_recovery_attempts": {
+            "title": "Unverified Recovery Attempts",
+            "type": "integer"
+          },
+          "verified_recovered_liters": {
+            "title": "Verified Recovered Liters",
+            "type": "number"
+          }
+        },
+        "required": [
+          "site_id",
+          "mode",
+          "demo_scale_label",
+          "period_start",
+          "period_end",
+          "fresh_consumption_liters",
+          "verified_recovered_liters",
+          "unverified_recovery_attempts",
+          "open_incidents",
+          "resolved_incidents",
+          "procurements_approved_count",
+          "procurements_approved_liters",
+          "procurements_estimated_pkr",
+          "data_provenance"
+        ],
+        "title": "SiteReportResponse",
+        "type": "object"
+      },
+      "SiteSettingsOut": {
+        "properties": {
+          "approved_nonpotable_daily_cap_liters": {
+            "title": "Approved Nonpotable Daily Cap Liters",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "demo_scale_label": {
+            "title": "Demo Scale Label",
+            "type": "string"
+          },
+          "fallback_demand_liters_per_hour": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Demand Liters Per Hour"
+          },
+          "forecast_horizon_hours": {
+            "title": "Forecast Horizon Hours",
+            "type": "number"
+          },
+          "forecast_lookback_hours": {
+            "title": "Forecast Lookback Hours",
+            "type": "number"
+          },
+          "forecast_min_coverage_minutes": {
+            "title": "Forecast Min Coverage Minutes",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "real",
+              "simulation"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nonpotable_demand_share": {
+            "title": "Nonpotable Demand Share",
+            "type": "number"
+          },
+          "nonpotable_reuse_approved": {
+            "title": "Nonpotable Reuse Approved",
+            "type": "boolean"
+          },
+          "refill_noise_epsilon_liters": {
+            "title": "Refill Noise Epsilon Liters",
+            "type": "number"
+          },
+          "reserve_liters": {
+            "title": "Reserve Liters",
+            "type": "number"
+          },
+          "stale_threshold_seconds": {
+            "title": "Stale Threshold Seconds",
+            "type": "integer"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "reserve_liters",
+          "forecast_horizon_hours",
+          "forecast_lookback_hours",
+          "forecast_min_coverage_minutes",
+          "refill_noise_epsilon_liters",
+          "fallback_demand_liters_per_hour",
+          "stale_threshold_seconds",
+          "nonpotable_reuse_approved",
+          "nonpotable_demand_share",
+          "approved_nonpotable_daily_cap_liters",
+          "demo_scale_label",
+          "timezone",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SiteSettingsOut",
+        "type": "object"
+      },
+      "SiteSettingsPatchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "approved_nonpotable_daily_cap_liters": {
+            "anyOf": [
+              {
+                "ge": "0",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Nonpotable Daily Cap Liters"
+          },
+          "demo_scale_label": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demo Scale Label"
+          },
+          "fallback_demand_liters_per_hour": {
+            "anyOf": [
+              {
+                "gt": "0",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Demand Liters Per Hour"
+          },
+          "forecast_horizon_hours": {
+            "anyOf": [
+              {
+                "gt": "0",
+                "le": "168",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Horizon Hours"
+          },
+          "forecast_lookback_hours": {
+            "anyOf": [
+              {
+                "gt": "0",
+                "le": "168",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Lookback Hours"
+          },
+          "forecast_min_coverage_minutes": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Min Coverage Minutes"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "nonpotable_demand_share": {
+            "anyOf": [
+              {
+                "ge": "0",
+                "le": "1",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nonpotable Demand Share"
+          },
+          "nonpotable_reuse_approved": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nonpotable Reuse Approved"
+          },
+          "refill_noise_epsilon_liters": {
+            "anyOf": [
+              {
+                "ge": "0",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refill Noise Epsilon Liters"
+          },
+          "reserve_liters": {
+            "anyOf": [
+              {
+                "ge": "0",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Liters"
+          },
+          "stale_threshold_seconds": {
+            "anyOf": [
+              {
+                "maximum": 86400.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Threshold Seconds"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "title": "SiteSettingsPatchRequest",
+        "type": "object"
+      },
+      "SiteStateResponse": {
+        "properties": {
+          "demo_scale_label": {
+            "title": "Demo Scale Label",
+            "type": "string"
+          },
+          "devices": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DeviceOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devices"
+          },
+          "incidents_open": {
+            "title": "Incidents Open",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "real",
+              "simulation"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nonpotable_reuse_approved": {
+            "title": "Nonpotable Reuse Approved",
+            "type": "boolean"
+          },
+          "pumps": {
+            "items": {
+              "$ref": "#/components/schemas/PumpStateOut"
+            },
+            "title": "Pumps",
+            "type": "array"
+          },
+          "reserve_liters": {
+            "title": "Reserve Liters",
+            "type": "number"
+          },
+          "site_id": {
+            "format": "uuid",
+            "title": "Site Id",
+            "type": "string"
+          },
+          "tanks": {
+            "items": {
+              "$ref": "#/components/schemas/TankStateOut"
+            },
+            "title": "Tanks",
+            "type": "array"
+          },
+          "utc_now": {
+            "format": "date-time",
+            "title": "Utc Now",
+            "type": "string"
+          }
+        },
+        "required": [
+          "site_id",
+          "name",
+          "mode",
+          "demo_scale_label",
+          "utc_now",
+          "reserve_liters",
+          "nonpotable_reuse_approved",
+          "incidents_open",
+          "tanks",
+          "pumps"
+        ],
+        "title": "SiteStateResponse",
+        "type": "object"
+      },
+      "SitesListResponse": {
+        "properties": {
+          "sites": {
+            "items": {
+              "$ref": "#/components/schemas/UserSiteSummaryOut"
+            },
+            "title": "Sites",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sites"
+        ],
+        "title": "SitesListResponse",
+        "type": "object"
+      },
+      "SupplierComparisonOut": {
+        "properties": {
+          "arrival_feasibility": {
+            "enum": [
+              "feasible",
+              "too_late",
+              "unknown"
+            ],
+            "title": "Arrival Feasibility",
+            "type": "string"
+          },
+          "capacity_feasible": {
+            "title": "Capacity Feasible",
+            "type": "boolean"
+          },
+          "estimated_cost_pkr": {
+            "title": "Estimated Cost Pkr",
+            "type": "number"
+          },
+          "is_fictional": {
+            "title": "Is Fictional",
+            "type": "boolean"
+          },
+          "lead_hours": {
+            "title": "Lead Hours",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "order_liters": {
+            "title": "Order Liters",
+            "type": "number"
+          },
+          "ranking_reason": {
+            "title": "Ranking Reason",
+            "type": "string"
+          },
+          "supplier_id": {
+            "format": "uuid",
+            "title": "Supplier Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "supplier_id",
+          "name",
+          "is_fictional",
+          "order_liters",
+          "estimated_cost_pkr",
+          "lead_hours",
+          "capacity_feasible",
+          "arrival_feasibility",
+          "ranking_reason"
+        ],
+        "title": "SupplierComparisonOut",
+        "type": "object"
+      },
+      "SupplierCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "delivery_fee_pkr": {
+            "default": "0.00",
+            "title": "Delivery Fee Pkr",
+            "type": "number"
+          },
+          "is_fictional": {
+            "const": true,
+            "default": true,
+            "title": "Is Fictional",
+            "type": "boolean"
+          },
+          "lead_hours": {
+            "title": "Lead Hours",
+            "type": "number"
+          },
+          "max_liters": {
+            "title": "Max Liters",
+            "type": "number"
+          },
+          "min_liters": {
+            "title": "Min Liters",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "price_pkr_per_liter": {
+            "title": "Price Pkr Per Liter",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "price_pkr_per_liter",
+          "min_liters",
+          "max_liters",
+          "lead_hours"
+        ],
+        "title": "SupplierCreateRequest",
+        "type": "object"
+      },
+      "SupplierOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "delivery_fee_pkr": {
+            "title": "Delivery Fee Pkr",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "is_fictional": {
+            "title": "Is Fictional",
+            "type": "boolean"
+          },
+          "lead_hours": {
+            "title": "Lead Hours",
+            "type": "number"
+          },
+          "max_liters": {
+            "title": "Max Liters",
+            "type": "number"
+          },
+          "min_liters": {
+            "title": "Min Liters",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_pkr_per_liter": {
+            "title": "Price Pkr Per Liter",
+            "type": "number"
+          },
+          "site_id": {
+            "format": "uuid",
+            "title": "Site Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "site_id",
+          "name",
+          "price_pkr_per_liter",
+          "min_liters",
+          "max_liters",
+          "lead_hours",
+          "delivery_fee_pkr",
+          "is_fictional",
+          "is_active",
+          "created_at"
+        ],
+        "title": "SupplierOut",
+        "type": "object"
+      },
+      "SuppliersListResponse": {
+        "properties": {
+          "comparison": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SupplierComparisonOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierOut"
+            },
+            "title": "Suppliers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "suppliers"
+        ],
+        "title": "SuppliersListResponse",
+        "type": "object"
+      },
+      "SupplyEventCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_at": {
+            "format": "date-time",
+            "title": "Expected At",
+            "type": "string"
+          },
+          "expected_liters": {
+            "title": "Expected Liters",
+            "type": "number"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "confirmed",
+              "delayed",
+              "arrived",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_at",
+          "expected_liters",
+          "status"
+        ],
+        "title": "SupplyEventCreateRequest",
+        "type": "object"
+      },
+      "SupplyEventOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expected_at": {
+            "format": "date-time",
+            "title": "Expected At",
+            "type": "string"
+          },
+          "expected_liters": {
+            "title": "Expected Liters",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "site_id": {
+            "format": "uuid",
+            "title": "Site Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "confirmed",
+              "delayed",
+              "arrived",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "site_id",
+          "expected_at",
+          "expected_liters",
+          "status",
+          "note",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SupplyEventOut",
+        "type": "object"
+      },
+      "SupplyEventPatchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected At"
+          },
+          "expected_liters": {
+            "anyOf": [
+              {
+                "gt": "0",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Liters"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "scheduled",
+                  "confirmed",
+                  "delayed",
+                  "arrived",
+                  "cancelled"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "SupplyEventPatchRequest",
+        "type": "object"
+      },
+      "SupplyEventsListResponse": {
+        "properties": {
+          "supply_events": {
+            "items": {
+              "$ref": "#/components/schemas/SupplyEventOut"
+            },
+            "title": "Supply Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "supply_events"
+        ],
+        "title": "SupplyEventsListResponse",
+        "type": "object"
+      },
+      "TankCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "calibration_metadata": {
+            "additionalProperties": true,
+            "title": "Calibration Metadata",
+            "type": "object"
+          },
+          "capacity_liters": {
+            "title": "Capacity Liters",
+            "type": "number"
+          },
+          "is_calibrated": {
+            "default": false,
+            "title": "Is Calibrated",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "fresh",
+              "grey",
+              "recovered"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "capacity_liters"
+        ],
+        "title": "TankCreateRequest",
+        "type": "object"
+      },
+      "TankOut": {
+        "properties": {
+          "calibration_metadata": {
+            "additionalProperties": true,
+            "title": "Calibration Metadata",
+            "type": "object"
+          },
+          "capacity_liters": {
+            "title": "Capacity Liters",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_calibrated": {
+            "title": "Is Calibrated",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "fresh",
+              "grey",
+              "recovered"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sensor_fault_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensor Fault Reason"
+          },
+          "sensor_health": {
+            "enum": [
+              "ok",
+              "invalid",
+              "disconnected",
+              "unknown"
+            ],
+            "title": "Sensor Health",
+            "type": "string"
+          },
+          "sensor_health_observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensor Health Observed At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "capacity_liters",
+          "is_calibrated",
+          "calibration_metadata",
+          "sensor_health",
+          "sensor_health_observed_at",
+          "sensor_fault_reason",
+          "created_at"
+        ],
+        "title": "TankOut",
+        "type": "object"
+      },
+      "TankPatchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "calibration_metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration Metadata"
+          },
+          "capacity_liters": {
+            "anyOf": [
+              {
+                "gt": "0",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity Liters"
+          },
+          "is_calibrated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Calibrated"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "TankPatchRequest",
+        "type": "object"
+      },
+      "TankStateOut": {
+        "properties": {
+          "capacity_liters": {
+            "title": "Capacity Liters",
+            "type": "number"
+          },
+          "current_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Liters"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_calibrated": {
+            "title": "Is Calibrated",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "fresh",
+              "grey",
+              "recovered"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_valid_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Valid Liters"
+          },
+          "last_valid_observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Valid Observed At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "sensor_fault_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensor Fault Reason"
+          },
+          "sensor_health": {
+            "enum": [
+              "ok",
+              "invalid",
+              "disconnected",
+              "unknown"
+            ],
+            "title": "Sensor Health",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sensor",
+                  "manual",
+                  "simulated"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "capacity_liters",
+          "current_liters",
+          "source",
+          "observed_at",
+          "stale",
+          "sensor_health",
+          "sensor_fault_reason",
+          "last_valid_liters",
+          "last_valid_observed_at",
+          "is_calibrated"
+        ],
+        "title": "TankStateOut",
+        "type": "object"
+      },
+      "TanksListResponse": {
+        "properties": {
+          "tanks": {
+            "items": {
+              "$ref": "#/components/schemas/TankOut"
+            },
+            "title": "Tanks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tanks"
+        ],
+        "title": "TanksListResponse",
+        "type": "object"
+      },
+      "TelemetryPumpStatusIn": {
+        "additionalProperties": false,
+        "properties": {
+          "fault_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fault Flags",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lock_reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lock Reason"
+          },
+          "locked": {
+            "default": false,
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "off",
+              "on",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "TelemetryPumpStatusIn",
+        "type": "object"
+      },
+      "TelemetryTankReadingIn": {
+        "additionalProperties": false,
+        "properties": {
+          "current_liters": {
+            "anyOf": [
+              {
+                "ge": "0",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Liters"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "TelemetryTankReadingIn",
+        "type": "object"
+      },
+      "UnassignedResponse": {
+        "properties": {
+          "unassigned": {
+            "const": true,
+            "default": true,
+            "title": "Unassigned",
+            "type": "boolean"
+          }
+        },
+        "title": "UnassignedResponse",
+        "type": "object"
+      },
+      "UserSiteSummaryOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "demo_scale_label": {
+            "title": "Demo Scale Label",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "real",
+              "simulation"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reserve_liters": {
+            "title": "Reserve Liters",
+            "type": "number"
+          },
+          "role": {
+            "enum": [
+              "manager",
+              "resident"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "role",
+          "reserve_liters",
+          "demo_scale_label",
+          "timezone",
+          "created_at"
+        ],
+        "title": "UserSiteSummaryOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "AquaLoop AI API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/devices/{device_id}/commands/next": {
+      "get": {
+        "description": "Lease the next eligible command for this device (`STOP` prioritized, `no-store`).",
+        "operationId": "poll_next_command_api_v1_devices__device_id__commands_next_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Device-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCommandPollResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Poll Next Command",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/{device_id}/commands/{command_id}/ack": {
+      "post": {
+        "description": "Apply a legal command ACK transition and update recovery settlement window if applicable.",
+        "operationId": "ack_device_command_api_v1_devices__device_id__commands__command_id__ack_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "command_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Command Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Device-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceCommandAckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCommandAckResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ack Device Command",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/{device_id}/telemetry": {
+      "post": {
+        "description": "Ingest idempotent device telemetry enforcing tank assignments, sensor health, and ordering.",
+        "operationId": "ingest_device_telemetry_api_v1_devices__device_id__telemetry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Device-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceTelemetryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTelemetryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ingest Device Telemetry",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "description": "Return service liveness and honest database reachability without leaking secrets.",
+        "operationId": "get_health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/sites": {
+      "get": {
+        "description": "List sites accessible to the authenticated user (membership-first discovery).",
+        "operationId": "list_user_sites_api_v1_sites_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SitesListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List User Sites",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/agent-runs": {
+      "get": {
+        "description": "List persisted agent run history (manager-only; residents receive 403).",
+        "operationId": "list_agent_runs_api_v1_sites__site_id__agent_runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunsListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Agent Runs",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/agent-runs/{run_id}": {
+      "get": {
+        "description": "Retrieve a single agent run and its sanitized tool actions (manager-only).",
+        "operationId": "get_agent_run_detail_api_v1_sites__site_id__agent_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Agent Run Detail",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/devices": {
+      "get": {
+        "description": "List site devices (manager-only; never exposes `secret_hash`).",
+        "operationId": "list_devices_api_v1_sites__site_id__devices_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicesListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Devices",
+        "tags": [
+          "infrastructure"
+        ]
+      },
+      "post": {
+        "description": "Register a device and return its one-time 256-bit `device_secret` (`no-store`).",
+        "operationId": "create_device_api_v1_sites__site_id__devices_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCreateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Device",
+        "tags": [
+          "infrastructure"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/devices/{device_id}/revoke": {
+      "post": {
+        "description": "Revoke a device (DB trigger automatically invalidates linked commissioned pumps).",
+        "operationId": "revoke_device_api_v1_sites__site_id__devices__device_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRevokeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Device",
+        "tags": [
+          "infrastructure"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/devices/{device_id}/rotate-secret": {
+      "post": {
+        "description": "Rotate a device's secret and return the new one-time credential (`no-store`).",
+        "operationId": "rotate_device_secret_api_v1_sites__site_id__devices__device_id__rotate_secret_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSecretRotateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rotate Device Secret",
+        "tags": [
+          "infrastructure"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/devices/{device_id}/tanks/{tank_id}": {
+      "delete": {
+        "operationId": "unassign_device_tank_api_v1_sites__site_id__devices__device_id__tanks__tank_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tank_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tank Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnassignedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unassign Device Tank",
+        "tags": [
+          "infrastructure"
+        ]
+      },
+      "post": {
+        "description": "Bind a tank sensor channel to a device (auto-invalidates linked commissioning).",
+        "operationId": "assign_device_tank_api_v1_sites__site_id__devices__device_id__tanks__tank_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tank_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tank Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DeviceTankAssignRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTankAssignmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assign Device Tank",
+        "tags": [
+          "infrastructure"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/incidents": {
+      "get": {
+        "description": "List incidents (full operational view for managers; sanitized summary for residents).",
+        "operationId": "list_incidents_api_v1_sites__site_id__incidents_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "resolved"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentsListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Incidents",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/incidents/{incident_id}/resolve": {
+      "post": {
+        "description": "Resolve an open incident (manager-only; never clears physical pump interlocks).",
+        "operationId": "resolve_incident_api_v1_sites__site_id__incidents__incident_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Incident Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentResolveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentManagerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Incident",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/memberships": {
+      "get": {
+        "description": "List site memberships (manager-only; residents receive 403).",
+        "operationId": "list_memberships_api_v1_sites__site_id__memberships_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipsListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Memberships",
+        "tags": [
+          "sites"
+        ]
+      },
+      "post": {
+        "description": "Add a site membership (manager-only; 409 on duplicate).",
+        "operationId": "create_membership_api_v1_sites__site_id__memberships_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Membership",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/memberships/{membership_id}": {
+      "delete": {
+        "description": "Remove a site membership (manager-only; 409 LAST_MANAGER_PROTECTED if final manager).",
+        "operationId": "delete_membership_api_v1_sites__site_id__memberships__membership_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "membership_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Membership Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Membership",
+        "tags": [
+          "sites"
+        ]
+      },
+      "patch": {
+        "description": "Update a member's role (manager-only; 409 LAST_MANAGER_PROTECTED if demoting final manager).",
+        "operationId": "update_membership_api_v1_sites__site_id__memberships__membership_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "membership_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Membership Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Membership",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/procurements": {
+      "get": {
+        "operationId": "list_procurements_api_v1_sites__site_id__procurements_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "draft",
+                    "approved",
+                    "rejected",
+                    "superseded"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcurementsListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Procurements",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/procurements/{procurement_id}/decision": {
+      "post": {
+        "description": "Record manager approval/rejection intent (never places external orders or payments).",
+        "operationId": "decide_procurement_api_v1_sites__site_id__procurements__procurement_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "procurement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Procurement Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcurementDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcurementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Procurement",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/pump-commands": {
+      "get": {
+        "operationId": "list_pump_commands_api_v1_sites__site_id__pump_commands_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pump_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pump Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "dispatched",
+                    "accepted",
+                    "rejected",
+                    "completed",
+                    "failed",
+                    "expired",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PumpCommandsListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Pump Commands",
+        "tags": [
+          "operations"
+        ]
+      },
+      "post": {
+        "description": "Enqueue a manager pump command enforcing STOP barriers and strict START safety gates.",
+        "operationId": "create_pump_command_api_v1_sites__site_id__pump_commands_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PumpCommandCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PumpCommandOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Pump Command",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/pump-commands/{command_id}": {
+      "get": {
+        "operationId": "get_pump_command_api_v1_sites__site_id__pump_commands__command_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "command_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Command Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PumpCommandOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Pump Command",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/pumps": {
+      "get": {
+        "description": "List site pumps (full view for managers; sanitized subset for residents).",
+        "operationId": "list_pumps_api_v1_sites__site_id__pumps_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PumpsListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Pumps",
+        "tags": [
+          "infrastructure"
+        ]
+      },
+      "post": {
+        "description": "Register a pump (always uncommissioned and disarmed; blocks grey/recovered->fresh).",
+        "operationId": "create_pump_api_v1_sites__site_id__pumps_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PumpCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PumpManagerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Pump",
+        "tags": [
+          "infrastructure"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/pumps/{pump_id}": {
+      "patch": {
+        "description": "Update pump configuration (rejects commissioning flags; auto-disarms on safety edits).",
+        "operationId": "patch_pump_api_v1_sites__site_id__pumps__pump_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "pump_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pump Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PumpPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PumpManagerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Pump",
+        "tags": [
+          "infrastructure"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/pumps/{pump_id}/disarm": {
+      "post": {
+        "description": "Immediately disarm autonomous pump operation (re-enabling requires admin CLI).",
+        "operationId": "disarm_pump_api_v1_sites__site_id__pumps__pump_id__disarm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "pump_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pump Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PumpManagerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disarm Pump",
+        "tags": [
+          "infrastructure"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/readings": {
+      "post": {
+        "description": "Record an authorized manager manual tank level reading (`source='manual'`).",
+        "operationId": "create_manual_reading_api_v1_sites__site_id__readings_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualReadingCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Manual Reading",
+        "tags": [
+          "state"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/recovery-runs": {
+      "get": {
+        "operationId": "list_recovery_runs_api_v1_sites__site_id__recovery_runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryRunsListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Recovery Runs",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/reports": {
+      "get": {
+        "description": "Return honest DB-backed operational report over the requested UTC window.\n\n`fresh_consumption_liters` remains `null` in Gate 1C until Gate 2 deterministic\nrefill/noise-excluding consumption calculation is implemented.",
+        "operationId": "get_site_report_api_v1_sites__site_id__reports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Site Report",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/settings": {
+      "get": {
+        "description": "Return site configuration for an authorized site member.",
+        "operationId": "get_site_settings_api_v1_sites__site_id__settings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Site Settings",
+        "tags": [
+          "sites"
+        ]
+      },
+      "patch": {
+        "description": "Update mutable site settings (manager-only; rejects immutable `mode` with 422).",
+        "operationId": "patch_site_settings_api_v1_sites__site_id__settings_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Site Settings",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/simulation/events": {
+      "post": {
+        "description": "Execute a simulated operational event strictly on `mode = 'simulation'` sites.\n\nReturns `403 SIMULATION_ONLY_ENDPOINT` on any `real` site and never touches\nphysical ESP32 devices.",
+        "operationId": "trigger_simulation_event_api_v1_sites__site_id__simulation_events_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationEventResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trigger Simulation Event",
+        "tags": [
+          "simulation"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/state": {
+      "get": {
+        "description": "Return live water state (manager gets `devices` diagnostics; resident gets `devices: null`).",
+        "operationId": "get_site_state_api_v1_sites__site_id__state_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Site State",
+        "tags": [
+          "state"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/suppliers": {
+      "get": {
+        "description": "List site tanker suppliers (manager-only; ranked comparison ships in Gate 2).",
+        "operationId": "list_suppliers_api_v1_sites__site_id__suppliers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "required_liters",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Required Liters"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuppliersListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Suppliers",
+        "tags": [
+          "supply"
+        ]
+      },
+      "post": {
+        "description": "Register a clearly labeled fictional demonstration supplier (manager-only).",
+        "operationId": "create_supplier_api_v1_sites__site_id__suppliers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Supplier",
+        "tags": [
+          "supply"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/supply-events": {
+      "get": {
+        "operationId": "list_supply_events_api_v1_sites__site_id__supply_events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "scheduled",
+                    "confirmed",
+                    "delayed",
+                    "arrived",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyEventsListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Supply Events",
+        "tags": [
+          "supply"
+        ]
+      },
+      "post": {
+        "operationId": "create_supply_event_api_v1_sites__site_id__supply_events_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyEventCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyEventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Supply Event",
+        "tags": [
+          "supply"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/supply-events/{event_id}": {
+      "patch": {
+        "operationId": "patch_supply_event_api_v1_sites__site_id__supply_events__event_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyEventPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyEventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Supply Event",
+        "tags": [
+          "supply"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/tanks": {
+      "get": {
+        "operationId": "list_tanks_api_v1_sites__site_id__tanks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TanksListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Tanks",
+        "tags": [
+          "infrastructure"
+        ]
+      },
+      "post": {
+        "operationId": "create_tank_api_v1_sites__site_id__tanks_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TankCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TankOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Tank",
+        "tags": [
+          "infrastructure"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/tanks/{tank_id}": {
+      "patch": {
+        "operationId": "patch_tank_api_v1_sites__site_id__tanks__tank_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tank_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tank Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TankPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TankOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Tank",
+        "tags": [
+          "infrastructure"
+        ]
+      }
+    }
+  }
+}
