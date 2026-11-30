@@ -13,6 +13,7 @@ from app import __version__
 from app.agent.boundary import AgentBoundary
 from app.config import Settings, load_settings
 from app.db.boundary import DatabaseBoundary
+from app.db.context import TenantContextManager
 from app.errors import register_exception_handlers
 from app.logging_config import configure_logging
 from app.routers import health
@@ -26,11 +27,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(runtime_settings.log_level, runtime_settings.secret_values())
 
     db_boundary = DatabaseBoundary(runtime_settings)
+    db_context = TenantContextManager(db_boundary)
     agent_boundary = AgentBoundary(runtime_settings)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         logger.info("AquaLoop API starting: %s", runtime_settings.safe_summary())
+        application.state.db.open()
         try:
             yield
         finally:
@@ -45,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application.state.settings = runtime_settings
     application.state.db = db_boundary
+    application.state.db_context = db_context
     application.state.agent = agent_boundary
 
     application.add_middleware(

@@ -73,13 +73,87 @@ class ConfigurationError(AppError):
 class ServiceUnavailableError(AppError):
     """Raised when an external dependency (database or AI upstream) is unreachable."""
 
-    def __init__(self, message: str, *, service: str) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        service: str,
+        extra_details: dict[str, Any] | None = None,
+    ) -> None:
+        details: dict[str, Any] = {"service": service}
+        if extra_details:
+            details.update(extra_details)
         super().__init__(
             status_code=503,
             code="SERVICE_UNAVAILABLE",
             message=message,
-            details={"service": service},
+            details=details,
         )
+
+
+class UnauthenticatedError(AppError):
+    """Raised when caller credentials (JWT or X-Device-Secret) are missing or invalid."""
+
+    def __init__(
+        self,
+        message: str = "Authentication is required.",
+        *,
+        code: str = "UNAUTHENTICATED",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(status_code=401, code=code, message=message, details=details)
+
+
+class ForbiddenError(AppError):
+    """Raised when an authenticated principal lacks authorization for a site or action."""
+
+    def __init__(
+        self,
+        message: str = "You do not have permission to perform this action.",
+        *,
+        code: str = "FORBIDDEN",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(status_code=403, code=code, message=message, details=details)
+
+
+class NotFoundError(AppError):
+    """Raised when a requested resource does not exist in the authorized site."""
+
+    def __init__(
+        self,
+        message: str = "Requested resource was not found.",
+        *,
+        code: str = "NOT_FOUND",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(status_code=404, code=code, message=message, details=details)
+
+
+class ConflictError(AppError):
+    """Raised on idempotency mismatch, state transition conflict, or invariant lock."""
+
+    def __init__(
+        self,
+        message: str = "The operation conflicts with current resource state.",
+        *,
+        code: str = "CONFLICT",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(status_code=409, code=code, message=message, details=details)
+
+
+class DomainValidationError(AppError):
+    """Raised when domain/business rules reject an otherwise well-formed request."""
+
+    def __init__(
+        self,
+        message: str = "Request violates domain validation rules.",
+        *,
+        code: str = "VALIDATION_ERROR",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(status_code=422, code=code, message=message, details=details)
 
 
 def build_error_payload(

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.errors import ConfigurationError
@@ -98,6 +98,11 @@ class Settings(BaseSettings):
     # Intentionally excludes DATABASE_MIGRATION_URL, which is CLI/migration-only.
     database_url: SecretStr | None = None
     db_connect_timeout_seconds: float = Field(default=3.0, ge=0.5, le=30.0)
+    db_pool_min_size: int = Field(default=1, ge=0, le=10)
+    db_pool_max_size: int = Field(default=5, ge=1, le=20)
+    db_pool_timeout_seconds: float = Field(default=5.0, ge=0.5, le=30.0)
+    db_statement_timeout_ms: int = Field(default=10000, ge=1000, le=60000)
+    db_lock_timeout_ms: int = Field(default=5000, ge=500, le=30000)
 
     # --- 4. Device Authentication (Deployment / Device-Dependent) -------------
     device_secret_pepper: SecretStr | None = None
@@ -169,6 +174,14 @@ class Settings(BaseSettings):
                     "expected http://, https://, or capacitor://."
                 )
         return ",".join(origins)
+
+    @model_validator(mode="after")
+    def _validate_db_pool_bounds(self) -> "Settings":
+        if self.db_pool_max_size < self.db_pool_min_size:
+            raise ValueError(
+                "DB_POOL_MAX_SIZE must be greater than or equal to DB_POOL_MIN_SIZE."
+            )
+        return self
 
     @property
     def cors_allowed_origins_list(self) -> list[str]:
