@@ -57,6 +57,7 @@ from app.schemas import (
     RecoveryRunsListResponse,
     SiteReportResponse,
 )
+from app.services.intelligence import compute_site_consumption
 
 router = APIRouter(prefix="/sites/{site_id}", tags=["operations"])
 
@@ -598,8 +599,9 @@ async def get_site_report(
 ) -> SiteReportResponse:
     """Return honest DB-backed operational report over the requested UTC window.
 
-    `fresh_consumption_liters` remains `null` in Gate 1C until Gate 2 deterministic
-    refill/noise-excluding consumption calculation is implemented.
+    Uses deterministic refill- and noise-excluding consumption analytics for
+    `fresh_consumption_liters`, returning `null` when insufficient valid
+    historical intervals exist in the period.
     """
     now_utc = datetime.now(timezone.utc)
     period_end = to_utc.astimezone(timezone.utc) if to_utc is not None else now_utc
@@ -666,6 +668,14 @@ async def get_site_report(
             provenance = TelemetryRepository.count_readings_by_source(
                 ctx, from_utc=period_start, to_utc=period_end
             )
+            consumption = compute_site_consumption(
+                ctx,
+                window_start_utc=period_start,
+                window_end_utc=period_end,
+                now_utc=now_utc,
+                site=site,
+                target_tank_kinds=("fresh",),
+            )
 
             return SiteReportResponse(
                 site_id=site.id,
@@ -673,7 +683,7 @@ async def get_site_report(
                 demo_scale_label=site.demo_scale_label,
                 period_start=period_start,
                 period_end=period_end,
-                fresh_consumption_liters=None,
+                fresh_consumption_liters=consumption.measured_consumption_liters,
                 verified_recovered_liters=Decimal(str((rec_agg or {}).get("verified_liters", 0))),
                 unverified_recovery_attempts=int((rec_agg or {}).get("unverified_attempts", 0)),
                 open_incidents=int((inc_agg or {}).get("open_cnt", 0)),

@@ -75,6 +75,28 @@
     ],
     "devices": []
   },
+  "forecast": {
+    "plan_status": "ready",
+    "demand_liters_per_hour": 2.0,
+    "potable_demand_liters_per_hour": 1.2,
+    "eligible_nonpotable_demand_liters_per_hour": 0.8,
+    "available_liters": 12.0,
+    "reserve_liters": 5.0,
+    "confirmed_inflow_liters": 0.0,
+    "unconfirmed_scheduled_inflow_liters": 0.0,
+    "approved_nonpotable_substitution_liters": 2.5,
+    "horizon_hours": 10.0,
+    "hours_to_reserve": 4.0,
+    "horizon_shortfall_liters": 10.5,
+    "peak_time_phased_shortfall_liters": 10.5,
+    "shortfall_liters": 10.5,
+    "minimum_projected_fresh_liters": -5.5,
+    "first_reserve_breach_at": "2026-11-30T15:00:00Z",
+    "confidence": "medium",
+    "method": "measured_consumption",
+    "stale_data_warning": false,
+    "calculated_at": "2026-11-30T11:00:00Z"
+  },
   "recovery_runs": [
     {
       "id": "88888888-8888-4888-8888-888888888881",

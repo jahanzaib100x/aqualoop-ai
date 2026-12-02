@@ -1,7 +1,7 @@
-# AquaLoop AI — Frontend Integration Guide (Gate 1C)
+# AquaLoop AI — Frontend Integration Guide (Gate 2A)
 
 > **Source of Truth**: [docs/openapi.v1.json](./openapi.v1.json) (generated directly from FastAPI) and [docs/API_CONTRACT.md](./API_CONTRACT.md).
-> **Frontend Handoff Scope**: All Gate 1C functional backend APIs (33 paths / 43 operations) are implemented and ready for integration. Gate 2 deterministic forecasting/planning and Gemini ADK orchestration endpoints are explicitly listed as pending below.
+> **Frontend Handoff Scope**: All Gate 1C + Gate 2A backend APIs (**34 paths / 44 operations**) are implemented and ready for integration, including deterministic consumption reporting, demand forecasting & time-phased planning (`GET /forecast`), and ranked fictional supplier comparison (`GET /suppliers?required_liters=...`). Only Gate 2B Gemini ADK agent orchestration (`POST /agent-runs`) remains pending.
 
 ---
 
@@ -21,7 +21,8 @@
   - Start with `GET /api/v1/sites` to discover sites and the caller's role (`manager` | `resident`) and mode (`real` | `simulation`).
   - **Resident vs. Manager differences**:
     - `resident` is strictly read-only (`403 FORBIDDEN` on all `POST` / `PATCH` / `DELETE` routes).
-    - `resident` receives `403 FORBIDDEN` on manager-only reads: `/memberships`, `/devices`, `/suppliers`, `/procurements`, `/pump-commands*`, `/agent-runs*`.
+    - `resident` receives `200 OK` on `GET /state`, `GET /forecast`, `GET /supply-events`, `GET /reports`, `GET /recovery-runs`, `GET /tanks`, `GET /pumps`, and `GET /incidents`.
+    - `resident` receives `403 FORBIDDEN` on manager-only reads: `/memberships`, `/devices`, `/suppliers` (both listing and `?required_liters=` comparison), `/procurements`, `/pump-commands*`, `/agent-runs*`.
     - `GET /sites/{site_id}/state`: `devices` is populated for `manager` and `null` for `resident`.
     - `GET /sites/{site_id}/pumps` and `GET /sites/{site_id}/incidents`: `resident` receives sanitized projections without internal commissioning/device diagnostic details.
 - **Device endpoints (`/api/v1/devices/{device_id}/...`)**:
@@ -31,13 +32,13 @@
 
 ## 3. Data Provenance, Numbers, Nulls & Timezones
 
-- **Numbers**: All liters, rates, and PKR amounts are computed in PostgreSQL `NUMERIC` / Python `Decimal` and serialized as finite **JSON numbers** (never quoted strings, never `NaN`/`Infinity`).
+- **Numbers**: All liters, rates, and PKR amounts are computed in PostgreSQL `NUMERIC` / Python `Decimal` (`ROUND_HALF_UP`) and serialized as finite **JSON numbers** (never quoted strings, never `NaN`/`Infinity`).
 - **Timestamps**: All API timestamps are UTC ISO8601 (`YYYY-MM-DDTHH:MM:SSZ`). Convert to `Asia/Karachi (PKT)` strictly in the UI layer.
 - **Reading source labels**: Always badge tank readings using `source` (`"sensor"` | `"manual"` | `"simulated"`) alongside `mode` (`"real"` | `"simulation"`), `stale`, and `demo_scale_label`.
 - **Invalid / disconnected / missing sensor hygiene**:
   - Missing, invalid, or disconnected readings are ALWAYS `null` — **never render `0 L`**.
   - When `sensor_health` is `"invalid"` or `"disconnected"` (or no reading exists), `current_liters`, `source`, and `observed_at` are `null` and `stale` is `true`, while any older measurement is isolated in `last_valid_liters` / `last_valid_observed_at`.
-- **Fictional suppliers**: Always badge `suppliers` and `procurements` using `is_fictional: true` / `supplier_is_fictional: true`. Procurement approvals record manager intent only; no external orders or payments occur.
+- **Fictional suppliers**: Always badge `suppliers`, `comparison`, and `procurements` using `is_fictional: true` / `supplier_is_fictional: true`. Procurement approvals record manager intent only; no external orders or payments occur.
 
 ---
 
@@ -61,13 +62,190 @@ All 4xx/5xx responses use:
 | `403` | `FORBIDDEN`, `SIMULATION_ONLY_ENDPOINT` | Non-member, resident accessing manager-only or write route, simulation event on `real` site, unassigned device tank |
 | `404` | `NOT_FOUND` | Resource missing in authorized site |
 | `409` | `CONFLICT`, `IDEMPOTENCY_KEY_CONFLICT`, `PUMP_LOCKED`, `LAST_MANAGER_PROTECTED`, `CAPACITY_BELOW_HISTORICAL_MAX`, `INVALID_COMMAND_TRANSITION` | Conflict, locked pump, duplicate/mismatched idempotency key, already resolved/decided state |
-| `422` | `VALIDATION_ERROR`, `SAFETY_PRECONDITION_FAILED` | Schema error, immutable field (`mode`, `kind`, commissioning fields), reading > capacity, unsafe `START` precondition |
-| `501` | `NOT_IMPLEMENTED` | Gate 2 feature explicitly requested before Gate 2 release (e.g., `?required_liters=` on `GET /suppliers`) |
+| `422` | `VALIDATION_ERROR`, `SAFETY_PRECONDITION_FAILED` | Schema error, immutable field (`mode`, `kind`, commissioning fields), reading > capacity, non-positive `required_liters`, unsafe `START` precondition |
 | `503` | `SERVICE_UNAVAILABLE` | Database or JWKS key service unavailable |
 
 ---
 
-## 5. Implemented Endpoints Ready for Integration (Gate 1C — 43 Operations)
+## 5. Gate 2A Intelligence Endpoints & Behavior
+
+### 5.1 Deterministic Demand Forecast & Time-Phased Water Plan
+- **Endpoint**: `GET /api/v1/sites/{site_id}/forecast`
+- **Access**: `manager` and `resident` (read-only, `Cache-Control: no-store, max-age=0`).
+- **Optional Query Parameter**: `?horizon_hours=<number>` (`0 < horizon_hours <= 168`; defaults to `site.forecast_horizon_hours`).
+- **Behavior**:
+  - Computes chronological freshwater demand over `site.forecast_lookback_hours`, excluding refills (`rise > refill_noise_epsilon_liters`), arrived-supply / active-pump overlap windows, gaps `> 6h`, and clamping minor upward sensor jitter (`<= epsilon`) to `0`.
+  - Walks sorted `confirmed` supply events piecewise so a late confirmed delivery never hides an earlier reserve breach (`shortfall_liters = max(horizon_shortfall_liters, peak_time_phased_shortfall_liters)`).
+  - Unconfirmed `scheduled` supplies are reported separately in `unconfirmed_scheduled_inflow_liters` and contribute `0` to `confirmed_inflow_liters`. `delayed`, `cancelled`, and `arrived` supplies contribute `0`.
+  - In Circular V2 (`nonpotable_reuse_approved: true`), verified recovered water is bounded by the 4-way cap (never counted as potable, never double-counted).
+
+#### `plan_status` States & UI Rendering Rules
+
+| `plan_status` | Meaning | Nullable Fields | UI Guidance |
+|---|---|---|---|
+| `"ready"` | Fresh reading valid & fresh; demand available | `first_reserve_breach_at` is `null` if no breach | Show normal plan KPIs and breach countdown if present |
+| `"degraded_stale_readings"` | Fresh reading stale (`> stale_threshold_seconds`), demand available | `first_reserve_breach_at` optional | Show amber stale-data banner (`stale_data_warning: true`) |
+| `"degraded_sensor_fault"` | Fresh tank `sensor_health` is `invalid` or `disconnected` | `available_liters`, `approved_nonpotable_substitution_liters`, `hours_to_reserve`, all shortfall/projection fields are `null` | Render explicit sensor-fault state; never show `0 L` |
+| `"unknown_missing_fresh_reading"` | No valid fresh tank reading exists | Same as `degraded_sensor_fault` | Render "Awaiting first reading" empty state |
+| `"unknown_missing_demand"` | Fresh reading known, insufficient history AND no `fallback_demand_liters_per_hour` | `demand_*`, `approved_nonpotable_substitution_liters`, `hours_to_reserve`, all shortfall/projection fields are `null` | Show `available_liters` and prompt manager to wait for history or configure fallback demand |
+
+#### `confidence` & `method` Values
+- `method`: `"measured_consumption"` | `"manager_fallback"` | `"unavailable"`
+- `confidence`:
+  - `"high"`: measured consumption, `>= 6` valid intervals, covered span `>= max(min_coverage_minutes * 4, 50% of lookback_hours)`, fresh reading not stale.
+  - `"medium"`: measured consumption meeting `min_valid_intervals` (`>= 2`) and `min_coverage_minutes`, fresh reading not stale.
+  - `"low"`: measured consumption while latest reading is stale (`stale_data_warning: true`), **or** configured `manager_fallback`.
+  - `"none"`: `method: "unavailable"` (no demand estimate).
+
+#### Example Request & Response (`GET /api/v1/sites/{site_id}/forecast?horizon_hours=12`)
+
+```http
+GET /api/v1/sites/11111111-1111-4111-8111-111111111111/forecast?horizon_hours=12 HTTP/1.1
+Authorization: Bearer <supabase_access_token>
+```
+
+```json
+{
+  "plan_status": "ready",
+  "demand_liters_per_hour": 1.0,
+  "potable_demand_liters_per_hour": 1.0,
+  "eligible_nonpotable_demand_liters_per_hour": 0.0,
+  "available_liters": 12.0,
+  "reserve_liters": 5.0,
+  "confirmed_inflow_liters": 15.0,
+  "unconfirmed_scheduled_inflow_liters": 0.0,
+  "approved_nonpotable_substitution_liters": 0.0,
+  "horizon_hours": 12.0,
+  "hours_to_reserve": 7.0,
+  "horizon_shortfall_liters": 0.0,
+  "peak_time_phased_shortfall_liters": 3.0,
+  "shortfall_liters": 3.0,
+  "minimum_projected_fresh_liters": 2.0,
+  "first_reserve_breach_at": "2026-11-30T17:00:00Z",
+  "confidence": "medium",
+  "method": "measured_consumption",
+  "stale_data_warning": false,
+  "calculated_at": "2026-11-30T10:00:00Z"
+}
+```
+
+*(Example degraded response when the fresh sensor is disconnected:)*
+
+```json
+{
+  "plan_status": "degraded_sensor_fault",
+  "demand_liters_per_hour": null,
+  "potable_demand_liters_per_hour": null,
+  "eligible_nonpotable_demand_liters_per_hour": null,
+  "available_liters": null,
+  "reserve_liters": 5.0,
+  "confirmed_inflow_liters": 0.0,
+  "unconfirmed_scheduled_inflow_liters": 0.0,
+  "approved_nonpotable_substitution_liters": null,
+  "horizon_hours": 12.0,
+  "hours_to_reserve": null,
+  "horizon_shortfall_liters": null,
+  "peak_time_phased_shortfall_liters": null,
+  "shortfall_liters": null,
+  "minimum_projected_fresh_liters": null,
+  "first_reserve_breach_at": null,
+  "confidence": "none",
+  "method": "unavailable",
+  "stale_data_warning": true,
+  "calculated_at": "2026-11-30T10:00:00Z"
+}
+```
+
+### 5.2 Ranked Fictional Tanker Supplier Comparison
+- **Endpoint**: `GET /api/v1/sites/{site_id}/suppliers` (optional `?required_liters=<number>`, must be `> 0`).
+- **Access**: `manager` only (`resident` receives `403 FORBIDDEN`).
+- **Behavior**:
+  - Without `required_liters`: returns `{ "suppliers": [...], "comparison": null }` (existing listing behavior preserved).
+  - With `required_liters`: evaluates all `is_active: true` valid site suppliers against the site's server-computed `hours_to_reserve` using exact `Decimal` PKR arithmetic (`order_liters = max(required_liters, min_liters)`, `estimated_cost_pkr = order_liters * price_pkr_per_liter + delivery_fee_pkr`).
+  - Deterministic ranking tiers:
+    1. `capacity_feasible: true` & `arrival_feasibility: "feasible"` (`lead_hours <= hours_to_reserve`)
+    2. `capacity_feasible: true` & `arrival_feasibility: "unknown"` (`hours_to_reserve` unavailable)
+    3. `capacity_feasible: true` & `arrival_feasibility: "too_late"` (`lead_hours > hours_to_reserve`)
+    4. `capacity_feasible: false` (`required_liters > max_liters`)
+    Within each tier: ascending `estimated_cost_pkr`, ascending `lead_hours`, ascending `supplier_id`.
+  - Inactive or invalid suppliers are omitted from `comparison`. Every option carries `is_fictional: true`.
+
+#### Example Request & Response (`GET /api/v1/sites/{site_id}/suppliers?required_liters=3`)
+
+```http
+GET /api/v1/sites/11111111-1111-4111-8111-111111111111/suppliers?required_liters=3 HTTP/1.1
+Authorization: Bearer <supabase_access_token>
+```
+
+```json
+{
+  "suppliers": [
+    {
+      "id": "55555555-5555-4555-8555-555555555551",
+      "site_id": "11111111-1111-4111-8111-111111111111",
+      "name": "Fictional Karachi Rapid Tankers",
+      "price_pkr_per_liter": 2.5,
+      "min_liters": 10.0,
+      "max_liters": 100.0,
+      "lead_hours": 4.0,
+      "delivery_fee_pkr": 150.0,
+      "is_fictional": true,
+      "is_active": true,
+      "created_at": "2026-11-30T10:00:00Z"
+    }
+  ],
+  "comparison": [
+    {
+      "supplier_id": "55555555-5555-4555-8555-555555555551",
+      "name": "Fictional Karachi Rapid Tankers",
+      "is_fictional": true,
+      "order_liters": 10.0,
+      "estimated_cost_pkr": 175.0,
+      "lead_hours": 4.0,
+      "capacity_feasible": true,
+      "arrival_feasibility": "feasible",
+      "ranking_reason": "Capacity feasible and arrives before reserve breach (4.00h <= 7.00h); minimum order applied (10.00 L); estimated cost PKR 175.00; fictional demonstration supplier."
+    }
+  ]
+}
+```
+
+### 5.3 Consumption Reporting (`GET /api/v1/sites/{site_id}/reports`)
+- **Endpoint**: `GET /api/v1/sites/{site_id}/reports?from=<utc_iso>&to=<utc_iso>` (defaults to trailing 24h UTC).
+- **Access**: `manager` and `resident`.
+- **Behavior**:
+  - `fresh_consumption_liters` is now computed by the deterministic refill- and noise-excluding consumption analytics engine over `[period_start, period_end]` using only valid mode-compatible freshwater readings.
+  - Returns `null` (never fabricated `0`) when zero valid chronological consumption intervals exist in the requested window.
+  - Preserves `data_provenance` (`sensor_readings`, `manual_readings`, `simulated_readings`), `verified_recovered_liters`, incident counts, and approved procurement totals.
+
+#### Example Response (`GET /api/v1/sites/{site_id}/reports`)
+
+```json
+{
+  "site_id": "11111111-1111-4111-8111-111111111111",
+  "mode": "real",
+  "demo_scale_label": "bench_demo",
+  "period_start": "2026-11-29T10:00:00Z",
+  "period_end": "2026-11-30T10:00:00Z",
+  "fresh_consumption_liters": 2.5,
+  "verified_recovered_liters": 0.0,
+  "unverified_recovery_attempts": 0,
+  "open_incidents": 1,
+  "resolved_incidents": 2,
+  "procurements_approved_count": 1,
+  "procurements_approved_liters": 20.0,
+  "procurements_estimated_pkr": 250.0,
+  "data_provenance": {
+    "sensor_readings": 3,
+    "manual_readings": 0,
+    "simulated_readings": 0
+  }
+}
+```
+
+---
+
+## 6. All Implemented Endpoints Ready for Integration (Gate 1C + Gate 2A — 44 Operations)
 
 | Group | Method & Path | Access | Notes |
 |---|---|---|---|
@@ -87,11 +265,12 @@ All 4xx/5xx responses use:
 | **Pumps** | `GET /api/v1/sites/{site_id}/pumps` | Resident (sanitized) / Manager | Commissioning fields omitted for resident |
 | | `POST / PATCH /api/v1/sites/{site_id}/pumps[/{pump_id}]` | Manager | Blocks `grey/recovered -> fresh`; rejects commissioning flags |
 | | `POST /api/v1/sites/{site_id}/pumps/{pump_id}/disarm` | Manager | Sets `autonomous_allowed = false` |
-| **State & Readings** | `GET /api/v1/sites/{site_id}/state` | Resident (`devices: null`) / Manager | Enforces stale & invalid/disconnected `null` rules |
+| **State, Readings & Forecast** | `GET /api/v1/sites/{site_id}/state` | Resident (`devices: null`) / Manager | Enforces stale & invalid/disconnected `null` rules |
 | | `POST /api/v1/sites/{site_id}/readings` | Manager | Manual reading (`source: "manual"`, clock skew <= 60s) |
+| | `GET /api/v1/sites/{site_id}/forecast` | Resident / Manager | Deterministic demand forecast & time-phased water plan (`?horizon_hours=`) |
 | **Supply** | `GET /api/v1/sites/{site_id}/supply-events` | Resident / Manager | Filter `?status=`, `?limit=`, `?offset=` |
 | | `POST / PATCH /api/v1/sites/{site_id}/supply-events[/{event_id}]` | Manager | Schedule/confirm/delay/arrive/cancel |
-| **Suppliers** | `GET / POST /api/v1/sites/{site_id}/suppliers` | Manager | Fictional demo suppliers (`is_fictional: true`); `?required_liters=` returns `501` until Gate 2 |
+| **Suppliers** | `GET / POST /api/v1/sites/{site_id}/suppliers` | Manager | Fictional demo suppliers (`is_fictional: true`); `?required_liters=` returns ranked `comparison` |
 | **Incidents** | `GET /api/v1/sites/{site_id}/incidents` | Resident (sanitized) / Manager | Filter `?status=open\|resolved`, `?limit=`, `?offset=` |
 | | `POST /api/v1/sites/{site_id}/incidents/{incident_id}/resolve` | Manager | Requires non-empty `note`; never clears physical interlock |
 | **Agent Audit** | `GET /api/v1/sites/{site_id}/agent-runs` | Manager | Paginated run history (`?limit=`, `?offset=`) |
@@ -101,7 +280,7 @@ All 4xx/5xx responses use:
 | **Pump Commands** | `GET /api/v1/sites/{site_id}/pump-commands[/{command_id}]` | Manager | Filter `?pump_id=`, `?status=`, `?limit=`, `?offset=` |
 | | `POST /api/v1/sites/{site_id}/pump-commands` | Manager | Idempotent; `STOP` always allowed + increments barrier + cancels `START`s; `START` safety-gated |
 | **Recovery & Reports** | `GET /api/v1/sites/{site_id}/recovery-runs` | Resident / Manager | Paginated recovery run verification history |
-| | `GET /api/v1/sites/{site_id}/reports` | Resident / Manager | `?from=&to=` UTC; `fresh_consumption_liters` is `null` until Gate 2 |
+| | `GET /api/v1/sites/{site_id}/reports` | Resident / Manager | `?from=&to=` UTC; deterministic refill/noise-excluding `fresh_consumption_liters` |
 | **Simulation** | `POST /api/v1/sites/{site_id}/simulation/events` | Manager (`simulation` only) | Returns `403 SIMULATION_ONLY_ENDPOINT` on `real` sites |
 | **Device Protocol** | `POST /api/v1/devices/{device_id}/telemetry` | Device (`X-Device-Secret`) | Deduplicated, assignment-checked, monotonic state |
 | | `GET /api/v1/devices/{device_id}/commands/next` | Device (`X-Device-Secret`) | `STOP`-prioritized leased command (`no-store`) |
@@ -109,24 +288,21 @@ All 4xx/5xx responses use:
 
 ---
 
-## 6. Pending Endpoints (Scheduled for Gate 2 — Not Faked in Gate 1C)
+## 7. Remaining Gate 2B Dependencies (Not Faked in Gate 2A)
 
-| Endpoint / Field | Reason Pending | Target Gate |
+| Endpoint / Capability | Reason Pending | Target Gate |
 |---|---|---|
-| `GET /api/v1/sites/{site_id}/forecast` | Requires deterministic `Decimal` demand forecasting & time-phased water planning engine (`app/domain/`) | Gate 2 |
-| `GET /api/v1/sites/{site_id}/suppliers?required_liters=...` (`comparison`) | Requires deterministic supplier feasibility/ranking engine (`app/domain/suppliers.py`) | Gate 2 |
-| `POST /api/v1/sites/{site_id}/agent-runs` | Requires Google ADK `LlmAgent` + 10 server-scoped tools (`app/agent/`) | Gate 2 |
-| `GET /api/v1/sites/{site_id}/reports` -> `fresh_consumption_liters` | Currently returns `null` rather than an unverified naive delta; requires Gate 2 refill/noise-excluding consumption engine | Gate 2 |
+| `POST /api/v1/sites/{site_id}/agent-runs` | Requires Google ADK `LlmAgent` runtime (`gemini-3.1-flash-lite`), 8-tool budget callback, 60s timeout, debounce (`300s`), and remaining operational tools (`schedule_recovery`, `execute_pump_action`, `create_incident`, `verify_operation`). Note: all 6 deterministic intelligence tool services are already implemented in `app/agent/tool_services.py`. | Gate 2B |
 
 ---
 
-## 7. Representative Synthetic Mock Fixtures (`docs/fixtures/`)
+## 8. Representative Synthetic Mock Fixtures (`docs/fixtures/`)
 
 All 6 fixtures under `docs/fixtures/` are explicitly tagged `"synthetic_fixture": true` and `"data_notice": "SYNTHETIC MOCK DATA — NOT LIVE TELEMETRY"`:
 
 1. [smart_normal.json](./fixtures/smart_normal.json) — healthy `real` / `sensor` fresh tank, unlocked bench pump
-2. [smart_shortage_stale.json](./fixtures/smart_shortage_stale.json) — stale sensor + active shortage + fictional supplier draft awaiting approval
+2. [smart_shortage_stale.json](./fixtures/smart_shortage_stale.json) — stale sensor + active shortage + `forecast` + `supplier_comparison` + fictional supplier draft awaiting approval
 3. [smart_leak_locked.json](./fixtures/smart_leak_locked.json) — wet probe leak, `locked: true`, critical open `leak` incident
-4. [circular_recovery_verified.json](./fixtures/circular_recovery_verified.json) — 3 calibrated tanks, approved non-potable reuse, verified recovery run
+4. [circular_recovery_verified.json](./fixtures/circular_recovery_verified.json) — 3 calibrated tanks, approved non-potable reuse, verified recovery run, `forecast` showing 4-way capped substitution
 5. [simulation_mode.json](./fixtures/simulation_mode.json) — `mode: "simulation"`, `source: "simulated"` banner state
-6. [unknown_missing_data.json](./fixtures/unknown_missing_data.json) — disconnected/missing sensor (`current_liters: null`, `stale: true`, `plan_status: "unknown_missing_fresh_reading"`)
+6. [unknown_missing_data.json](./fixtures/unknown_missing_data.json) — disconnected sensor (`current_liters: null`, `stale: true`, `forecast.plan_status: "degraded_sensor_fault"`)

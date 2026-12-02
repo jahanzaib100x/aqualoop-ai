@@ -665,6 +665,31 @@ class ProcurementRepository:
         return ProcurementRecord.from_row(row) if row is not None else None
 
     @staticmethod
+    def get_by_idempotency_key(
+        ctx: AuthorizedSiteContext,
+        *,
+        idempotency_key: str,
+    ) -> ProcurementRecord | None:
+        ctx.require_manager()
+        cleaned_key = _validate_idempotency_key(idempotency_key)
+        row = fetch_one_dict(
+            ctx.conn,
+            f"""
+            SELECT {_PROCUREMENT_COLUMNS},
+                   s.name AS supplier_name,
+                   s.is_fictional AS supplier_is_fictional
+            FROM public.procurements AS p
+            JOIN public.suppliers AS s
+              ON s.site_id = p.site_id
+             AND s.id = p.supplier_id
+            WHERE p.site_id = %s
+              AND p.idempotency_key = %s
+            """,
+            (ctx.site_id, cleaned_key),
+        )
+        return ProcurementRecord.from_row(row) if row is not None else None
+
+    @staticmethod
     def create_or_supersede_draft(
         ctx: AuthorizedSiteContext,
         *,
@@ -1293,6 +1318,28 @@ class RecoveryRunRepository:
             (ctx.site_id, bounded_limit, bounded_offset),
         )
         return [RecoveryRunRecord.from_row(row) for row in rows]
+
+    @staticmethod
+    def sum_verified_recovered_liters(ctx: SiteScopedContext) -> Decimal:
+        """Return cumulative verified recovered water volume (strictly verified/partial runs)."""
+        row = fetch_one_dict(
+            ctx.conn,
+            """
+            SELECT COALESCE(SUM(verified_liters), 0) AS total_verified
+            FROM public.recovery_runs
+            WHERE site_id = %s
+              AND status IN ('verified', 'partial')
+              AND verified_liters IS NOT NULL
+            """,
+            (ctx.site_id,),
+        )
+        if row is None or row["total_verified"] is None:
+            return Decimal("0.00")
+        return ensure_decimal(
+            row["total_verified"],
+            field_name="total_verified",
+            quant=LITERS_QUANT,
+        )
 
     @staticmethod
     def get_by_command_id(
