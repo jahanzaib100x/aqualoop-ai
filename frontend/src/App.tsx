@@ -1,0 +1,65 @@
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { WorkspaceProvider } from './hooks/useWorkspaceContext'
+import DesktopLayout from './layouts/DesktopLayout'
+import MobileLayout from './layouts/MobileLayout'
+
+// Lazy-loaded Desktop Screens (AquaLoop Control)
+const OverviewPage = lazy(() => import('./pages/desktop/OverviewPage'))
+const WaterNetworkPage = lazy(() => import('./pages/desktop/WaterNetworkPage'))
+const SupplyTankersPage = lazy(() => import('./pages/desktop/SupplyTankersPage'))
+const AiOperationsPage = lazy(() => import('./pages/desktop/AiOperationsPage'))
+const IncidentsPage = lazy(() => import('./pages/desktop/IncidentsPage'))
+const CircularRecoveryPage = lazy(() => import('./pages/desktop/CircularRecoveryPage'))
+const ReportsPage = lazy(() => import('./pages/desktop/ReportsPage'))
+const SettingsPage = lazy(() => import('./pages/desktop/SettingsPage'))
+
+// Lazy-loaded Mobile Resident Screens (AquaLoop Home)
+const MobileHomePage = lazy(() => import('./pages/mobile/MobileHomePage'))
+const MobileWaterPage = lazy(() => import('./pages/mobile/MobileWaterPage'))
+const MobileUpdatesPage = lazy(() => import('./pages/mobile/MobileUpdatesPage'))
+const MobileProfilePage = lazy(() => import('./pages/mobile/MobileProfilePage'))
+
+function RouteFallback() {
+  return (
+    <div className="rounded-xl bg-card-bg border border-card-border p-lg font-mono text-mono-sm text-ink-secondary uppercase">
+      Loading view…
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <WorkspaceProvider>
+      <BrowserRouter>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            {/* AquaLoop Home — Read-Only Mobile Resident Experience (4 Screens) */}
+            <Route path="/home" element={<MobileLayout />}>
+              <Route index element={<MobileHomePage />} />
+              <Route path="water" element={<MobileWaterPage />} />
+              <Route path="updates" element={<MobileUpdatesPage />} />
+              <Route path="profile" element={<MobileProfilePage />} />
+            </Route>
+            <Route path="/mobile" element={<Navigate to="/home" replace />} />
+
+            {/* AquaLoop Control — Desktop Operations Console (8 Screens) */}
+            <Route element={<DesktopLayout />}>
+              <Route path="/" element={<OverviewPage />} />
+              <Route path="/overview" element={<Navigate to="/" replace />} />
+              <Route path="/water-network" element={<WaterNetworkPage />} />
+              <Route path="/supply" element={<SupplyTankersPage />} />
+              <Route path="/supply-tankers" element={<Navigate to="/supply" replace />} />
+              <Route path="/ai-operations" element={<AiOperationsPage />} />
+              <Route path="/incidents" element={<IncidentsPage />} />
+              <Route path="/circular-recovery" element={<CircularRecoveryPage />} />
+              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </WorkspaceProvider>
+  )
+}
