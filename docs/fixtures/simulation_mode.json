@@ -1,0 +1,35 @@
+{
+  "synthetic_fixture": true,
+  "data_notice": "SYNTHETIC MOCK DATA — NOT LIVE TELEMETRY",
+  "scenario": "simulation_mode",
+  "is_fictional": true,
+  "state": {
+    "site_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "name": "AquaLoop Simulator Sandbox",
+    "mode": "simulation",
+    "demo_scale_label": "bench_demo",
+    "utc_now": "2026-11-30T12:00:00Z",
+    "reserve_liters": 5.0,
+    "nonpotable_reuse_approved": false,
+    "incidents_open": 0,
+    "tanks": [
+      {
+        "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+        "name": "Simulated Fresh Tank",
+        "kind": "fresh",
+        "capacity_liters": 20.0,
+        "current_liters": 13.5,
+        "source": "simulated",
+        "observed_at": "2026-11-30T11:59:50Z",
+        "stale": false,
+        "sensor_health": "ok",
+        "sensor_fault_reason": null,
+        "last_valid_liters": 13.5,
+        "last_valid_observed_at": "2026-11-30T11:59:50Z",
+        "is_calibrated": true
+      }
+    ],
+    "pumps": [],
+    "devices": []
+  }
+}
