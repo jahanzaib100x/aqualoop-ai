@@ -223,11 +223,34 @@ def interval_overlaps_window(
     return interval_start < window.end_utc and interval_end > window.start_utc
 
 
+@dataclass(frozen=True, slots=True)
+class PumpStartWindow:
+    """Minimal sanitized start-command window for server-side consumption/forecast exclusions.
+
+    Intentionally excludes privileged command metadata (command_id, issued_by, ack_reason,
+    idempotency_key) so resident and manager forecasts remain identical without exposing
+    privileged command audit logs.
+    """
+
+    pump_id: UUID
+    start_utc: datetime
+    end_utc: datetime
+
+    def __post_init__(self) -> None:
+        start = ensure_utc(self.start_utc, field_name="start_utc")
+        end = ensure_utc(self.end_utc, field_name="end_utc")
+        if end < start:
+            end = start
+        object.__setattr__(self, "start_utc", start)
+        object.__setattr__(self, "end_utc", end)
+
+
 def build_exclusion_windows(
     *,
     site_id: UUID,
     supply_events: Sequence[SupplyEventRecord] = (),
     commands: Sequence[CommandRecord] = (),
+    command_windows: Sequence[PumpStartWindow] = (),
     pumps: Sequence[PumpRecord] = (),
     recovery_runs: Sequence[RecoveryRunRecord] = (),
     include_arrived_supplies: bool = True,
@@ -278,6 +301,21 @@ def build_exclusion_windows(
                     TimeExclusionWindow(
                         start_utc=start_ts,
                         end_utc=end_ts,
+                        reason="active_pump_command",
+                        tank_id=linked_tank,
+                    )
+                )
+
+    for win in command_windows:
+        pump = pumps_by_id.get(win.pump_id)
+        if pump is None:
+            continue
+        for linked_tank in (pump.source_tank_id, pump.destination_tank_id):
+            if linked_tank is not None:
+                windows.append(
+                    TimeExclusionWindow(
+                        start_utc=win.start_utc,
+                        end_utc=win.end_utc,
                         reason="active_pump_command",
                         tank_id=linked_tank,
                     )

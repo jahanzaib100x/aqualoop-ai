@@ -1,7 +1,7 @@
-# AquaLoop AI — Frontend Integration Guide (Gate 2A)
+# AquaLoop AI — Frontend Integration Guide (Gate 2B)
 
 > **Source of Truth**: [docs/openapi.v1.json](./openapi.v1.json) (generated directly from FastAPI) and [docs/API_CONTRACT.md](./API_CONTRACT.md).
-> **Frontend Handoff Scope**: All Gate 1C + Gate 2A backend APIs (**34 paths / 44 operations**) are implemented and ready for integration, including deterministic consumption reporting, demand forecasting & time-phased planning (`GET /forecast`), and ranked fictional supplier comparison (`GET /suppliers?required_liters=...`). Only Gate 2B Gemini ADK agent orchestration (`POST /agent-runs`) remains pending.
+> **Frontend Handoff Scope**: All Gate 1C + Gate 2A + Gate 2B backend APIs (**34 paths / 45 operations**) are implemented and ready for integration, including deterministic consumption reporting, demand forecasting & time-phased planning (`GET /forecast`), ranked fictional supplier comparison (`GET /suppliers?required_liters=...`), and bounded Gemini ADK agent execution (`POST /agent-runs`).
 
 ---
 
@@ -56,20 +56,21 @@ All 4xx/5xx responses use:
 }
 ```
 
-| HTTP | Code(s) | Meaning |
-|---|---|---|
-| `401` | `UNAUTHENTICATED` | Missing, expired, malformed, or invalid JWT / invalid or revoked `X-Device-Secret` |
-| `403` | `FORBIDDEN`, `SIMULATION_ONLY_ENDPOINT` | Non-member, resident accessing manager-only or write route, simulation event on `real` site, unassigned device tank |
-| `404` | `NOT_FOUND` | Resource missing in authorized site |
-| `409` | `CONFLICT`, `IDEMPOTENCY_KEY_CONFLICT`, `PUMP_LOCKED`, `LAST_MANAGER_PROTECTED`, `CAPACITY_BELOW_HISTORICAL_MAX`, `INVALID_COMMAND_TRANSITION` | Conflict, locked pump, duplicate/mismatched idempotency key, already resolved/decided state |
-| `422` | `VALIDATION_ERROR`, `SAFETY_PRECONDITION_FAILED` | Schema error, immutable field (`mode`, `kind`, commissioning fields), reading > capacity, non-positive `required_liters`, unsafe `START` precondition |
-| `503` | `SERVICE_UNAVAILABLE` | Database or JWKS key service unavailable |
+| HTTP  | Code(s)                                                                                                                                        | Meaning                                                                                                                                               |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401` | `UNAUTHENTICATED`                                                                                                                              | Missing, expired, malformed, or invalid JWT / invalid or revoked `X-Device-Secret`                                                                    |
+| `403` | `FORBIDDEN`, `SIMULATION_ONLY_ENDPOINT`                                                                                                        | Non-member, resident accessing manager-only or write route, simulation event on `real` site, unassigned device tank                                   |
+| `404` | `NOT_FOUND`                                                                                                                                    | Resource missing in authorized site                                                                                                                   |
+| `409` | `CONFLICT`, `IDEMPOTENCY_KEY_CONFLICT`, `PUMP_LOCKED`, `LAST_MANAGER_PROTECTED`, `CAPACITY_BELOW_HISTORICAL_MAX`, `INVALID_COMMAND_TRANSITION` | Conflict, locked pump, duplicate/mismatched idempotency key, already resolved/decided state                                                           |
+| `422` | `VALIDATION_ERROR`, `SAFETY_PRECONDITION_FAILED`                                                                                               | Schema error, immutable field (`mode`, `kind`, commissioning fields), reading > capacity, non-positive `required_liters`, unsafe `START` precondition |
+| `503` | `SERVICE_UNAVAILABLE`                                                                                                                          | Database or JWKS key service unavailable                                                                                                              |
 
 ---
 
 ## 5. Gate 2A Intelligence Endpoints & Behavior
 
 ### 5.1 Deterministic Demand Forecast & Time-Phased Water Plan
+
 - **Endpoint**: `GET /api/v1/sites/{site_id}/forecast`
 - **Access**: `manager` and `resident` (read-only, `Cache-Control: no-store, max-age=0`).
 - **Optional Query Parameter**: `?horizon_hours=<number>` (`0 < horizon_hours <= 168`; defaults to `site.forecast_horizon_hours`).
@@ -81,15 +82,16 @@ All 4xx/5xx responses use:
 
 #### `plan_status` States & UI Rendering Rules
 
-| `plan_status` | Meaning | Nullable Fields | UI Guidance |
-|---|---|---|---|
-| `"ready"` | Fresh reading valid & fresh; demand available | `first_reserve_breach_at` is `null` if no breach | Show normal plan KPIs and breach countdown if present |
-| `"degraded_stale_readings"` | Fresh reading stale (`> stale_threshold_seconds`), demand available | `first_reserve_breach_at` optional | Show amber stale-data banner (`stale_data_warning: true`) |
-| `"degraded_sensor_fault"` | Fresh tank `sensor_health` is `invalid` or `disconnected` | `available_liters`, `approved_nonpotable_substitution_liters`, `hours_to_reserve`, all shortfall/projection fields are `null` | Render explicit sensor-fault state; never show `0 L` |
-| `"unknown_missing_fresh_reading"` | No valid fresh tank reading exists | Same as `degraded_sensor_fault` | Render "Awaiting first reading" empty state |
-| `"unknown_missing_demand"` | Fresh reading known, insufficient history AND no `fallback_demand_liters_per_hour` | `demand_*`, `approved_nonpotable_substitution_liters`, `hours_to_reserve`, all shortfall/projection fields are `null` | Show `available_liters` and prompt manager to wait for history or configure fallback demand |
+| `plan_status`                     | Meaning                                                                            | Nullable Fields                                                                                                               | UI Guidance                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `"ready"`                         | Fresh reading valid & fresh; demand available                                      | `first_reserve_breach_at` is `null` if no breach                                                                              | Show normal plan KPIs and breach countdown if present                                       |
+| `"degraded_stale_readings"`       | Fresh reading stale (`> stale_threshold_seconds`), demand available                | `first_reserve_breach_at` optional                                                                                            | Show amber stale-data banner (`stale_data_warning: true`)                                   |
+| `"degraded_sensor_fault"`         | Fresh tank `sensor_health` is `invalid` or `disconnected`                          | `available_liters`, `approved_nonpotable_substitution_liters`, `hours_to_reserve`, all shortfall/projection fields are `null` | Render explicit sensor-fault state; never show `0 L`                                        |
+| `"unknown_missing_fresh_reading"` | No valid fresh tank reading exists                                                 | Same as `degraded_sensor_fault`                                                                                               | Render "Awaiting first reading" empty state                                                 |
+| `"unknown_missing_demand"`        | Fresh reading known, insufficient history AND no `fallback_demand_liters_per_hour` | `demand_*`, `approved_nonpotable_substitution_liters`, `hours_to_reserve`, all shortfall/projection fields are `null`         | Show `available_liters` and prompt manager to wait for history or configure fallback demand |
 
 #### `confidence` & `method` Values
+
 - `method`: `"measured_consumption"` | `"manager_fallback"` | `"unavailable"`
 - `confidence`:
   - `"high"`: measured consumption, `>= 6` valid intervals, covered span `>= max(min_coverage_minutes * 4, 50% of lookback_hours)`, fresh reading not stale.
@@ -129,7 +131,7 @@ Authorization: Bearer <supabase_access_token>
 }
 ```
 
-*(Example degraded response when the fresh sensor is disconnected:)*
+_(Example degraded response when the fresh sensor is disconnected:)_
 
 ```json
 {
@@ -157,6 +159,7 @@ Authorization: Bearer <supabase_access_token>
 ```
 
 ### 5.2 Ranked Fictional Tanker Supplier Comparison
+
 - **Endpoint**: `GET /api/v1/sites/{site_id}/suppliers` (optional `?required_liters=<number>`, must be `> 0`).
 - **Access**: `manager` only (`resident` receives `403 FORBIDDEN`).
 - **Behavior**:
@@ -167,7 +170,7 @@ Authorization: Bearer <supabase_access_token>
     2. `capacity_feasible: true` & `arrival_feasibility: "unknown"` (`hours_to_reserve` unavailable)
     3. `capacity_feasible: true` & `arrival_feasibility: "too_late"` (`lead_hours > hours_to_reserve`)
     4. `capacity_feasible: false` (`required_liters > max_liters`)
-    Within each tier: ascending `estimated_cost_pkr`, ascending `lead_hours`, ascending `supplier_id`.
+       Within each tier: ascending `estimated_cost_pkr`, ascending `lead_hours`, ascending `supplier_id`.
   - Inactive or invalid suppliers are omitted from `comparison`. Every option carries `is_fictional: true`.
 
 #### Example Request & Response (`GET /api/v1/sites/{site_id}/suppliers?required_liters=3`)
@@ -211,6 +214,7 @@ Authorization: Bearer <supabase_access_token>
 ```
 
 ### 5.3 Consumption Reporting (`GET /api/v1/sites/{site_id}/reports`)
+
 - **Endpoint**: `GET /api/v1/sites/{site_id}/reports?from=<utc_iso>&to=<utc_iso>` (defaults to trailing 24h UTC).
 - **Access**: `manager` and `resident`.
 - **Behavior**:
@@ -245,54 +249,59 @@ Authorization: Bearer <supabase_access_token>
 
 ---
 
-## 6. All Implemented Endpoints Ready for Integration (Gate 1C + Gate 2A — 44 Operations)
+## 6. All Implemented Endpoints Ready for Integration (Gate 1C + Gate 2A + Gate 2B — 45 Operations)
 
-| Group | Method & Path | Access | Notes |
-|---|---|---|---|
-| **Health** | `GET /api/v1/health` | Public | `{status, service, utc_now, db_reachable}` |
-| **Sites** | `GET /api/v1/sites` | User | Own sites with `mode` and `role` |
-| | `GET /api/v1/sites/{site_id}/settings` | Resident / Manager | Full site settings |
-| | `PATCH /api/v1/sites/{site_id}/settings` | Manager | Rejects `mode` (`422`) |
-| **Memberships** | `GET / POST /api/v1/sites/{site_id}/memberships` | Manager | Resident `403`; duplicate `409` |
-| | `PATCH / DELETE /api/v1/sites/{site_id}/memberships/{membership_id}` | Manager | Last manager protected (`409`) |
-| **Tanks** | `GET /api/v1/sites/{site_id}/tanks` | Resident / Manager | Deterministic order |
-| | `POST /api/v1/sites/{site_id}/tanks` | Manager | Creates tank |
-| | `PATCH /api/v1/sites/{site_id}/tanks/{tank_id}` | Manager | Rejects `kind`; capacity < max reading `409` |
-| **Devices** | `GET / POST /api/v1/sites/{site_id}/devices` | Manager | `POST` returns one-time `device_secret` (`no-store`); never returns `secret_hash` |
-| | `POST /api/v1/sites/{site_id}/devices/{device_id}/rotate-secret` | Manager | Returns new one-time `device_secret` (`no-store`) |
-| | `POST /api/v1/sites/{site_id}/devices/{device_id}/revoke` | Manager | Revokes device & auto-disarms linked pumps |
-| | `POST / DELETE /api/v1/sites/{site_id}/devices/{device_id}/tanks/{tank_id}` | Manager | Sensor-to-tank authorization assignment |
-| **Pumps** | `GET /api/v1/sites/{site_id}/pumps` | Resident (sanitized) / Manager | Commissioning fields omitted for resident |
-| | `POST / PATCH /api/v1/sites/{site_id}/pumps[/{pump_id}]` | Manager | Blocks `grey/recovered -> fresh`; rejects commissioning flags |
-| | `POST /api/v1/sites/{site_id}/pumps/{pump_id}/disarm` | Manager | Sets `autonomous_allowed = false` |
-| **State, Readings & Forecast** | `GET /api/v1/sites/{site_id}/state` | Resident (`devices: null`) / Manager | Enforces stale & invalid/disconnected `null` rules |
-| | `POST /api/v1/sites/{site_id}/readings` | Manager | Manual reading (`source: "manual"`, clock skew <= 60s) |
-| | `GET /api/v1/sites/{site_id}/forecast` | Resident / Manager | Deterministic demand forecast & time-phased water plan (`?horizon_hours=`) |
-| **Supply** | `GET /api/v1/sites/{site_id}/supply-events` | Resident / Manager | Filter `?status=`, `?limit=`, `?offset=` |
-| | `POST / PATCH /api/v1/sites/{site_id}/supply-events[/{event_id}]` | Manager | Schedule/confirm/delay/arrive/cancel |
-| **Suppliers** | `GET / POST /api/v1/sites/{site_id}/suppliers` | Manager | Fictional demo suppliers (`is_fictional: true`); `?required_liters=` returns ranked `comparison` |
-| **Incidents** | `GET /api/v1/sites/{site_id}/incidents` | Resident (sanitized) / Manager | Filter `?status=open\|resolved`, `?limit=`, `?offset=` |
-| | `POST /api/v1/sites/{site_id}/incidents/{incident_id}/resolve` | Manager | Requires non-empty `note`; never clears physical interlock |
-| **Agent Audit** | `GET /api/v1/sites/{site_id}/agent-runs` | Manager | Paginated run history (`?limit=`, `?offset=`) |
-| | `GET /api/v1/sites/{site_id}/agent-runs/{run_id}` | Manager | Run + sanitized `actions` |
-| **Procurements** | `GET /api/v1/sites/{site_id}/procurements` | Manager | Filter `?status=`, includes `supplier_is_fictional` |
-| | `POST /api/v1/sites/{site_id}/procurements/{procurement_id}/decision` | Manager | `approve` \| `reject` (`409` if not `draft`) |
-| **Pump Commands** | `GET /api/v1/sites/{site_id}/pump-commands[/{command_id}]` | Manager | Filter `?pump_id=`, `?status=`, `?limit=`, `?offset=` |
-| | `POST /api/v1/sites/{site_id}/pump-commands` | Manager | Idempotent; `STOP` always allowed + increments barrier + cancels `START`s; `START` safety-gated |
-| **Recovery & Reports** | `GET /api/v1/sites/{site_id}/recovery-runs` | Resident / Manager | Paginated recovery run verification history |
-| | `GET /api/v1/sites/{site_id}/reports` | Resident / Manager | `?from=&to=` UTC; deterministic refill/noise-excluding `fresh_consumption_liters` |
-| **Simulation** | `POST /api/v1/sites/{site_id}/simulation/events` | Manager (`simulation` only) | Returns `403 SIMULATION_ONLY_ENDPOINT` on `real` sites |
-| **Device Protocol** | `POST /api/v1/devices/{device_id}/telemetry` | Device (`X-Device-Secret`) | Deduplicated, assignment-checked, monotonic state |
-| | `GET /api/v1/devices/{device_id}/commands/next` | Device (`X-Device-Secret`) | `STOP`-prioritized leased command (`no-store`) |
-| | `POST /api/v1/devices/{device_id}/commands/{command_id}/ack` | Device (`X-Device-Secret`) | Strict state machine + recovery settlement trigger |
+| Group                          | Method & Path                                                               | Access                               | Notes                                                                                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Health**                     | `GET /api/v1/health`                                                        | Public                               | `{status, service, utc_now, db_reachable}`                                                                                                 |
+| **Sites**                      | `GET /api/v1/sites`                                                         | User                                 | Own sites with `mode` and `role`                                                                                                           |
+|                                | `GET /api/v1/sites/{site_id}/settings`                                      | Resident / Manager                   | Full site settings                                                                                                                         |
+|                                | `PATCH /api/v1/sites/{site_id}/settings`                                    | Manager                              | Rejects `mode` (`422`)                                                                                                                     |
+| **Memberships**                | `GET / POST /api/v1/sites/{site_id}/memberships`                            | Manager                              | Resident `403`; duplicate `409`                                                                                                            |
+|                                | `PATCH / DELETE /api/v1/sites/{site_id}/memberships/{membership_id}`        | Manager                              | Last manager protected (`409`)                                                                                                             |
+| **Tanks**                      | `GET /api/v1/sites/{site_id}/tanks`                                         | Resident / Manager                   | Deterministic order                                                                                                                        |
+|                                | `POST /api/v1/sites/{site_id}/tanks`                                        | Manager                              | Creates tank                                                                                                                               |
+|                                | `PATCH /api/v1/sites/{site_id}/tanks/{tank_id}`                             | Manager                              | Rejects `kind`; capacity < max reading `409`                                                                                               |
+| **Devices**                    | `GET / POST /api/v1/sites/{site_id}/devices`                                | Manager                              | `POST` returns one-time `device_secret` (`no-store`); never returns `secret_hash`                                                          |
+|                                | `POST /api/v1/sites/{site_id}/devices/{device_id}/rotate-secret`            | Manager                              | Returns new one-time `device_secret` (`no-store`)                                                                                          |
+|                                | `POST /api/v1/sites/{site_id}/devices/{device_id}/revoke`                   | Manager                              | Revokes device & auto-disarms linked pumps                                                                                                 |
+|                                | `POST / DELETE /api/v1/sites/{site_id}/devices/{device_id}/tanks/{tank_id}` | Manager                              | Sensor-to-tank authorization assignment                                                                                                    |
+| **Pumps**                      | `GET /api/v1/sites/{site_id}/pumps`                                         | Resident (sanitized) / Manager       | Commissioning fields omitted for resident                                                                                                  |
+|                                | `POST / PATCH /api/v1/sites/{site_id}/pumps[/{pump_id}]`                    | Manager                              | Blocks `grey/recovered -> fresh`; rejects commissioning flags                                                                              |
+|                                | `POST /api/v1/sites/{site_id}/pumps/{pump_id}/disarm`                       | Manager                              | Sets `autonomous_allowed = false`                                                                                                          |
+| **State, Readings & Forecast** | `GET /api/v1/sites/{site_id}/state`                                         | Resident (`devices: null`) / Manager | Enforces stale & invalid/disconnected `null` rules                                                                                         |
+|                                | `POST /api/v1/sites/{site_id}/readings`                                     | Manager                              | Manual reading (`source: "manual"`, clock skew <= 60s)                                                                                     |
+|                                | `GET /api/v1/sites/{site_id}/forecast`                                      | Resident / Manager                   | Deterministic demand forecast & time-phased water plan (`?horizon_hours=`)                                                                 |
+| **Supply**                     | `GET /api/v1/sites/{site_id}/supply-events`                                 | Resident / Manager                   | Filter `?status=`, `?limit=`, `?offset=`                                                                                                   |
+|                                | `POST / PATCH /api/v1/sites/{site_id}/supply-events[/{event_id}]`           | Manager                              | Schedule/confirm/delay/arrive/cancel                                                                                                       |
+| **Suppliers**                  | `GET / POST /api/v1/sites/{site_id}/suppliers`                              | Manager                              | Fictional demo suppliers (`is_fictional: true`); `?required_liters=` returns ranked `comparison`                                           |
+| **Incidents**                  | `GET /api/v1/sites/{site_id}/incidents`                                     | Resident (sanitized) / Manager       | Filter `?status=open\|resolved`, `?limit=`, `?offset=`                                                                                     |
+|                                | `POST /api/v1/sites/{site_id}/incidents/{incident_id}/resolve`              | Manager                              | Requires non-empty `note`; never clears physical interlock                                                                                 |
+| **Agent Operations**           | `POST /api/v1/sites/{site_id}/agent-runs`                                   | Manager or `X-Scheduler-Secret`      | Bounded Gemini ADK run (8 tool cap, 60s timeout, 300s debounce, idempotent); scheduler restricted to `scheduled_check` / `verify_recovery` |
+|                                | `GET /api/v1/sites/{site_id}/agent-runs`                                    | Manager                              | Paginated run history (`?limit=`, `?offset=`)                                                                                              |
+|                                | `GET /api/v1/sites/{site_id}/agent-runs/{run_id}`                           | Manager                              | Run + sanitized `actions` (never hidden reasoning)                                                                                         |
+| **Procurements**               | `GET /api/v1/sites/{site_id}/procurements`                                  | Manager                              | Filter `?status=`, includes `supplier_is_fictional`                                                                                        |
+|                                | `POST /api/v1/sites/{site_id}/procurements/{procurement_id}/decision`       | Manager                              | `approve` \| `reject` (`409` if not `draft`)                                                                                               |
+| **Pump Commands**              | `GET /api/v1/sites/{site_id}/pump-commands[/{command_id}]`                  | Manager                              | Filter `?pump_id=`, `?status=`, `?limit=`, `?offset=`                                                                                      |
+|                                | `POST /api/v1/sites/{site_id}/pump-commands`                                | Manager                              | Idempotent; `STOP` always allowed + increments barrier + cancels `START`s; `START` safety-gated                                            |
+| **Recovery & Reports**         | `GET /api/v1/sites/{site_id}/recovery-runs`                                 | Resident / Manager                   | Paginated recovery run verification history                                                                                                |
+|                                | `GET /api/v1/sites/{site_id}/reports`                                       | Resident / Manager                   | `?from=&to=` UTC; deterministic refill/noise-excluding `fresh_consumption_liters`                                                          |
+| **Simulation**                 | `POST /api/v1/sites/{site_id}/simulation/events`                            | Manager (`simulation` only)          | Returns `403 SIMULATION_ONLY_ENDPOINT` on `real` sites                                                                                     |
+| **Device Protocol**            | `POST /api/v1/devices/{device_id}/telemetry`                                | Device (`X-Device-Secret`)           | Deduplicated, assignment-checked, monotonic state                                                                                          |
+|                                | `GET /api/v1/devices/{device_id}/commands/next`                             | Device (`X-Device-Secret`)           | `STOP`-prioritized leased command (`no-store`)                                                                                             |
+|                                | `POST /api/v1/devices/{device_id}/commands/{command_id}/ack`                | Device (`X-Device-Secret`)           | Strict state machine + recovery settlement trigger                                                                                         |
 
 ---
 
-## 7. Remaining Gate 2B Dependencies (Not Faked in Gate 2A)
+## 7. Gate 2B Agent Execution Contract (`POST /api/v1/sites/{site_id}/agent-runs`)
 
-| Endpoint / Capability | Reason Pending | Target Gate |
-|---|---|---|
-| `POST /api/v1/sites/{site_id}/agent-runs` | Requires Google ADK `LlmAgent` runtime (`gemini-3.1-flash-lite`), 8-tool budget callback, 60s timeout, debounce (`300s`), and remaining operational tools (`schedule_recovery`, `execute_pump_action`, `create_incident`, `verify_operation`). Note: all 6 deterministic intelligence tool services are already implemented in `app/agent/tool_services.py`. | Gate 2B |
+- **Access**: `manager` (`Authorization: Bearer <jwt>`) for all triggers, OR authenticated scheduler (`X-Scheduler-Secret`) strictly for `trigger IN ("scheduled_check", "verify_recovery")`. Residents receive `403 FORBIDDEN`.
+- **Request**: `{"trigger": "low_reserve" | "supply_delay" | "leak" | "recovery_opportunity" | "verify_recovery" | "manual_review" | "scheduled_check", "idempotency_key": "<unique-key>"}`.
+- **Responses**:
+  - `201 Created`: Newly executed run (`status`: `"completed"`, `"timed_out"`, or `"failed"`) with persisted sanitized `actions` (`1..8`) and concise operator `summary` (never hidden model reasoning).
+  - `200 OK`: Identical `idempotency_key` replay (`"idempotent_replay": true`) or automated trigger debounced within `300s` (`run.status: "debounced"`). `manual_review`, `leak`, and `verify_recovery` bypass debounce.
+  - `409 Conflict`: `IDEMPOTENCY_KEY_CONFLICT` (same key, different trigger) or `AGENT_RUN_IN_PROGRESS` (overlapping run active on site).
+  - `503 SERVICE_UNAVAILABLE`: Gemini/Vertex AI or database runtime configuration missing.
 
 ---
 

@@ -216,7 +216,7 @@ def test_scenario_19_20_procurement_idempotency_supersession_and_site_locking(
     monkeypatch.setattr("app.services.intelligence.TelemetryRepository.list_readings", staticmethod(lambda _c, **_kw: []))
     monkeypatch.setattr("app.services.intelligence.SupplyRepository.list_supply_events", staticmethod(lambda _c, **_kw: []))
     monkeypatch.setattr("app.services.intelligence.PumpRepository.list_pumps", staticmethod(lambda _c: []))
-    monkeypatch.setattr("app.services.intelligence.CommandRepository.list_commands", staticmethod(lambda _c, **_kw: []))
+    monkeypatch.setattr("app.services.intelligence.CommandRepository.list_start_command_windows", staticmethod(lambda _c, **_kw: []))
     monkeypatch.setattr("app.services.intelligence.RecoveryRunRepository.list_recovery_runs", staticmethod(lambda _c, **_kw: []))
     monkeypatch.setattr("app.services.intelligence.SupplyRepository.get_supplier", staticmethod(lambda _c, *, supplier_id: suppliers_by_id.get(supplier_id)))
     monkeypatch.setattr("app.services.intelligence.ProcurementRepository.get_active_draft", staticmethod(_get_active_draft))
@@ -405,6 +405,7 @@ def test_tool_services_preserve_trusted_run_context_and_run_all_six_tools(
     monkeypatch.setattr("app.agent.tool_services.DeviceRepository.list_devices", staticmethod(lambda _c: [device]))
     monkeypatch.setattr("app.agent.tool_services.IncidentRepository.list_incidents", staticmethod(lambda _c, **_kw: [incident]))
     monkeypatch.setattr("app.agent.tool_services.SupplyRepository.list_supply_events", staticmethod(lambda _c, **_kw: [supply_ev]))
+    monkeypatch.setattr("app.agent.tool_services.RecoveryRunRepository.list_recovery_runs", staticmethod(lambda _c, **_kw: []))
 
     monkeypatch.setattr("app.services.intelligence.SiteRepository.get_site", staticmethod(lambda _c, **_kw: site))
     monkeypatch.setattr("app.services.intelligence.TankRepository.list_tanks", staticmethod(lambda _c: [tank]))
@@ -414,7 +415,7 @@ def test_tool_services_preserve_trusted_run_context_and_run_all_six_tools(
     monkeypatch.setattr("app.services.intelligence.SupplyRepository.list_suppliers", staticmethod(lambda _c, **_kw: [sup]))
     monkeypatch.setattr("app.services.intelligence.SupplyRepository.get_supplier", staticmethod(lambda _c, *, supplier_id: sup if supplier_id == sup.id else None))
     monkeypatch.setattr("app.services.intelligence.PumpRepository.list_pumps", staticmethod(lambda _c: [pump]))
-    monkeypatch.setattr("app.services.intelligence.CommandRepository.list_commands", staticmethod(lambda _c, **_kw: []))
+    monkeypatch.setattr("app.services.intelligence.CommandRepository.list_start_command_windows", staticmethod(lambda _c, **_kw: []))
     monkeypatch.setattr("app.services.intelligence.RecoveryRunRepository.list_recovery_runs", staticmethod(lambda _c, **_kw: []))
     monkeypatch.setattr("app.services.intelligence.ProcurementRepository.get_by_idempotency_key", staticmethod(lambda _c, **_kw: None))
     monkeypatch.setattr("app.services.intelligence.ProcurementRepository.get_active_draft", staticmethod(lambda _c, **_kw: None))
@@ -600,7 +601,7 @@ def test_scenario_23_24_25_forecast_suppliers_and_reports_api_contracts(
     monkeypatch.setattr("app.services.intelligence.SupplyRepository.list_suppliers", staticmethod(lambda _c, **_kw: [sup_slow, sup_fast]))
     monkeypatch.setattr("app.routers.supply.SupplyRepository.list_suppliers", staticmethod(lambda _c, **_kw: [sup_slow, sup_fast]))
     monkeypatch.setattr("app.services.intelligence.PumpRepository.list_pumps", staticmethod(lambda _c: []))
-    monkeypatch.setattr("app.services.intelligence.CommandRepository.list_commands", staticmethod(lambda _c, **_kw: []))
+    monkeypatch.setattr("app.services.intelligence.CommandRepository.list_start_command_windows", staticmethod(lambda _c, **_kw: []))
     monkeypatch.setattr("app.services.intelligence.RecoveryRunRepository.list_recovery_runs", staticmethod(lambda _c, **_kw: []))
 
     # Reports endpoint mocks

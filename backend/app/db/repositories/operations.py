@@ -218,6 +218,34 @@ class IncidentRepository:
         return IncidentRecord.from_row(row) if row is not None else None
 
     @staticmethod
+    def find_open_incident_by_type(
+        ctx: SiteScopedContext,
+        *,
+        incident_type: IncidentType,
+        run_id: UUID | str | None = None,
+    ) -> IncidentRecord | None:
+        """Find the latest open incident of `incident_type` in the site (optionally scoped to `run_id`)."""
+        if incident_type not in _VALID_INCIDENT_TYPES:
+            raise DomainValidationError("Invalid incident type.")
+        conditions = ["site_id = %s", "status = 'open'", "type = %s"]
+        params: list[Any] = [ctx.site_id, incident_type]
+        if run_id is not None:
+            conditions.append("run_id = %s")
+            params.append(coerce_uuid(run_id, field_name="run_id"))
+        row = fetch_one_dict(
+            ctx.conn,
+            f"""
+            SELECT {_INCIDENT_COLUMNS}
+            FROM public.incidents
+            WHERE {' AND '.join(conditions)}
+            ORDER BY created_at DESC, id DESC
+            LIMIT 1
+            """,
+            params,
+        )
+        return IncidentRecord.from_row(row) if row is not None else None
+
+    @staticmethod
     def create_incident(
         ctx: SiteScopedContext,
         *,
@@ -390,6 +418,31 @@ class AgentRepository:
         return AgentRunRecord.from_row(row) if row is not None else None
 
     @staticmethod
+    def find_active_running_run(
+        ctx: AuthorizedSiteContext,
+        *,
+        within_seconds: int = 90,
+    ) -> AgentRunRecord | None:
+        """Return an in-flight running agent run for this site to prevent overlapping runs."""
+        ctx.require_manager()
+        if within_seconds < 1 or within_seconds > 3600:
+            raise DomainValidationError("within_seconds must be between 1 and 3600.")
+        row = fetch_one_dict(
+            ctx.conn,
+            f"""
+            SELECT {_AGENT_RUN_COLUMNS}
+            FROM public.agent_runs
+            WHERE site_id = %s
+              AND status = 'running'
+              AND started_at >= now() - (%s * interval '1 second')
+            ORDER BY started_at DESC, id DESC
+            LIMIT 1
+            """,
+            (ctx.site_id, within_seconds),
+        )
+        return AgentRunRecord.from_row(row) if row is not None else None
+
+    @staticmethod
     def create_run(
         ctx: AuthorizedSiteContext,
         *,
@@ -400,6 +453,7 @@ class AgentRepository:
         triggered_by: UUID | str | None = None,
         model_name: str | None = None,
         provider: AgentProvider | None = None,
+        summary: str | None = None,
         started_at: datetime | None = None,
     ) -> AgentRunRecord:
         ctx.require_writable_manager()
@@ -421,9 +475,9 @@ class AgentRepository:
             f"""
             INSERT INTO public.agent_runs (
                 site_id, trigger, status, idempotency_key, request_payload_hash,
-                triggered_by, model_name, provider, started_at
+                triggered_by, model_name, provider, summary, started_at
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING {_AGENT_RUN_COLUMNS}
             """,
             (
@@ -435,6 +489,7 @@ class AgentRepository:
                 actor,
                 model_name,
                 provider,
+                summary,
                 start_utc,
             ),
         )
@@ -921,6 +976,73 @@ class CommandRepository:
         return [CommandRecord.from_row(row) for row in rows]
 
     @staticmethod
+    def list_start_command_windows(
+        ctx: SiteScopedContext,
+        *,
+        since_utc: datetime | None = None,
+        until_utc: datetime | None = None,
+        limit: int = 200,
+    ) -> list[tuple[UUID, datetime, datetime]]:
+        """Narrow server-side analytics helper returning `(pump_id, start_utc, end_utc)` windows.
+
+        Scoped strictly to `ctx.site_id` (enforced by FORCE RLS after membership verification)
+        and intentionally omits all privileged command metadata (IDs, actors, reasons, keys)
+        so manager and resident consumption/forecast calculations remain identical without
+        exposing command audit logs to residents.
+        """
+        bounded_limit, _ = normalize_pagination(limit=limit, offset=0, max_limit=500)
+        conditions = [
+            "c.site_id = %s",
+            "c.action = 'start'",
+            "c.status IN ('dispatched', 'accepted', 'completed', 'failed')",
+        ]
+        params: list[Any] = [ctx.site_id]
+        if since_utc is not None:
+            since = ensure_utc(since_utc, field_name="since_utc")
+            conditions.append("COALESCE(c.acked_at, c.last_dispatched_at, c.created_at) >= %s")
+            params.append(since)
+        if until_utc is not None:
+            until = ensure_utc(until_utc, field_name="until_utc")
+            conditions.append("COALESCE(c.last_dispatched_at, c.created_at) <= %s")
+            params.append(until)
+        params.append(bounded_limit)
+        rows = fetch_all_dicts(
+            ctx.conn,
+            f"""
+            SELECT c.pump_id,
+                   c.duration_seconds,
+                   c.last_dispatched_at,
+                   c.created_at,
+                   c.acked_at,
+                   p.max_runtime_seconds
+            FROM public.commands AS c
+            JOIN public.pumps AS p
+              ON p.site_id = c.site_id
+             AND p.id = c.pump_id
+            WHERE {' AND '.join(conditions)}
+            ORDER BY COALESCE(c.last_dispatched_at, c.created_at) ASC, c.id ASC
+            LIMIT %s
+            """,
+            params,
+        )
+        windows: list[tuple[UUID, datetime, datetime]] = []
+        for row in rows:
+            pump_id = coerce_uuid(row["pump_id"], field_name="pump_id")
+            start_ts = ensure_utc(
+                row["last_dispatched_at"] or row["created_at"],
+                field_name="command_start",
+            )
+            duration = int(row["duration_seconds"] or row["max_runtime_seconds"] or 0)
+            end_ts = ensure_utc(
+                row["acked_at"] or (start_ts + timedelta(seconds=duration)),
+                field_name="command_end",
+            )
+            if end_ts < start_ts:
+                end_ts = start_ts
+            windows.append((pump_id, start_ts, end_ts))
+        return windows
+
+    @staticmethod
     def get_command(
         ctx: SiteScopedContext,
         *,
@@ -1340,6 +1462,30 @@ class RecoveryRunRepository:
             field_name="total_verified",
             quant=LITERS_QUANT,
         )
+
+    @staticmethod
+    def list_verified_recovery_runs(
+        ctx: SiteScopedContext,
+        *,
+        limit: int = 500,
+    ) -> list[RecoveryRunRecord]:
+        """List verified/partial recovery runs chronologically ascending for multi-day accounting."""
+        bounded_limit, _ = normalize_pagination(limit=limit, offset=0, max_limit=500)
+        rows = fetch_all_dicts(
+            ctx.conn,
+            f"""
+            SELECT {_RECOVERY_RUN_COLUMNS}
+            FROM public.recovery_runs
+            WHERE site_id = %s
+              AND status IN ('verified', 'partial')
+              AND verified_liters IS NOT NULL
+              AND verified_liters > 0
+            ORDER BY COALESCE(physical_completed_at, verified_at, created_at) ASC, id ASC
+            LIMIT %s
+            """,
+            (ctx.site_id, bounded_limit),
+        )
+        return [RecoveryRunRecord.from_row(row) for row in rows]
 
     @staticmethod
     def get_by_command_id(

@@ -607,6 +607,27 @@ class AgentRunDetailResponse(BaseModel):
     actions: list[AgentActionOut]
 
 
+class AgentRunCreateRequest(StrictRequestModel):
+    """Trigger payload for POST /api/v1/sites/{site_id}/agent-runs (API_CONTRACT.md §4.6)."""
+
+    trigger: AgentTrigger
+    idempotency_key: str = Field(..., min_length=1, max_length=128)
+
+    @field_validator("idempotency_key")
+    @classmethod
+    def _non_blank_key(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("idempotency_key must not be blank.")
+        return cleaned
+
+
+class AgentRunExecutionResponse(AgentRunDetailResponse):
+    """Bounded execution result returned by POST /api/v1/sites/{site_id}/agent-runs."""
+
+    idempotent_replay: bool = False
+
+
 class ProcurementOut(BaseModel):
     id: UUID
     site_id: UUID

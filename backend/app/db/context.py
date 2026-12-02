@@ -39,6 +39,7 @@ from app.errors import (
     AppError,
     DomainValidationError,
     ForbiddenError,
+    NotFoundError,
     UnauthenticatedError,
 )
 
@@ -121,18 +122,23 @@ class UserDiscoveryContext:
 
 @dataclass(frozen=True, slots=True)
 class AuthorizedSiteContext:
-    """Transaction-local context verified for both site membership and role."""
+    """Transaction-local context verified for both site membership and role (or authenticated scheduler)."""
 
     conn: psycopg.Connection[Any]
-    user_id: UUID
+    user_id: UUID | None
     site_id: UUID
     role: MemberRole
     site_mode: SiteMode
     read_only: bool
+    principal_kind: Literal["user", "scheduler"] = "user"
 
     @property
     def is_manager(self) -> bool:
         return self.role == "manager"
+
+    @property
+    def is_scheduler(self) -> bool:
+        return self.principal_kind == "scheduler"
 
     def require_manager(self) -> None:
         """Enforce manager role for manager-only reads and mutations."""
@@ -316,6 +322,52 @@ class TenantContextManager:
             read_only=True,
         ) as ctx:
             yield ctx
+
+    @contextmanager
+    def scheduler_site(
+        self,
+        *,
+        site_id: UUID | str | None,
+        read_only: bool = False,
+    ) -> Iterator[AuthorizedSiteContext]:
+        """Authenticated scheduler site context (strictly for verified X-Scheduler-Secret runs).
+
+        Binds transaction-local `app.current_site_id` only after verifying the site exists
+        and resolving its immutable `mode` from `public.sites`. `user_id` is `None` so
+        created runs/commands never impersonate a human user.
+        """
+        requested_site_id = coerce_uuid(
+            site_id,
+            field_name="site_id",
+            error_cls=DomainValidationError,
+        )
+        with self._db.transaction(read_only=read_only) as conn:
+            _set_local_guc(conn, "app.current_site_id", str(requested_site_id))
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT s.id, s.mode FROM public.sites AS s WHERE s.id = %s",
+                    (requested_site_id,),
+                )
+                row = cur.fetchone()
+            if row is None:
+                raise NotFoundError("Site not found.")
+            db_site_id, db_mode = row
+            verified_site_id = coerce_uuid(
+                db_site_id,
+                field_name="site_id",
+                error_cls=ForbiddenError,
+            )
+            if verified_site_id != requested_site_id or db_mode not in _VALID_SITE_MODES:
+                raise ForbiddenError("Site authorization mismatch.")
+            yield AuthorizedSiteContext(
+                conn=conn,
+                user_id=None,
+                site_id=verified_site_id,
+                role="manager",
+                site_mode=db_mode,
+                read_only=read_only,
+                principal_kind="scheduler",
+            )
 
     @contextmanager
     def device_lookup(

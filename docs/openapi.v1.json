@@ -71,6 +71,37 @@
         "title": "AgentActionOut",
         "type": "object"
       },
+      "AgentRunCreateRequest": {
+        "additionalProperties": false,
+        "description": "Trigger payload for POST /api/v1/sites/{site_id}/agent-runs (API_CONTRACT.md \u00a74.6).",
+        "properties": {
+          "idempotency_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "trigger": {
+            "enum": [
+              "low_reserve",
+              "supply_delay",
+              "leak",
+              "recovery_opportunity",
+              "verify_recovery",
+              "manual_review",
+              "scheduled_check"
+            ],
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trigger",
+          "idempotency_key"
+        ],
+        "title": "AgentRunCreateRequest",
+        "type": "object"
+      },
       "AgentRunDetailResponse": {
         "properties": {
           "actions": {
@@ -89,6 +120,32 @@
           "actions"
         ],
         "title": "AgentRunDetailResponse",
+        "type": "object"
+      },
+      "AgentRunExecutionResponse": {
+        "description": "Bounded execution result returned by POST /api/v1/sites/{site_id}/agent-runs.",
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/AgentActionOut"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "idempotent_replay": {
+            "default": false,
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          },
+          "run": {
+            "$ref": "#/components/schemas/AgentRunOut"
+          }
+        },
+        "required": [
+          "run",
+          "actions"
+        ],
+        "title": "AgentRunExecutionResponse",
         "type": "object"
       },
       "AgentRunOut": {
@@ -4518,6 +4575,90 @@
           }
         },
         "summary": "List Agent Runs",
+        "tags": [
+          "operations"
+        ]
+      },
+      "post": {
+        "description": "Execute a bounded Gemini ADK agent run (max 8 tool attempts, 60s timeout, 300s debounce).",
+        "operationId": "create_agent_run_api_v1_sites__site_id__agent_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Scheduler-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Scheduler-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRunCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunExecutionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Agent Run",
         "tags": [
           "operations"
         ]

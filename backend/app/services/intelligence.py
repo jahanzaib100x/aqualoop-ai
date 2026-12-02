@@ -15,9 +15,9 @@ from uuid import UUID
 
 from app.db.context import AuthorizedSiteContext, SiteScopedContext
 from app.db.models import (
-    CommandRecord,
     ProcurementRecord,
     ReadingRecord,
+    RecoveryRunRecord,
     SiteRecord,
     SupplierRecord,
     SupplyEventRecord,
@@ -40,6 +40,7 @@ from app.db.repositories import (
 from app.domain.common import (
     DEFAULT_MAX_INTERVAL_GAP_HOURS,
     DEFAULT_MIN_VALID_INTERVALS,
+    PumpStartWindow,
     build_exclusion_windows,
     hours_to_timedelta,
     quantize_liters,
@@ -95,11 +96,28 @@ def _fetch_readings_in_window(
     return all_readings
 
 
-def _list_commands_if_manager(ctx: SiteScopedContext) -> list[CommandRecord]:
-    """Fetch recent pump commands when caller holds manager privileges."""
-    if isinstance(ctx, AuthorizedSiteContext) and ctx.is_manager:
-        return CommandRepository.list_commands(ctx, limit=100, offset=0)
-    return []
+def _list_start_command_windows(
+    ctx: SiteScopedContext,
+    *,
+    since_utc: datetime | None = None,
+    until_utc: datetime | None = None,
+) -> list[PumpStartWindow]:
+    """Fetch minimal sanitized start-command exclusion windows consistently across all authorized roles.
+
+    Uses the narrow server-side `CommandRepository.list_start_command_windows` query so
+    managers and residents always compute identical consumption and forecast results over
+    the same site history without exposing privileged command audit details to residents.
+    """
+    raw_windows = CommandRepository.list_start_command_windows(
+        ctx,
+        since_utc=since_utc,
+        until_utc=until_utc,
+        limit=200,
+    )
+    return [
+        PumpStartWindow(pump_id=pump_id, start_utc=start_ts, end_utc=end_ts)
+        for pump_id, start_ts, end_ts in raw_windows
+    ]
 
 
 def compute_site_consumption(
@@ -142,13 +160,13 @@ def compute_site_consumption(
         limit=200,
     )
     pumps = PumpRepository.list_pumps(ctx)
-    commands = _list_commands_if_manager(ctx)
+    command_windows = _list_start_command_windows(ctx, since_utc=start_utc, until_utc=end_utc)
     recovery_runs = RecoveryRunRepository.list_recovery_runs(ctx, limit=100)
 
     exclusions = build_exclusion_windows(
         site_id=site_rec.id,
         supply_events=supply_events,
-        commands=commands,
+        command_windows=command_windows,
         pumps=pumps,
         recovery_runs=recovery_runs,
         include_arrived_supplies=False,  # Handled directly via supply_events in calculate_consumption
@@ -214,12 +232,14 @@ def compute_site_forecast(
         limit=200,
     )
     pumps = PumpRepository.list_pumps(ctx)
-    commands = _list_commands_if_manager(ctx)
+    command_windows = _list_start_command_windows(
+        ctx, since_utc=window_start_utc, until_utc=ref_utc
+    )
     recovery_runs = RecoveryRunRepository.list_recovery_runs(ctx, limit=100)
     exclusions = build_exclusion_windows(
         site_id=site_rec.id,
         supply_events=supply_events,
-        commands=commands,
+        command_windows=command_windows,
         pumps=pumps,
         recovery_runs=recovery_runs,
         include_arrived_supplies=False,
@@ -292,13 +312,15 @@ def compute_site_water_plan(
         limit=200,
     )
     pumps = PumpRepository.list_pumps(ctx)
-    commands = _list_commands_if_manager(ctx)
+    command_windows = _list_start_command_windows(
+        ctx, since_utc=lookback_start_utc, until_utc=ref_utc
+    )
     recovery_runs = RecoveryRunRepository.list_recovery_runs(ctx, limit=100)
 
     exclusions = build_exclusion_windows(
         site_id=site_rec.id,
         supply_events=supply_events,
-        commands=commands,
+        command_windows=command_windows,
         pumps=pumps,
         recovery_runs=recovery_runs,
         include_arrived_supplies=False,
@@ -321,18 +343,55 @@ def compute_site_water_plan(
     )
 
     cumulative_verified = Decimal("0.00")
+    verified_runs: list[RecoveryRunRecord] = []
     recovered_readings_today: list[ReadingRecord] = []
+    recovered_readings_history: list[ReadingRecord] = []
+    recovered_exclusions = exclusions
     if site_rec.nonpotable_reuse_approved and recovered_ids:
-        cumulative_verified = RecoveryRunRepository.sum_verified_recovered_liters(ctx)
+        verified_runs = RecoveryRunRepository.list_verified_recovery_runs(ctx, limit=500)
+        if verified_runs:
+            cumulative_verified = quantize_liters(
+                sum((r.verified_liters or Decimal("0.00") for r in verified_runs), Decimal("0.00"))
+            )
+        else:
+            cumulative_verified = RecoveryRunRepository.sum_verified_recovered_liters(ctx)
+
         day_start_utc, _day_end_utc = site_calendar_day_utc_bounds(
             ref_utc, tz_name=site_rec.timezone
         )
-        recovered_readings_today = _fetch_readings_in_window(
+        history_start_utc = day_start_utc
+        if verified_runs:
+            earliest_run_ts = min(
+                ensure_utc(
+                    r.physical_completed_at or r.verified_at or r.created_at,
+                    field_name="recovery_credit_ts",
+                )
+                for r in verified_runs
+            )
+            if earliest_run_ts < history_start_utc:
+                history_start_utc = earliest_run_ts
+
+        recovered_readings_history = _fetch_readings_in_window(
             ctx,
             tank_ids=recovered_ids,
-            since_utc=day_start_utc,
+            since_utc=history_start_utc,
             until_utc=ref_utc,
         )
+        recovered_readings_today = [
+            r for r in recovered_readings_history if r.observed_at >= day_start_utc
+        ]
+        if history_start_utc < lookback_start_utc:
+            hist_cmd_windows = _list_start_command_windows(
+                ctx, since_utc=history_start_utc, until_utc=ref_utc
+            )
+            recovered_exclusions = build_exclusion_windows(
+                site_id=site_rec.id,
+                supply_events=supply_events,
+                command_windows=hist_cmd_windows,
+                pumps=pumps,
+                recovery_runs=[*recovery_runs, *verified_runs],
+                include_arrived_supplies=False,
+            )
 
     plan = calculate_water_plan(
         WaterPlanInput(
@@ -345,7 +404,9 @@ def compute_site_water_plan(
             horizon_hours=effective_horizon,
             cumulative_verified_recovered_liters=cumulative_verified,
             recovered_tank_readings_today=recovered_readings_today,
-            recovered_exclusion_windows=exclusions,
+            recovered_exclusion_windows=recovered_exclusions,
+            verified_recovery_runs=verified_runs,
+            recovered_tank_readings_history=recovered_readings_history,
         )
     )
     return forecast, plan
