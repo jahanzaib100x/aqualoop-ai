@@ -409,3 +409,76 @@ def test_8b_service_compute_site_water_plan_loads_multiday_verified_history(
     _fc, plan = compute_site_water_plan(ctx, now_utc=BASE_UTC)
     assert plan.verified_recovered_available_liters == Decimal("0.00")
     assert plan.approved_nonpotable_substitution_liters == Decimal("0.00")
+
+
+def test_8b_overnight_gap_over_6h_on_recovered_tank_cannot_double_count_reused_water() -> None:
+    """Outflows spanning >6h on a calibrated recovered tank must still deduct verified stock."""
+    site_id = uuid4()
+    site = SiteRecord(
+        id=site_id,
+        name="Circular V2 Overnight Gap Check",
+        mode="real",
+        reserve_liters=Decimal("5.00"),
+        forecast_horizon_hours=Decimal("24.00"),
+        forecast_lookback_hours=Decimal("24.00"),
+        forecast_min_coverage_minutes=15,
+        refill_noise_epsilon_liters=Decimal("0.050"),
+        fallback_demand_liters_per_hour=Decimal("1.0000"),
+        stale_threshold_seconds=120,
+        nonpotable_reuse_approved=True,
+        nonpotable_demand_share=Decimal("0.500"),
+        approved_nonpotable_daily_cap_liters=Decimal("10.00"),
+        demo_scale_label="bench_demo",
+        timezone="Asia/Karachi",
+        created_at=BASE_UTC - timedelta(days=5),
+        updated_at=BASE_UTC - timedelta(days=1),
+    )
+    fresh = _sample_tank(site_id, uuid4(), kind="fresh")
+    grey = _sample_tank(site_id, uuid4(), kind="grey")
+    recovered = _sample_tank(site_id, uuid4(), kind="recovered")
+
+    # Day 1: Verified recovery run adds +10.00 L.
+    # Day 1 -> Day 1 evening (10-hour gap > 6h!): tank drops from 10.00 L to 2.00 L (8.00 L reused!).
+    # Day 2: 8.00 L of unverified water is poured in (2.00 -> 10.00 L).
+    # Remaining verified stock MUST be 2.00 L, NEVER 10.00 L!
+    day1_run = _verified_run(
+        site_id,
+        grey.id,
+        recovered.id,
+        verified_liters="10.00",
+        completed_at=BASE_UTC - timedelta(hours=36),
+    )
+    rec_hist = [
+        _reading(site_id, recovered.id, "10.00", BASE_UTC - timedelta(hours=35)),
+        _reading(site_id, recovered.id, "2.00", BASE_UTC - timedelta(hours=25)),  # 10h gap!
+        _reading(site_id, recovered.id, "10.00", BASE_UTC - timedelta(seconds=15)),  # Unverified refill
+    ]
+    fresh_latest = _reading(site_id, fresh.id, "10.00", BASE_UTC - timedelta(seconds=10))
+
+    fc = forecast_demand(
+        ForecastInput(
+            site=site,
+            tanks=[fresh, grey, recovered],
+            readings=[fresh_latest],
+            latest_readings_by_tank={fresh.id: fresh_latest, recovered.id: rec_hist[-1]},
+            now_utc=BASE_UTC,
+        )
+    )
+    plan = calculate_water_plan(
+        WaterPlanInput(
+            site=site,
+            tanks=[fresh, grey, recovered],
+            latest_readings_by_tank={fresh.id: fresh_latest, recovered.id: rec_hist[-1]},
+            forecast=fc,
+            supply_events=[],
+            now_utc=BASE_UTC,
+            cumulative_verified_recovered_liters=Decimal("10.00"),
+            verified_recovery_runs=[day1_run],
+            recovered_tank_readings_history=rec_hist,
+            recovered_tank_readings_today=[rec_hist[-1]],
+        )
+    )
+
+    assert plan.verified_nonpotable_reused_today_liters == Decimal("0.00")
+    assert plan.verified_recovered_available_liters == Decimal("2.00")
+    assert plan.approved_nonpotable_substitution_liters == Decimal("2.00")

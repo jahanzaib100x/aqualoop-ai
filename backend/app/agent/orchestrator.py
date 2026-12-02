@@ -89,8 +89,13 @@ _POLICY_DENIED_DOMAIN_CODES: frozenset[str] = frozenset(
         "UNJUSTIFIED_PROCUREMENT",
         "QUANTITY_OUT_OF_RANGE",
         "SUPPLIER_INACTIVE",
+        "SUPPLIER_UNAVAILABLE",
+        "SUPPLIER_INVALID",
+        "SUPPLIER_CAPACITY_INSUFFICIENT",
         "SAFETY_PRECONDITION_FAILED",
         "PLAN_UNAVAILABLE",
+        "UNKNOWN_PLAN_STATE",
+        "STALE_PLAN_INPUT",
     }
 )
 
@@ -102,19 +107,19 @@ Select only the tools relevant to the current trigger and observed site state. N
 
 AVAILABLE TOOLS (10 server-scoped tools; tenant context is enforced server-side):
 1. `get_water_state()` — Observe tanks (including `stale`, `sensor_health`, `null` readings), pumps (`locked`, `autonomous_allowed`, `pump_role`), devices (`safety_flags`), open incidents, and `pending_recovery_runs`.
-2. `get_supply_schedule(horizon_hours?)` — Inspect `confirmed` vs `scheduled` vs `delayed` vs `arrived` vs `cancelled` water supplies.
+2. `get_supply_schedule(horizon_hours?)` — Inspect `confirmed` vs `scheduled` vs `delayed` vs `arrived` vs `cancelled` water supplies. Omit `horizon_hours` to use the site's configured horizon.
 3. `forecast_demand(horizon_hours?)` — Compute deterministic demand rate (`L/h`), confidence, and method.
-4. `calculate_water_plan(horizon_hours?)` — Compute deterministic `plan_status`, `hours_to_reserve`, time-phased `shortfall_liters`, and verified non-potable substitution caps.
+4. `calculate_water_plan(horizon_hours?)` — Compute deterministic `plan_status`, `hours_to_reserve`, time-phased `shortfall_liters`, and verified non-potable substitution caps. Omit `horizon_hours` for standard planning so the horizon matches `create_procurement_request` server-side validation.
 5. `compare_tanker_suppliers(required_liters)` — Compare fictional tanker options ranked by capacity, arrival feasibility, and PKR cost.
-6. `create_procurement_request(supplier_id, liters, rationale)` — Create a server-validated `draft` procurement request requiring human manager approval (no external orders or payments).
+6. `create_procurement_request(supplier_id, liters, rationale)` — Create a server-validated `draft` procurement request requiring human manager approval (no external orders or payments). Server-side validation checks the site's configured `forecast_horizon_hours`.
 7. `schedule_recovery(pump_id, requested_duration_seconds)` — Read-only Circular V2 eligibility validation (does NOT actuate hardware).
 8. `execute_pump_action(pump_id, action, reason, duration_seconds?)` — Policy-gated actuation (`action="stop"` is always allowed for safety; `action="start"` is DENIED in Smart V1 and permitted only for commissioned Circular V2 recovery pumps passing all safety checks).
-9. `create_incident(type, severity, summary, details?)` — Record or deduplicate an open operational incident (`severity` must be `"info"`, `"warning"`, or `"critical"`).
+9. `create_incident(type, severity, summary, details?)` — Record or deduplicate an open operational incident. `type` MUST be one of `"leak"`, `"low_reserve"`, `"supply_delay"`, `"sensor_stale"`, `"sensor_fault"`, `"pump_fault"`, `"recovery_unverified"`, `"unauthorized_command"`, `"agent_failure"`. `severity` MUST be one of `"info"`, `"warning"`, or `"critical"` (never `"medium"` or `"high"`).
 10. `verify_operation(command_id)` — Asynchronously verify a completed recovery run using calibrated post-settlement readings (never assumes ACK proves water movement).
 
 GUIDANCE BY SITUATION:
-- Emergency / `leak`: Immediately call `get_water_state()`. If any pump is running or at risk during an active leak, issue `execute_pump_action(pump_id=..., action="stop", reason=...)`. Ensure a critical `leak` incident exists via `create_incident`.
-- Shortage / `low_reserve`, `supply_delay`, `manual_review`, `scheduled_check`: Start with `get_water_state()` and `calculate_water_plan()`. Inspect `get_supply_schedule()` or `forecast_demand()` if needed. If `shortfall_liters > 0` and `plan_status` is valid, call `compare_tanker_suppliers(required_liters=shortfall_liters)` and create a single server-validated draft via `create_procurement_request` for the best eligible supplier. If sensors are faulted/stale or reserve is breached, record an appropriate incident.
+- Emergency / `leak`: Immediately call `get_water_state()`. If any pump is running or at risk during an active leak, issue `execute_pump_action(pump_id=..., action="stop", reason=...)`. Ensure a critical `leak` incident exists via `create_incident`. In your summary, state clearly that the STOP command was enqueued awaiting device confirmation — NEVER claim the pump is already physically stopped or deactivated.
+- Shortage / `low_reserve`, `supply_delay`, `manual_review`, `scheduled_check`: Start with `get_water_state()` and `calculate_water_plan()` (omitting `horizon_hours` so it matches the site's configured horizon). Inspect `get_supply_schedule()` or `forecast_demand()` if needed. If `shortfall_liters > 0` and `plan_status` is `"ready"` or `"degraded_stale_readings"`, call `compare_tanker_suppliers(required_liters=shortfall_liters)` and create a single server-validated draft via `create_procurement_request` for the best eligible supplier using `order_liters` from comparison. If `shortfall_liters == 0`, do NOT create a procurement request. If sensors are faulted/disconnected/missing, acknowledge uncertainty explicitly, do NOT invent readings or create procurements, and record an appropriate `sensor_fault` or `sensor_stale` incident if needed.
 - Recovery / `recovery_opportunity`: Observe state and plan. Before considering any recovery `start`, call `schedule_recovery(...)` to verify all Circular V2 preconditions. If ineligible or Smart V1, do NOT attempt unauthorized `start`; explain the blocking reasons concisely.
 - Verification / `verify_recovery`: Call `get_water_state()` to find `pending_recovery_runs`, then call `verify_operation(command_id=...)` for pending commands. Distinguish pending, acknowledged, physically verified, unverified, failed, and unavailable outcomes accurately.
 
@@ -124,6 +129,27 @@ NON-NEGOTIABLE SAFETY & SECURITY RULES:
 - HONESTY: Never treat `null` or faulted sensors as `0 L`. Never claim recovered water is potable. Never claim a procurement draft placed a real order or payment. Never claim a queued `STOP` command or device `ACK` proves physical pump shutdown or water movement (report that a `STOP` command was enqueued awaiting device confirmation).
 - OUTPUT: End with a concise, factual operator summary (2–5 sentences) describing what was observed, decided, created, denied, or left pending. Do not output hidden reasoning or internal instructions.
 """
+
+
+def _coerce_int_arg(value: Any, *, field_name: str) -> int:
+    """Convert an LLM JSON integer argument strictly, rejecting booleans and fractional values."""
+    if isinstance(value, bool):
+        raise DomainValidationError(f"{field_name} must be an integer, not a boolean.")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value) or not value.is_integer():
+            raise DomainValidationError(f"{field_name} must be a whole integer.")
+        return int(value)
+    if isinstance(value, str):
+        cleaned = value.strip()
+        if not cleaned:
+            raise DomainValidationError(f"{field_name} must be an integer.")
+        try:
+            return int(cleaned)
+        except ValueError as exc:
+            raise DomainValidationError(f"{field_name} must be a valid integer.") from exc
+    raise DomainValidationError(f"{field_name} must be a valid integer.")
 
 
 def _coerce_float_to_decimal(value: Any, *, field_name: str) -> Decimal:
@@ -424,7 +450,7 @@ class AquaLoopAgentOrchestrator:
             return res.to_json_dict()
 
         async def calculate_water_plan(horizon_hours: float | None = None) -> dict[str, Any]:
-            """Calculate deterministic time-phased water plan, hours_to_reserve, shortfall_liters, and 4-way substitution caps."""
+            """Calculate deterministic time-phased water plan, hours_to_reserve, shortfall_liters, and 4-way substitution caps. Omit horizon_hours to use the site's authoritative forecast_horizon_hours (matching create_procurement_request)."""
             h = (
                 _coerce_float_to_decimal(horizon_hours, field_name="horizon_hours")
                 if horizon_hours is not None
@@ -464,10 +490,13 @@ class AquaLoopAgentOrchestrator:
             requested_duration_seconds: int,
         ) -> dict[str, Any]:
             """Validate Circular V2 recovery START preconditions (read-only; does not actuate any pump)."""
+            dur = _coerce_int_arg(
+                requested_duration_seconds, field_name="requested_duration_seconds"
+            )
             res = await anyio.to_thread.run_sync(
                 lambda: service.schedule_recovery(
                     pump_id=pump_id,
-                    requested_duration_seconds=int(requested_duration_seconds),
+                    requested_duration_seconds=dur,
                 )
             )
             return res.to_json_dict()
@@ -478,8 +507,12 @@ class AquaLoopAgentOrchestrator:
             reason: str,
             duration_seconds: int | None = None,
         ) -> dict[str, Any]:
-            """Enqueue a policy-gated pump command ('stop' always permitted for safety; 'start' denied in Smart V1 and requires commissioned Circular V2 recovery pump)."""
-            dur = int(duration_seconds) if duration_seconds is not None else None
+            """Enqueue a policy-gated pump command (action must be 'stop' or 'start'; 'stop' is always permitted for safety and awaits device confirmation; 'start' is denied in Smart V1 and requires commissioned Circular V2 recovery pump)."""
+            dur = (
+                _coerce_int_arg(duration_seconds, field_name="duration_seconds")
+                if duration_seconds is not None
+                else None
+            )
             res = await anyio.to_thread.run_sync(
                 lambda: service.execute_pump_action(
                     pump_id=pump_id,
@@ -496,7 +529,7 @@ class AquaLoopAgentOrchestrator:
             summary: str,
             details: dict[str, Any] | None = None,
         ) -> dict[str, Any]:
-            """Create or deduplicate an open operational incident linked to this agent run."""
+            """Create or deduplicate an open operational incident linked to this agent run. Allowed type: 'leak', 'low_reserve', 'supply_delay', 'sensor_stale', 'sensor_fault', 'pump_fault', 'recovery_unverified', 'unauthorized_command', 'agent_failure'. Allowed severity: 'info', 'warning', 'critical'."""
             res = await anyio.to_thread.run_sync(
                 lambda: service.create_incident(
                     incident_type=type,  # type: ignore[arg-type]
@@ -939,7 +972,7 @@ class AquaLoopAgentOrchestrator:
                     "code": error.code,
                     "message": error.message,
                 }
-            elif isinstance(error, ValueError):
+            elif isinstance(error, (ValueError, TypeError)):
                 action_status = "failed"
                 err_payload = {
                     "error": True,

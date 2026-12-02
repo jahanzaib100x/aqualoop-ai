@@ -293,15 +293,135 @@ Authorization: Bearer <supabase_access_token>
 
 ---
 
-## 7. Gate 2B Agent Execution Contract (`POST /api/v1/sites/{site_id}/agent-runs`)
+## 7. Gate 2B Agent Execution & Audit Timeline Contract
 
-- **Access**: `manager` (`Authorization: Bearer <jwt>`) for all triggers, OR authenticated scheduler (`X-Scheduler-Secret`) strictly for `trigger IN ("scheduled_check", "verify_recovery")`. Residents receive `403 FORBIDDEN`.
-- **Request**: `{"trigger": "low_reserve" | "supply_delay" | "leak" | "recovery_opportunity" | "verify_recovery" | "manual_review" | "scheduled_check", "idempotency_key": "<unique-key>"}`.
-- **Responses**:
-  - `201 Created`: Newly executed run (`status`: `"completed"`, `"timed_out"`, or `"failed"`) with persisted sanitized `actions` (`1..8`) and concise operator `summary` (never hidden model reasoning).
-  - `200 OK`: Identical `idempotency_key` replay (`"idempotent_replay": true`) or automated trigger debounced within `300s` (`run.status: "debounced"`). `manual_review`, `leak`, and `verify_recovery` bypass debounce.
-  - `409 Conflict`: `IDEMPOTENCY_KEY_CONFLICT` (same key, different trigger) or `AGENT_RUN_IN_PROGRESS` (overlapping run active on site).
-  - `503 SERVICE_UNAVAILABLE`: Gemini/Vertex AI or database runtime configuration missing.
+### 7.1 Execute Bounded Agent Run (`POST /api/v1/sites/{site_id}/agent-runs`)
+
+- **Access**:
+  - `manager` (`Authorization: Bearer <supabase_access_token>`) for all 7 triggers.
+  - Authenticated scheduler (`X-Scheduler-Secret`) strictly for `trigger IN ("scheduled_check", "verify_recovery")` (other triggers return `403 SCHEDULER_TRIGGER_FORBIDDEN`).
+  - `resident` receives `403 FORBIDDEN` on `POST /agent-runs`, `GET /agent-runs`, and `GET /agent-runs/{run_id}`.
+- **Caching**: Always returns `Cache-Control: no-store, max-age=0` and `Pragma: no-cache`.
+- **Execution Guardrails**: Synchronous bounded Gemini ADK run (max `8` attempted tool calls across `succeeded`/`denied`/`failed`, max `10` LLM calls, `60s` wall-clock timeout, short-lived DB transactions).
+- **Idempotency & Debounce**:
+  - Always generate a fresh unique `idempotency_key` (e.g., `ui-manual-<uuid>`) per distinct user click; reuse the same key ONLY when safely retrying the exact same request after a network drop.
+  - Replaying the same `(site_id, idempotency_key)` with the same `trigger` returns `200 OK` with `"idempotent_replay": true`.
+  - Reusing the same `idempotency_key` with a different `trigger` returns `409 IDEMPOTENCY_KEY_CONFLICT`.
+  - Automated triggers (`low_reserve`, `supply_delay`, `recovery_opportunity`, `scheduled_check`) are debounced within `300s` per site (`200 OK`, `run.status: "debounced"`, `actions: []`). `manual_review`, `leak`, and `verify_recovery` bypass debounce.
+
+#### Request Example
+
+```http
+POST /api/v1/sites/11111111-1111-4111-8111-111111111111/agent-runs HTTP/1.1
+Authorization: Bearer <supabase_access_token>
+Content-Type: application/json
+
+{
+  "trigger": "low_reserve",
+  "idempotency_key": "ui-run-20261203-01"
+}
+```
+
+#### Response Example (`201 Created` on new run, `200 OK` on replay or debounce)
+
+```json
+{
+  "run": {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    "site_id": "11111111-1111-4111-8111-111111111111",
+    "trigger": "low_reserve",
+    "status": "completed",
+    "idempotency_key": "ui-run-20261203-01",
+    "triggered_by": "00000000-0000-4000-8000-000000000001",
+    "model_name": "gemini-3.1-flash-lite",
+    "provider": "vertex_ai",
+    "tool_calls_count": 4,
+    "summary": "Observed low reserve with 12.80 L shortfall. Created a draft procurement for 15.00 L (PKR 187.50) with Fictional Karachi Demo Tankers awaiting manager approval.",
+    "error_code": null,
+    "error_message": null,
+    "started_at": "2026-11-30T10:15:00Z",
+    "completed_at": "2026-11-30T10:15:06Z",
+    "created_at": "2026-11-30T10:15:00Z"
+  },
+  "actions": [
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+      "run_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "sequence_no": 1,
+      "tool": "get_water_state",
+      "args": {},
+      "result": { "site_mode": "real", "reserve_liters": 5.0 },
+      "status": "succeeded",
+      "duration_ms": 14,
+      "created_at": "2026-11-30T10:15:01Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+      "run_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "sequence_no": 2,
+      "tool": "calculate_water_plan",
+      "args": {},
+      "result": { "plan_status": "degraded_stale_readings", "shortfall_liters": 12.8 },
+      "status": "succeeded",
+      "duration_ms": 18,
+      "created_at": "2026-11-30T10:15:02Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3",
+      "run_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "sequence_no": 3,
+      "tool": "compare_tanker_suppliers",
+      "args": { "required_liters": 12.8 },
+      "result": { "currency": "PKR", "options": [] },
+      "status": "succeeded",
+      "duration_ms": 11,
+      "created_at": "2026-11-30T10:15:03Z"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4",
+      "run_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "sequence_no": 4,
+      "tool": "create_procurement_request",
+      "args": {
+        "supplier_id": "55555555-5555-4555-8555-555555555551",
+        "liters": 15.0,
+        "rationale": "Projected shortfall before reserve breach; awaiting manager approval."
+      },
+      "result": {
+        "procurement_id": "66666666-6666-4666-8666-666666666661",
+        "status": "draft",
+        "requires_human_approval": true,
+        "external_order_placed": false
+      },
+      "status": "succeeded",
+      "duration_ms": 22,
+      "created_at": "2026-11-30T10:15:05Z"
+    }
+  ],
+  "idempotent_replay": false
+}
+```
+
+### 7.2 Run Status & Error Handling Matrix
+
+| Condition / `run.status` | HTTP | UI Handling Guidance |
+| --- | --- | --- |
+| `"completed"` | `201` (or `200` on replay) | Show `run.summary`, tool step count (`tool_calls_count / 8`), and refresh `/procurements`, `/incidents`, `/pump-commands`, and `/state` if mutating tools succeeded. |
+| `"debounced"` | `200` | Show non-error info toast explaining automated trigger was debounced within `300s`; allow `manual_review` if manager wants immediate re-evaluation. |
+| `"timed_out"` | `201` | Show amber warning with `run.error_code` (`AGENT_RUN_TIMEOUT`) and render any preserved `actions` that committed prior to timeout. |
+| `"failed"` | `201` | Show non-blocking error banner using safe `run.error_code` (`GEMINI_QUOTA_EXCEEDED`, `GEMINI_UNAVAILABLE`, `GEMINI_AUTH_ERROR`, `AGENT_EXECUTION_ERROR`); remind user deterministic endpoints (`/state`, `/forecast`, `/suppliers`, `/pump-commands`) remain available. |
+| `AGENT_RUN_IN_PROGRESS` | `409` | Disable duplicate trigger clicks while a run is active (`details.active_run_id`); poll `GET /agent-runs/{active_run_id}` once completed. |
+| `IDEMPOTENCY_KEY_CONFLICT` | `409` | Generate a new `idempotency_key` for distinct triggers. |
+| `SERVICE_UNAVAILABLE` | `503` | Gemini/Vertex AI or DB runtime configuration unavailable; keep deterministic screens usable. |
+
+### 7.3 Audit Timeline Integration (`GET /agent-runs` & `GET /agent-runs/{run_id}`)
+
+- **History list**: `GET /api/v1/sites/{site_id}/agent-runs?limit=20&offset=0` returns `{"runs": [AgentRunOut, ...]}` ordered newest first.
+- **Run detail + timeline**: `GET /api/v1/sites/{site_id}/agent-runs/{run_id}` returns `{"run": AgentRunOut, "actions": [AgentActionOut, ...]}` with `actions` ordered ascending by `sequence_no` (`1..8`).
+- **Rendering rules for the `AI operations` screen**:
+  - Render each action as a timeline step with `sequence_no`, `tool`, `duration_ms`, sanitized `args` / `result` JSON disclosures, and status badge (`succeeded` = green, `denied` = amber policy block, `failed` = red validation/tool error).
+  - Never invent or render hidden chain-of-thought; only `run.summary` and persisted sanitized `actions` are exposed.
+  - Cross-link created artifacts via `run_id` (`procurements[].run_id`, `incidents[].run_id`, `commands[].run_id`) and honor truthfulness flags (`requires_human_approval: true`, `supplier_is_fictional: true`, `physical_execution_verified: false`).
 
 ---
 
@@ -310,7 +430,7 @@ Authorization: Bearer <supabase_access_token>
 All 6 fixtures under `docs/fixtures/` are explicitly tagged `"synthetic_fixture": true` and `"data_notice": "SYNTHETIC MOCK DATA — NOT LIVE TELEMETRY"`:
 
 1. [smart_normal.json](./fixtures/smart_normal.json) — healthy `real` / `sensor` fresh tank, unlocked bench pump
-2. [smart_shortage_stale.json](./fixtures/smart_shortage_stale.json) — stale sensor + active shortage + `forecast` + `supplier_comparison` + fictional supplier draft awaiting approval
+2. [smart_shortage_stale.json](./fixtures/smart_shortage_stale.json) — stale sensor + active shortage + `forecast` + `supplier_comparison` + fictional supplier draft awaiting approval + synthetic `agent_run` audit timeline example
 3. [smart_leak_locked.json](./fixtures/smart_leak_locked.json) — wet probe leak, `locked: true`, critical open `leak` incident
 4. [circular_recovery_verified.json](./fixtures/circular_recovery_verified.json) — 3 calibrated tanks, approved non-potable reuse, verified recovery run, `forecast` showing 4-way capped substitution
 5. [simulation_mode.json](./fixtures/simulation_mode.json) — `mode: "simulation"`, `source: "simulated"` banner state

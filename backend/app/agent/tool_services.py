@@ -525,7 +525,8 @@ class PumpActionToolResult:
             "reason": self.reason,
             "physical_execution_verified": False,
             "note": (
-                "STOP command enqueued and active START commands cancelled."
+                "STOP command enqueued (status=pending; physical pump shutdown is NOT yet "
+                "confirmed by device ACK/telemetry). Active START commands cancelled."
                 if cmd.action == "stop"
                 else "Recovery START command enqueued; command enqueue and ACK do not prove "
                 "water movement. Verify asynchronously after physical completion and settlement."
