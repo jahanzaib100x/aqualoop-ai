@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from uuid import UUID
 
 import anyio
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
 from app.auth.dependencies import get_current_user
 from app.db.context import AuthenticatedUser, TenantContextManager
@@ -25,15 +26,18 @@ from app.db.repositories import (
     TankRepository,
     TelemetryRepository,
 )
+from app.domain.planning import WaterPlanResult
 from app.errors import DomainValidationError, NotFoundError
 from app.routers.assets import to_device_out
 from app.schemas import (
+    ForecastResponse,
     ManualReadingCreateRequest,
     PumpStateOut,
     ReadingOut,
     SiteStateResponse,
     TankStateOut,
 )
+from app.services.intelligence import compute_site_water_plan
 
 router = APIRouter(prefix="/sites/{site_id}", tags=["state"])
 
@@ -209,4 +213,49 @@ async def create_manual_reading(
         liters=record.liters,
         source=record.source,
         observed_at=record.observed_at,
+    )
+
+
+@router.get("/forecast", response_model=ForecastResponse)
+async def get_site_forecast(
+    site_id: UUID,
+    request: Request,
+    horizon_hours: Decimal | None = Query(default=None, gt=Decimal("0"), le=Decimal("168")),
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> ForecastResponse:
+    """Return deterministic demand forecast and time-phased water plan (Manager & Resident)."""
+    now_utc = datetime.now(timezone.utc)
+    db_ctx: TenantContextManager = request.app.state.db_context
+
+    def _run() -> WaterPlanResult:
+        with db_ctx.resident_site_read(user_id=user.user_id, site_id=site_id) as ctx:
+            _forecast, plan = compute_site_water_plan(
+                ctx,
+                horizon_hours=horizon_hours,
+                now_utc=now_utc,
+            )
+            return plan
+
+    plan = await anyio.to_thread.run_sync(_run)
+    return ForecastResponse(
+        plan_status=plan.plan_status,
+        demand_liters_per_hour=plan.demand_liters_per_hour,
+        potable_demand_liters_per_hour=plan.potable_demand_liters_per_hour,
+        eligible_nonpotable_demand_liters_per_hour=plan.eligible_nonpotable_demand_liters_per_hour,
+        available_liters=plan.available_liters,
+        reserve_liters=plan.reserve_liters,
+        confirmed_inflow_liters=plan.confirmed_inflow_liters,
+        unconfirmed_scheduled_inflow_liters=plan.unconfirmed_scheduled_inflow_liters,
+        approved_nonpotable_substitution_liters=plan.approved_nonpotable_substitution_liters,
+        horizon_hours=plan.horizon_hours,
+        hours_to_reserve=plan.hours_to_reserve,
+        horizon_shortfall_liters=plan.horizon_shortfall_liters,
+        peak_time_phased_shortfall_liters=plan.peak_time_phased_shortfall_liters,
+        shortfall_liters=plan.shortfall_liters,
+        minimum_projected_fresh_liters=plan.minimum_projected_fresh_liters,
+        first_reserve_breach_at=plan.first_reserve_breach_at,
+        confidence=plan.confidence,
+        method=plan.method,
+        stale_data_warning=plan.stale_data_warning,
+        calculated_at=plan.calculated_at,
     )

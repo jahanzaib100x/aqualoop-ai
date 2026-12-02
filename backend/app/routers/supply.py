@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
 
@@ -12,8 +13,10 @@ from app.auth.dependencies import get_current_user
 from app.db.context import AuthenticatedUser, TenantContextManager
 from app.db.models import SupplierRecord, SupplyEventRecord, SupplyStatus
 from app.db.repositories import SupplyRepository
-from app.errors import AppError, DomainValidationError, NotFoundError
+from app.domain.suppliers import RankedSupplierOption
+from app.errors import DomainValidationError, NotFoundError
 from app.schemas import (
+    SupplierComparisonOut,
     SupplierCreateRequest,
     SupplierOut,
     SuppliersListResponse,
@@ -22,6 +25,7 @@ from app.schemas import (
     SupplyEventPatchRequest,
     SupplyEventsListResponse,
 )
+from app.services.intelligence import compare_site_suppliers
 
 router = APIRouter(prefix="/sites/{site_id}", tags=["supply"])
 
@@ -129,6 +133,20 @@ async def patch_supply_event(
     return _to_supply_event(record)
 
 
+def _to_supplier_comparison(opt: RankedSupplierOption) -> SupplierComparisonOut:
+    return SupplierComparisonOut(
+        supplier_id=opt.supplier_id,
+        name=opt.name,
+        is_fictional=opt.is_fictional,
+        order_liters=opt.order_liters,
+        estimated_cost_pkr=opt.estimated_cost_pkr,
+        lead_hours=opt.lead_hours,
+        capacity_feasible=opt.capacity_feasible,
+        arrival_feasibility=opt.arrival_feasibility,
+        ranking_reason=opt.ranking_reason,
+    )
+
+
 @router.get("/suppliers", response_model=SuppliersListResponse)
 async def list_suppliers(
     site_id: UUID,
@@ -136,23 +154,30 @@ async def list_suppliers(
     required_liters: Decimal | None = Query(default=None, gt=Decimal("0")),
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> SuppliersListResponse:
-    """List site tanker suppliers (manager-only; ranked comparison ships in Gate 2)."""
-    if required_liters is not None:
-        raise AppError(
-            status_code=501,
-            code="NOT_IMPLEMENTED",
-            message="Ranked supplier comparison requires the Gate 2 deterministic planning engine.",
-            details={"pending_gate": "Gate 2"},
-        )
-
+    """List site tanker suppliers and optionally return deterministic ranked comparison (manager-only)."""
     db_ctx: TenantContextManager = request.app.state.db_context
+    now_utc = datetime.now(timezone.utc)
 
-    def _run() -> list[SupplierRecord]:
+    def _run() -> tuple[list[SupplierRecord], list[RankedSupplierOption] | None]:
         with db_ctx.manager_site(user_id=user.user_id, site_id=site_id, read_only=True) as ctx:
-            return SupplyRepository.list_suppliers(ctx, active_only=False)
+            if required_liters is None:
+                return SupplyRepository.list_suppliers(ctx, active_only=False), None
+            result = compare_site_suppliers(
+                ctx,
+                required_liters=required_liters,
+                now_utc=now_utc,
+            )
+            return result.suppliers, result.comparison
 
-    records = await anyio.to_thread.run_sync(_run)
-    return SuppliersListResponse(suppliers=[_to_supplier(r) for r in records], comparison=None)
+    records, comparison = await anyio.to_thread.run_sync(_run)
+    return SuppliersListResponse(
+        suppliers=[_to_supplier(r) for r in records],
+        comparison=(
+            [_to_supplier_comparison(opt) for opt in comparison]
+            if comparison is not None
+            else None
+        ),
+    )
 
 
 @router.post(

@@ -71,6 +71,37 @@
         "title": "AgentActionOut",
         "type": "object"
       },
+      "AgentRunCreateRequest": {
+        "additionalProperties": false,
+        "description": "Trigger payload for POST /api/v1/sites/{site_id}/agent-runs (API_CONTRACT.md \u00a74.6).",
+        "properties": {
+          "idempotency_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "trigger": {
+            "enum": [
+              "low_reserve",
+              "supply_delay",
+              "leak",
+              "recovery_opportunity",
+              "verify_recovery",
+              "manual_review",
+              "scheduled_check"
+            ],
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trigger",
+          "idempotency_key"
+        ],
+        "title": "AgentRunCreateRequest",
+        "type": "object"
+      },
       "AgentRunDetailResponse": {
         "properties": {
           "actions": {
@@ -89,6 +120,32 @@
           "actions"
         ],
         "title": "AgentRunDetailResponse",
+        "type": "object"
+      },
+      "AgentRunExecutionResponse": {
+        "description": "Bounded execution result returned by POST /api/v1/sites/{site_id}/agent-runs.",
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/AgentActionOut"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "idempotent_replay": {
+            "default": false,
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          },
+          "run": {
+            "$ref": "#/components/schemas/AgentRunOut"
+          }
+        },
+        "required": [
+          "run",
+          "actions"
+        ],
+        "title": "AgentRunExecutionResponse",
         "type": "object"
       },
       "AgentRunOut": {
@@ -849,6 +906,212 @@
           "devices"
         ],
         "title": "DevicesListResponse",
+        "type": "object"
+      },
+      "ForecastResponse": {
+        "description": "Deterministic demand forecast & time-phased water plan (API_CONTRACT.md \u00a74.3).",
+        "properties": {
+          "approved_nonpotable_substitution_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Nonpotable Substitution Liters"
+          },
+          "available_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Liters"
+          },
+          "calculated_at": {
+            "format": "date-time",
+            "title": "Calculated At",
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "none"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "confirmed_inflow_liters": {
+            "title": "Confirmed Inflow Liters",
+            "type": "number"
+          },
+          "demand_liters_per_hour": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demand Liters Per Hour"
+          },
+          "eligible_nonpotable_demand_liters_per_hour": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligible Nonpotable Demand Liters Per Hour"
+          },
+          "first_reserve_breach_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Reserve Breach At"
+          },
+          "horizon_hours": {
+            "title": "Horizon Hours",
+            "type": "number"
+          },
+          "horizon_shortfall_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizon Shortfall Liters"
+          },
+          "hours_to_reserve": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours To Reserve"
+          },
+          "method": {
+            "enum": [
+              "measured_consumption",
+              "manager_fallback",
+              "unavailable"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "minimum_projected_fresh_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Projected Fresh Liters"
+          },
+          "peak_time_phased_shortfall_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Time Phased Shortfall Liters"
+          },
+          "plan_status": {
+            "enum": [
+              "ready",
+              "degraded_stale_readings",
+              "degraded_sensor_fault",
+              "unknown_missing_fresh_reading",
+              "unknown_missing_demand"
+            ],
+            "title": "Plan Status",
+            "type": "string"
+          },
+          "potable_demand_liters_per_hour": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potable Demand Liters Per Hour"
+          },
+          "reserve_liters": {
+            "title": "Reserve Liters",
+            "type": "number"
+          },
+          "shortfall_liters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shortfall Liters"
+          },
+          "stale_data_warning": {
+            "title": "Stale Data Warning",
+            "type": "boolean"
+          },
+          "unconfirmed_scheduled_inflow_liters": {
+            "title": "Unconfirmed Scheduled Inflow Liters",
+            "type": "number"
+          }
+        },
+        "required": [
+          "plan_status",
+          "demand_liters_per_hour",
+          "potable_demand_liters_per_hour",
+          "eligible_nonpotable_demand_liters_per_hour",
+          "available_liters",
+          "reserve_liters",
+          "confirmed_inflow_liters",
+          "unconfirmed_scheduled_inflow_liters",
+          "approved_nonpotable_substitution_liters",
+          "horizon_hours",
+          "hours_to_reserve",
+          "horizon_shortfall_liters",
+          "peak_time_phased_shortfall_liters",
+          "shortfall_liters",
+          "minimum_projected_fresh_liters",
+          "first_reserve_breach_at",
+          "confidence",
+          "method",
+          "stale_data_warning",
+          "calculated_at"
+        ],
+        "title": "ForecastResponse",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -4315,6 +4578,90 @@
         "tags": [
           "operations"
         ]
+      },
+      "post": {
+        "description": "Execute a bounded Gemini ADK agent run (max 8 tool attempts, 60s timeout, 300s debounce).",
+        "operationId": "create_agent_run_api_v1_sites__site_id__agent_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Scheduler-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Scheduler-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRunCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunExecutionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Agent Run",
+        "tags": [
+          "operations"
+        ]
       }
     },
     "/api/v1/sites/{site_id}/agent-runs/{run_id}": {
@@ -4826,6 +5173,87 @@
         "summary": "Assign Device Tank",
         "tags": [
           "infrastructure"
+        ]
+      }
+    },
+    "/api/v1/sites/{site_id}/forecast": {
+      "get": {
+        "description": "Return deterministic demand forecast and time-phased water plan (Manager & Resident).",
+        "operationId": "get_site_forecast_api_v1_sites__site_id__forecast_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "horizon_hours",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 168.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Horizon Hours"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Site Forecast",
+        "tags": [
+          "state"
         ]
       }
     },
@@ -6166,7 +6594,7 @@
     },
     "/api/v1/sites/{site_id}/reports": {
       "get": {
-        "description": "Return honest DB-backed operational report over the requested UTC window.\n\n`fresh_consumption_liters` remains `null` in Gate 1C until Gate 2 deterministic\nrefill/noise-excluding consumption calculation is implemented.",
+        "description": "Return honest DB-backed operational report over the requested UTC window.\n\nUses deterministic refill- and noise-excluding consumption analytics for\n`fresh_consumption_liters`, returning `null` when insufficient valid\nhistorical intervals exist in the period.",
         "operationId": "get_site_report_api_v1_sites__site_id__reports_get",
         "parameters": [
           {
@@ -6518,7 +6946,7 @@
     },
     "/api/v1/sites/{site_id}/suppliers": {
       "get": {
-        "description": "List site tanker suppliers (manager-only; ranked comparison ships in Gate 2).",
+        "description": "List site tanker suppliers and optionally return deterministic ranked comparison (manager-only).",
         "operationId": "list_suppliers_api_v1_sites__site_id__suppliers_get",
         "parameters": [
           {

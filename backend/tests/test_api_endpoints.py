@@ -471,13 +471,13 @@ def test_immutable_fields_rejected_device_secret_returned_once_and_suppliers_501
         assert "secret_hash" not in dev_body["device"]
         assert captured_hash == [hash_device_secret(dev_body["device_secret"], TEST_PEPPER)]
 
-        # GET /suppliers?required_liters=10 honestly returns 501 until Gate 2
-        r_cmp = client.get(
-            f"/api/v1/sites/{site_id}/suppliers?required_liters=10",
+        # Verify GET /suppliers?required_liters=0 rejects non-positive quantity with 422
+        r_bad_qty = client.get(
+            f"/api/v1/sites/{site_id}/suppliers?required_liters=0",
             headers=bearer(mgr_id),
         )
-        assert r_cmp.status_code == 501
-        assert r_cmp.json()["error"]["code"] == "NOT_IMPLEMENTED"
+        assert r_bad_qty.status_code == 422
+        assert r_bad_qty.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 # ============================================================================

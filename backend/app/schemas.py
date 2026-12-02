@@ -47,6 +47,8 @@ from app.db.models import (
     TankSensorHealth,
     format_utc_iso,
 )
+from app.domain.forecasting import ForecastConfidence, ForecastMethod
+from app.domain.planning import PlanStatus
 
 SimulationEventType = Literal[
     "consume",
@@ -429,6 +431,31 @@ class ReadingOut(BaseModel):
     observed_at: UtcTimestamp
 
 
+class ForecastResponse(BaseModel):
+    """Deterministic demand forecast & time-phased water plan (API_CONTRACT.md §4.3)."""
+
+    plan_status: PlanStatus
+    demand_liters_per_hour: JsonDecimal | None
+    potable_demand_liters_per_hour: JsonDecimal | None
+    eligible_nonpotable_demand_liters_per_hour: JsonDecimal | None
+    available_liters: JsonDecimal | None
+    reserve_liters: JsonDecimal
+    confirmed_inflow_liters: JsonDecimal
+    unconfirmed_scheduled_inflow_liters: JsonDecimal
+    approved_nonpotable_substitution_liters: JsonDecimal | None
+    horizon_hours: JsonDecimal
+    hours_to_reserve: JsonDecimal | None
+    horizon_shortfall_liters: JsonDecimal | None
+    peak_time_phased_shortfall_liters: JsonDecimal | None
+    shortfall_liters: JsonDecimal | None
+    minimum_projected_fresh_liters: JsonDecimal | None
+    first_reserve_breach_at: UtcTimestamp | None
+    confidence: ForecastConfidence
+    method: ForecastMethod
+    stale_data_warning: bool
+    calculated_at: UtcTimestamp
+
+
 # ---------------------------------------------------------------------------
 # D. Supply Events & Suppliers
 # ---------------------------------------------------------------------------
@@ -578,6 +605,27 @@ class AgentRunsListResponse(BaseModel):
 class AgentRunDetailResponse(BaseModel):
     run: AgentRunOut
     actions: list[AgentActionOut]
+
+
+class AgentRunCreateRequest(StrictRequestModel):
+    """Trigger payload for POST /api/v1/sites/{site_id}/agent-runs (API_CONTRACT.md §4.6)."""
+
+    trigger: AgentTrigger
+    idempotency_key: str = Field(..., min_length=1, max_length=128)
+
+    @field_validator("idempotency_key")
+    @classmethod
+    def _non_blank_key(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("idempotency_key must not be blank.")
+        return cleaned
+
+
+class AgentRunExecutionResponse(AgentRunDetailResponse):
+    """Bounded execution result returned by POST /api/v1/sites/{site_id}/agent-runs."""
+
+    idempotent_replay: bool = False
 
 
 class ProcurementOut(BaseModel):

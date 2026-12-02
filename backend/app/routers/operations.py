@@ -9,7 +9,8 @@ from uuid import UUID
 import anyio
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
-from app.auth.dependencies import get_current_user
+from app.agent.orchestrator import AquaLoopAgentOrchestrator
+from app.auth.dependencies import AgentRunPrincipal, get_agent_run_principal, get_current_user
 from app.db.context import AuthenticatedUser, TenantContextManager
 from app.db.models import (
     AgentActionRecord,
@@ -36,10 +37,12 @@ from app.db.repositories import (
     TelemetryRepository,
 )
 from app.db.repositories.base import fetch_one_dict
-from app.errors import ConflictError, DomainValidationError, NotFoundError
+from app.errors import ConflictError, DomainValidationError, ForbiddenError, NotFoundError
 from app.schemas import (
     AgentActionOut,
+    AgentRunCreateRequest,
     AgentRunDetailResponse,
+    AgentRunExecutionResponse,
     AgentRunOut,
     AgentRunsListResponse,
     DataProvenanceOut,
@@ -57,6 +60,7 @@ from app.schemas import (
     RecoveryRunsListResponse,
     SiteReportResponse,
 )
+from app.services.intelligence import compute_site_consumption
 
 router = APIRouter(prefix="/sites/{site_id}", tags=["operations"])
 
@@ -237,8 +241,48 @@ async def resolve_incident(
 
 
 # ---------------------------------------------------------------------------
-# Agent Run History (Read-Only in Gate 1C; POST /agent-runs ships in Gate 2)
+# Agent Runs & Execution (Manager JWT or Authenticated Scheduler)
 # ---------------------------------------------------------------------------
+
+_SCHEDULER_ALLOWED_TRIGGERS: frozenset[str] = frozenset({"scheduled_check", "verify_recovery"})
+
+
+@router.post(
+    "/agent-runs",
+    response_model=AgentRunExecutionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_agent_run(
+    site_id: UUID,
+    body: AgentRunCreateRequest,
+    request: Request,
+    response: Response,
+    principal: AgentRunPrincipal = Depends(get_agent_run_principal),
+) -> AgentRunExecutionResponse:
+    """Execute a bounded Gemini ADK agent run (max 8 tool attempts, 60s timeout, 300s debounce)."""
+    if principal.kind == "scheduler" and body.trigger not in _SCHEDULER_ALLOWED_TRIGGERS:
+        raise ForbiddenError(
+            "Scheduler authentication is only permitted for 'scheduled_check' and 'verify_recovery' triggers.",
+            code="SCHEDULER_TRIGGER_FORBIDDEN",
+        )
+
+    orchestrator: AquaLoopAgentOrchestrator = request.app.state.agent_orchestrator
+    db_ctx: TenantContextManager = request.app.state.db_context
+
+    outcome = await orchestrator.execute_run(
+        site_id=site_id,
+        trigger=body.trigger,
+        idempotency_key=body.idempotency_key,
+        actor_user_id=principal.user_id,
+        db_context=db_ctx,
+    )
+    if outcome.idempotent_replay or outcome.debounced:
+        response.status_code = status.HTTP_200_OK
+    return AgentRunExecutionResponse(
+        run=_to_agent_run(outcome.run),
+        actions=[_to_agent_action(a) for a in outcome.actions],
+        idempotent_replay=outcome.idempotent_replay,
+    )
 
 
 @router.get("/agent-runs", response_model=AgentRunsListResponse)
@@ -598,8 +642,9 @@ async def get_site_report(
 ) -> SiteReportResponse:
     """Return honest DB-backed operational report over the requested UTC window.
 
-    `fresh_consumption_liters` remains `null` in Gate 1C until Gate 2 deterministic
-    refill/noise-excluding consumption calculation is implemented.
+    Uses deterministic refill- and noise-excluding consumption analytics for
+    `fresh_consumption_liters`, returning `null` when insufficient valid
+    historical intervals exist in the period.
     """
     now_utc = datetime.now(timezone.utc)
     period_end = to_utc.astimezone(timezone.utc) if to_utc is not None else now_utc
@@ -666,6 +711,14 @@ async def get_site_report(
             provenance = TelemetryRepository.count_readings_by_source(
                 ctx, from_utc=period_start, to_utc=period_end
             )
+            consumption = compute_site_consumption(
+                ctx,
+                window_start_utc=period_start,
+                window_end_utc=period_end,
+                now_utc=now_utc,
+                site=site,
+                target_tank_kinds=("fresh",),
+            )
 
             return SiteReportResponse(
                 site_id=site.id,
@@ -673,7 +726,7 @@ async def get_site_report(
                 demo_scale_label=site.demo_scale_label,
                 period_start=period_start,
                 period_end=period_end,
-                fresh_consumption_liters=None,
+                fresh_consumption_liters=consumption.measured_consumption_liters,
                 verified_recovered_liters=Decimal(str((rec_agg or {}).get("verified_liters", 0))),
                 unverified_recovery_attempts=int((rec_agg or {}).get("unverified_attempts", 0)),
                 open_incidents=int((inc_agg or {}).get("open_cnt", 0)),

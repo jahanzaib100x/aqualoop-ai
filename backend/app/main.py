@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.agent.boundary import AgentBoundary
+from app.agent.orchestrator import AquaLoopAgentOrchestrator
 from app.auth.jwt import SupabaseJWTVerifier
 from app.config import Settings, load_settings
 from app.db.boundary import DatabaseBoundary
@@ -31,6 +32,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     db_context = TenantContextManager(db_boundary)
     jwt_verifier = SupabaseJWTVerifier(runtime_settings)
     agent_boundary = AgentBoundary(runtime_settings)
+    agent_orchestrator = AquaLoopAgentOrchestrator(
+        settings=runtime_settings,
+        agent_boundary=agent_boundary,
+        db_context=db_context,
+    )
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -53,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.db_context = db_context
     application.state.jwt_verifier = jwt_verifier
     application.state.agent = agent_boundary
+    application.state.agent_orchestrator = agent_orchestrator
 
     application.add_middleware(
         CORSMiddleware,
