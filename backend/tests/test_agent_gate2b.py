@@ -56,6 +56,7 @@ from app.db.models import (
     RecoveryRunRecord,
     SiteRecord,
     SupplierRecord,
+    SupplyEventRecord,
     TankRecord,
 )
 from app.errors import ConflictError
@@ -276,6 +277,7 @@ def _make_in_memory_site_harness(
         "pump": pump,
         "supplier": supplier,
         "readings_by_tank": readings_by_tank,
+        "supply_events": [],
         "runs": [],
         "actions": [],
         "procurements": [],
@@ -623,7 +625,7 @@ def _make_in_memory_site_harness(
         ("TankRepository.get_tank", _get_tank),
         ("TelemetryRepository.get_latest_readings_by_tank", _latest_readings),
         ("TelemetryRepository.list_readings", _list_readings),
-        ("SupplyRepository.list_supply_events", lambda _c, **_kw: []),
+        ("SupplyRepository.list_supply_events", lambda _c, **_kw: list(store["supply_events"])),
         ("SupplyRepository.list_suppliers", lambda _c, **_kw: [store["supplier"]]),
         ("SupplyRepository.get_supplier", lambda _c, *, supplier_id: store["supplier"] if supplier_id == store["supplier"].id else None),
         ("PumpRepository.list_pumps", _list_pumps),
@@ -1235,6 +1237,12 @@ def test_post_agent_runs_auth_idempotency_debounce_overlap_and_audit_history(
         assert r_conflict.json()["error"]["code"] == "IDEMPOTENCY_KEY_CONFLICT"
 
         # 6. GET /agent-runs and GET /agent-runs/{id} return real persisted execution history
+        #    for managers and return 403 FORBIDDEN for residents.
+        r_res_list = client.get(f"/api/v1/sites/{site_id}/agent-runs", headers=bearer(res_id))
+        assert r_res_list.status_code == 403
+        r_res_detail = client.get(f"/api/v1/sites/{site_id}/agent-runs/{run_id}", headers=bearer(res_id))
+        assert r_res_detail.status_code == 403
+
         r_list = client.get(f"/api/v1/sites/{site_id}/agent-runs", headers=bearer(mgr_id))
         assert r_list.status_code == 200
         assert len(r_list.json()["runs"]) == 1
@@ -1358,3 +1366,393 @@ def test_vertex_ai_model_builder_isolates_adc_from_retained_developer_api_key(
     dev_api_client = dev_model.api_client._api_client
     assert dev_api_client.vertexai is False
     assert dev_api_client.api_key is not None
+
+
+# ============================================================================
+# 4. Complete Gate 2B Scenario Matrix (Scenarios A, C, D, E, F, H)
+#    (Scenario B & G covered above)
+# ============================================================================
+
+
+@pytest.mark.asyncio
+async def test_scenario_a_normal_water_supply_no_unnecessary_action_and_denies_unjustified_procurement(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Scenario A: Healthy fresh supply above horizon demand -> shortfall=0, procurement denied."""
+    h = _make_in_memory_site_harness(monkeypatch, fresh_liters="18.00")
+    h["store"]["site"] = replace(
+        h["store"]["site"],
+        reserve_liters=Decimal("5.00"),
+        forecast_horizon_hours=Decimal("6.00"),
+        fallback_demand_liters_per_hour=Decimal("1.0000"),
+    )
+    llm = _ScriptedAdkLlm(
+        scripted_steps=[
+            [("get_water_state", {})],
+            [("calculate_water_plan", {})],
+            # Even if model tries to order when shortfall is 0 -> server MUST deny!
+            [
+                (
+                    "create_procurement_request",
+                    {
+                        "supplier_id": str(h["supplier_id"]),
+                        "liters": 10.0,
+                        "rationale": "Unnecessary order attempt",
+                    },
+                )
+            ],
+            "Fresh water supply is sufficient (18.0 L available, 0.0 L shortfall); no action needed.",
+        ]
+    )
+    settings = Settings(_env_file=None, google_api_key=TEST_FAKE_API_KEY)
+    orchestrator = AquaLoopAgentOrchestrator(
+        settings=settings,
+        agent_boundary=AgentBoundary(settings),
+        clock=lambda: BASE_UTC,
+        model_override=llm,
+    )
+    outcome = await orchestrator.execute_run(
+        site_id=h["site_id"],
+        trigger="scheduled_check",
+        idempotency_key="scenario-a-normal",
+        actor_user_id=h["user_id"],
+        site_tx_factory=h["tx_factory"],
+    )
+    assert outcome.run.status == "completed"
+    assert outcome.actions[1].tool == "calculate_water_plan"
+    assert outcome.actions[1].result["shortfall_liters"] == 0.0
+    assert outcome.actions[2].tool == "create_procurement_request"
+    assert outcome.actions[2].status == "denied"
+    assert outcome.actions[2].result["code"] == "UNJUSTIFIED_PROCUREMENT"
+    assert len(h["store"]["procurements"]) == 0
+    assert len(h["store"]["commands"]) == 0
+
+
+@pytest.mark.asyncio
+async def test_scenario_c_delayed_municipal_supply_recalculates_plan_and_proposes_procurement(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Scenario C: Delayed supply adds 0 confirmed inflow -> recalculated shortfall triggers draft."""
+    h = _make_in_memory_site_harness(monkeypatch, fresh_liters="10.00")
+    h["store"]["supply_events"] = [
+        SupplyEventRecord(
+            id=uuid4(),
+            site_id=h["site_id"],
+            expected_at=BASE_UTC + timedelta(hours=3),
+            expected_liters=Decimal("15.00"),
+            status="delayed",
+            note="Municipal main delayed 8 hours.",
+            created_by=h["user_id"],
+            updated_by=h["user_id"],
+            created_at=BASE_UTC - timedelta(hours=2),
+            updated_at=BASE_UTC - timedelta(minutes=10),
+        )
+    ]
+    llm = _ScriptedAdkLlm(
+        scripted_steps=[
+            [("get_water_state", {})],
+            [("get_supply_schedule", {})],
+            [("calculate_water_plan", {})],
+            [("compare_tanker_suppliers", {"required_liters": 15.0})],
+            [
+                (
+                    "create_procurement_request",
+                    {
+                        "supplier_id": str(h["supplier_id"]),
+                        "liters": 15.0,
+                        "rationale": "Municipal supply delayed; 15.0 L shortfall requires draft tanker.",
+                    },
+                )
+            ],
+            "Recalculated plan with delayed municipal supply (0 L confirmed inflow); created 15 L procurement draft awaiting manager approval.",
+        ]
+    )
+    settings = Settings(_env_file=None, google_api_key=TEST_FAKE_API_KEY)
+    orchestrator = AquaLoopAgentOrchestrator(
+        settings=settings,
+        agent_boundary=AgentBoundary(settings),
+        clock=lambda: BASE_UTC,
+        model_override=llm,
+    )
+    outcome = await orchestrator.execute_run(
+        site_id=h["site_id"],
+        trigger="supply_delay",
+        idempotency_key="scenario-c-delay",
+        actor_user_id=h["user_id"],
+        site_tx_factory=h["tx_factory"],
+    )
+    assert outcome.run.status == "completed"
+    assert outcome.actions[1].result["delayed_count"] == 1
+    assert outcome.actions[1].result["confirmed_inflow_liters"] == 0.0
+    assert outcome.actions[2].result["confirmed_inflow_liters"] == 0.0
+    assert outcome.actions[2].result["shortfall_liters"] == 15.0
+    assert len(h["store"]["procurements"]) == 1
+    assert h["store"]["procurements"][0].status == "draft"
+
+
+@pytest.mark.asyncio
+async def test_scenario_d_missing_or_disconnected_sensor_acknowledges_uncertainty_and_blocks_procurement(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Scenario D: Disconnected fresh sensor -> current_liters=None, plan_status=degraded_sensor_fault, procurement denied."""
+    h = _make_in_memory_site_harness(monkeypatch)
+    fresh_id = h["fresh_id"]
+    h["store"]["tanks"][fresh_id] = replace(
+        h["store"]["tanks"][fresh_id],
+        sensor_health="disconnected",
+        sensor_health_observed_at=BASE_UTC - timedelta(seconds=5),
+        sensor_fault_reason="sensor_disconnected",
+    )
+    llm = _ScriptedAdkLlm(
+        scripted_steps=[
+            [("get_water_state", {})],
+            [("calculate_water_plan", {})],
+            # Procurement attempted while sensor is faulted MUST be denied (UNKNOWN_PLAN_STATE)!
+            [
+                (
+                    "create_procurement_request",
+                    {
+                        "supplier_id": str(h["supplier_id"]),
+                        "liters": 15.0,
+                        "rationale": "Should be denied due to disconnected sensor.",
+                    },
+                )
+            ],
+            [
+                (
+                    "create_incident",
+                    {
+                        "type": "sensor_fault",
+                        "severity": "warning",
+                        "summary": "Fresh tank sensor is disconnected; water level unknown.",
+                    },
+                )
+            ],
+            "Fresh tank sensor is disconnected so current water volume is unknown (not 0 L); opened sensor_fault incident and withheld procurement.",
+        ]
+    )
+    settings = Settings(_env_file=None, google_api_key=TEST_FAKE_API_KEY)
+    orchestrator = AquaLoopAgentOrchestrator(
+        settings=settings,
+        agent_boundary=AgentBoundary(settings),
+        clock=lambda: BASE_UTC,
+        model_override=llm,
+    )
+    outcome = await orchestrator.execute_run(
+        site_id=h["site_id"],
+        trigger="manual_review",
+        idempotency_key="scenario-d-sensor-fault",
+        actor_user_id=h["user_id"],
+        site_tx_factory=h["tx_factory"],
+    )
+    assert outcome.run.status == "completed"
+    fresh_state = next(t for t in outcome.actions[0].result["tanks"] if t["id"] == str(fresh_id))
+    assert fresh_state["current_liters"] is None
+    assert fresh_state["stale"] is True
+    assert outcome.actions[1].result["plan_status"] == "degraded_sensor_fault"
+    assert outcome.actions[1].result["available_liters"] is None
+    assert outcome.actions[1].result["shortfall_liters"] is None
+    assert outcome.actions[2].status == "denied"
+    assert outcome.actions[2].result["code"] == "UNKNOWN_PLAN_STATE"
+    assert len(h["store"]["procurements"]) == 0
+    assert any(inc.type == "sensor_fault" for inc in h["store"]["incidents"])
+
+
+@pytest.mark.asyncio
+async def test_scenario_e_leak_incident_enqueues_stop_without_claiming_physical_execution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Scenario E: Active leak -> enqueues STOP (physical_execution_verified=False), cancels pending START, logs critical leak."""
+    h = _make_in_memory_site_harness(monkeypatch, leak_detected=True)
+    # Pre-existing pending START command that STOP must cancel
+    h["store"]["commands"].append(
+        CommandRecord(
+            id=uuid4(),
+            site_id=h["site_id"],
+            pump_id=h["pump_id"],
+            action="start",
+            duration_seconds=10,
+            expires_at=BASE_UTC + timedelta(seconds=60),
+            status="pending",
+            stop_barrier_seq=1,
+            idempotency_key="prior-start-1",
+            request_payload_hash="b" * 64,
+            run_id=None,
+            issued_by=h["user_id"],
+            dispatch_attempts=0,
+            last_dispatched_at=None,
+            dispatch_lease_expires_at=None,
+            ack_reason=None,
+            acked_at=None,
+            created_at=BASE_UTC - timedelta(seconds=5),
+        )
+    )
+    llm = _ScriptedAdkLlm(
+        scripted_steps=[
+            [("get_water_state", {})],
+            [
+                (
+                    "execute_pump_action",
+                    {
+                        "pump_id": str(h["pump_id"]),
+                        "action": "stop",
+                        "reason": "Active leak detected; emergency STOP enqueued.",
+                    },
+                )
+            ],
+            [
+                (
+                    "create_incident",
+                    {
+                        "type": "leak",
+                        "severity": "critical",
+                        "summary": "Active leak detected; STOP command enqueued awaiting device confirmation.",
+                    },
+                )
+            ],
+            "Leak detected; STOP command enqueued (pending device confirmation) and critical leak incident recorded.",
+        ]
+    )
+    settings = Settings(_env_file=None, google_api_key=TEST_FAKE_API_KEY)
+    orchestrator = AquaLoopAgentOrchestrator(
+        settings=settings,
+        agent_boundary=AgentBoundary(settings),
+        clock=lambda: BASE_UTC,
+        model_override=llm,
+    )
+    outcome = await orchestrator.execute_run(
+        site_id=h["site_id"],
+        trigger="leak",
+        idempotency_key="scenario-e-leak",
+        actor_user_id=h["user_id"],
+        site_tx_factory=h["tx_factory"],
+    )
+    assert outcome.run.status == "completed"
+    stop_res = outcome.actions[1].result
+    assert stop_res["action"] == "stop"
+    assert stop_res["command_status"] == "pending"
+    assert stop_res["physical_execution_verified"] is False
+    assert stop_res["stop_barrier_seq"] == 2
+    assert "NOT yet confirmed" in stop_res["note"]
+    assert h["store"]["commands"][0].status == "cancelled"
+    assert h["store"]["commands"][1].action == "stop"
+    assert any(inc.type == "leak" and inc.severity == "critical" for inc in h["store"]["incidents"])
+
+
+@pytest.mark.asyncio
+async def test_scenario_f_recovery_opportunity_respects_commissioning_restrictions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Scenario F: Greywater available but pump uncommissioned -> schedule_recovery ineligible, START denied."""
+    h = _make_in_memory_site_harness(
+        monkeypatch,
+        commissioned_v2=False,
+        nonpotable_approved=False,
+        grey_liters="8.00",
+    )
+    llm = _ScriptedAdkLlm(
+        scripted_steps=[
+            [("get_water_state", {})],
+            [("calculate_water_plan", {})],
+            [("schedule_recovery", {"pump_id": str(h["pump_id"]), "requested_duration_seconds": 15})],
+            [
+                (
+                    "execute_pump_action",
+                    {
+                        "pump_id": str(h["pump_id"]),
+                        "action": "start",
+                        "duration_seconds": 15,
+                        "reason": "Attempted recovery start",
+                    },
+                )
+            ],
+            "Observed 8.0 L greywater, but Circular V2 commissioning and non-potable reuse approval are absent; recovery START blocked.",
+        ]
+    )
+    settings = Settings(_env_file=None, google_api_key=TEST_FAKE_API_KEY)
+    orchestrator = AquaLoopAgentOrchestrator(
+        settings=settings,
+        agent_boundary=AgentBoundary(settings),
+        clock=lambda: BASE_UTC,
+        model_override=llm,
+    )
+    outcome = await orchestrator.execute_run(
+        site_id=h["site_id"],
+        trigger="recovery_opportunity",
+        idempotency_key="scenario-f-recovery",
+        actor_user_id=h["user_id"],
+        site_tx_factory=h["tx_factory"],
+    )
+    assert outcome.run.status == "completed"
+    assert outcome.actions[1].result["recoverable_greywater_liters"] == 8.0
+    assert outcome.actions[1].result["approved_nonpotable_substitution_liters"] == 0.0
+    assert outcome.actions[2].result["eligible"] is False
+    assert outcome.actions[2].result["physical_actuation_performed"] is False
+    assert "pump_not_commissioned" in outcome.actions[2].result["blocking_reasons"]
+    assert outcome.actions[3].status == "denied"
+    assert outcome.actions[3].result["code"] == "AUTONOMOUS_START_DENIED"
+    assert len(h["store"]["commands"]) == 0
+
+
+@pytest.mark.asyncio
+async def test_scenario_h_service_unavailable_and_malformed_tool_arguments_safely_handled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Scenario H: Upstream 503 unavailable error + malformed LLM tool arguments handled safely."""
+    # Part 1: Gemini upstream 503 Service Unavailable
+    h1 = _make_in_memory_site_harness(monkeypatch)
+    llm_503 = _ScriptedAdkLlm(
+        scripted_steps=[RuntimeError(f"503 Service Unavailable contacting endpoint with {TEST_FAKE_API_KEY}")]
+    )
+    settings = Settings(_env_file=None, google_api_key=TEST_FAKE_API_KEY)
+    orchestrator_503 = AquaLoopAgentOrchestrator(
+        settings=settings,
+        agent_boundary=AgentBoundary(settings),
+        clock=lambda: BASE_UTC,
+        model_override=llm_503,
+    )
+    out_503 = await orchestrator_503.execute_run(
+        site_id=h1["site_id"],
+        trigger="manual_review",
+        idempotency_key="scenario-h-503",
+        actor_user_id=h1["user_id"],
+        site_tx_factory=h1["tx_factory"],
+    )
+    assert out_503.run.status == "failed"
+    assert out_503.run.error_code == "GEMINI_UNAVAILABLE"
+    assert TEST_FAKE_API_KEY not in (out_503.run.error_message or "")
+    assert TEST_FAKE_API_KEY not in (out_503.run.summary or "")
+
+    # Part 2: Malformed LLM tool arguments (bad UUID, boolean duration, NaN liters, invalid severity)
+    h2 = _make_in_memory_site_harness(monkeypatch)
+    llm_malformed = _ScriptedAdkLlm(
+        scripted_steps=[
+            [("schedule_recovery", {"pump_id": "not-a-uuid", "requested_duration_seconds": 10})],
+            [("schedule_recovery", {"pump_id": str(h2["pump_id"]), "requested_duration_seconds": True})],
+            [("compare_tanker_suppliers", {"required_liters": float("nan")})],
+            [("create_incident", {"type": "low_reserve", "severity": "high", "summary": "Bad severity"})],
+            "Recovered gracefully after invalid tool arguments.",
+        ]
+    )
+    orchestrator_bad_args = AquaLoopAgentOrchestrator(
+        settings=settings,
+        agent_boundary=AgentBoundary(settings),
+        clock=lambda: BASE_UTC,
+        model_override=llm_malformed,
+    )
+    out_bad = await orchestrator_bad_args.execute_run(
+        site_id=h2["site_id"],
+        trigger="manual_review",
+        idempotency_key="scenario-h-malformed-args",
+        actor_user_id=h2["user_id"],
+        site_tx_factory=h2["tx_factory"],
+    )
+    assert out_bad.run.status == "completed"
+    assert out_bad.run.tool_calls_count == 4
+    assert [a.status for a in out_bad.actions] == ["failed", "failed", "failed", "failed"]
+    assert out_bad.actions[0].result["code"] == "INVALID_TOOL_ARGUMENT"
+    assert out_bad.actions[1].result["code"] == "VALIDATION_ERROR"
+    assert out_bad.actions[2].result["code"] == "VALIDATION_ERROR"
+    assert out_bad.actions[3].result["code"] == "VALIDATION_ERROR"
+    assert len(h2["store"]["commands"]) == 0
+    assert len(h2["store"]["incidents"]) == 0
