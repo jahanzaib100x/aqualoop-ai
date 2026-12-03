@@ -1,0 +1,50 @@
+# ==============================================================================
+# AquaLoop AI — Strict Docker Build Context Exclusions
+# Never include secrets, credentials, Git metadata, firmware, or dev artifacts.
+# ==============================================================================
+
+# Version control & editor/agent metadata
+.git
+.gitignore
+.agents
+.vscode
+.idea
+*.swp
+*.swo
+
+# Secrets, local environment files, and key material (NEVER enter build context)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*service-account*.json
+*credentials*.json
+adc.json
+secrets.h
+firmware/secrets.h
+firmware/**/secrets.h
+
+# Local Python & Node virtual environments / build caches
+.venv
+venv
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/.pytest_cache
+.mypy_cache
+.ruff_cache
+frontend/node_modules
+frontend/dist
+frontend/.vite
+
+# Non-runtime repository directories
+firmware
+db
+docs
+backend/tests
+backend/scripts
+*.md
+LICENSE
