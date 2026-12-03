@@ -535,12 +535,27 @@ async def create_pump_command(
                         "Linked tank could not be resolved.",
                         code="SAFETY_PRECONDITION_FAILED",
                     )
-                if tank.sensor_health != "ok":
+                latest = latest_readings.get(tank.id)
+                if tank.sensor_health in ("invalid", "disconnected"):
                     raise DomainValidationError(
                         f"Linked tank {tank.name!r} sensor_health is {tank.sensor_health!r}; must be 'ok' for START.",
                         code="SAFETY_PRECONDITION_FAILED",
                     )
-                latest = latest_readings.get(tank.id)
+                if tank.sensor_health != "ok":
+                    # Supervised Smart V1 bench_test pumps may operate with a fresh manual
+                    # tank reading when no ultrasonic sensor is installed (sensor_health='unknown').
+                    # Recovery and transfer pumps strictly require calibrated healthy sensors ('ok').
+                    allow_manual_bench = (
+                        pump.pump_role == "bench_test"
+                        and tank.sensor_health == "unknown"
+                        and latest is not None
+                        and latest.source == "manual"
+                    )
+                    if not allow_manual_bench:
+                        raise DomainValidationError(
+                            f"Linked tank {tank.name!r} sensor_health is {tank.sensor_health!r}; must be 'ok' for START.",
+                            code="SAFETY_PRECONDITION_FAILED",
+                        )
                 if latest is None:
                     raise DomainValidationError(
                         f"Linked tank {tank.name!r} has no telemetry reading.",

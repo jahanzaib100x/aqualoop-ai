@@ -85,6 +85,7 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     cors_allowed_origins: str = "http://localhost:5173"
     scheduler_shared_secret: SecretStr | None = None
+    frontend_dist_dir: str | None = None
 
     # --- 2. Supabase Project & Auth (Deployment / Auth-Dependent) -------------
     supabase_url: str | None = None
@@ -130,6 +131,7 @@ class Settings(BaseSettings):
 
     @field_validator(
         "scheduler_shared_secret",
+        "frontend_dist_dir",
         "supabase_url",
         "supabase_publishable_key",
         "supabase_secret_key",
@@ -190,6 +192,12 @@ class Settings(BaseSettings):
             for item in self.cors_allowed_origins.split(",")
             if item.strip()
         ]
+
+    @property
+    def resolved_frontend_dist_dir(self) -> Path:
+        if self.frontend_dist_dir is not None:
+            return Path(self.frontend_dist_dir).expanduser().resolve()
+        return (REPO_ROOT / "frontend" / "dist").resolve()
 
     # --- Requirement Separation Helpers ---------------------------------------
 

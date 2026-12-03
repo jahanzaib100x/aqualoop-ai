@@ -824,3 +824,68 @@ class PumpRepository:
             ),
         )
         return updated > 0
+
+    @staticmethod
+    def update_pump_simulated_state(
+        ctx: AuthorizedSiteContext,
+        *,
+        pump_id: UUID | str,
+        reported_status: PumpReportedStatus,
+        locked: bool | None = None,
+        lock_reason: str | None = None,
+        clear_fault_flags: bool = False,
+        observed_at: datetime,
+    ) -> bool:
+        """Update simulated pump state strictly on `simulation` sites (never real hardware)."""
+        ctx.require_writable_manager()
+        ctx.require_simulation_mode()
+        target_id = coerce_uuid(pump_id, field_name="pump_id")
+        if reported_status not in _VALID_PUMP_REPORTED_STATUS:
+            raise DomainValidationError("Invalid reported pump status.")
+        obs_utc = ensure_utc(observed_at, field_name="observed_at")
+
+        if locked is None:
+            updated = execute_rowcount(
+                ctx.conn,
+                """
+                UPDATE public.pumps
+                SET reported_status = %s,
+                    last_status_observed_at = %s
+                WHERE site_id = %s
+                  AND id = %s
+                """,
+                (reported_status, obs_utc, ctx.site_id, target_id),
+            )
+            return updated > 0
+
+        if clear_fault_flags:
+            updated = execute_rowcount(
+                ctx.conn,
+                """
+                UPDATE public.pumps
+                SET reported_status = %s,
+                    locked = %s,
+                    lock_reason = %s,
+                    fault_flags = '[]'::jsonb,
+                    last_status_observed_at = %s
+                WHERE site_id = %s
+                  AND id = %s
+                """,
+                (reported_status, bool(locked), lock_reason, obs_utc, ctx.site_id, target_id),
+            )
+            return updated > 0
+
+        updated = execute_rowcount(
+            ctx.conn,
+            """
+            UPDATE public.pumps
+            SET reported_status = %s,
+                locked = %s,
+                lock_reason = %s,
+                last_status_observed_at = %s
+            WHERE site_id = %s
+              AND id = %s
+            """,
+            (reported_status, bool(locked), lock_reason, obs_utc, ctx.site_id, target_id),
+        )
+        return updated > 0

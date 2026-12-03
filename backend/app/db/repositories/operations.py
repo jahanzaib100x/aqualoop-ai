@@ -1414,6 +1414,189 @@ class CommandRepository:
         assert updated is not None
         return CommandRecord.from_row(updated), False
 
+    @staticmethod
+    def find_active_command_for_pump(
+        ctx: AuthorizedSiteContext,
+        *,
+        pump_id: UUID | str,
+        for_update: bool = True,
+    ) -> CommandRecord | None:
+        """Find the next active command for a pump (`STOP` prioritized over `START`)."""
+        ctx.require_manager()
+        target_pump_id = coerce_uuid(pump_id, field_name="pump_id")
+        lock_clause = " FOR UPDATE" if for_update else ""
+        row = fetch_one_dict(
+            ctx.conn,
+            f"""
+            SELECT {_COMMAND_COLUMNS}
+            FROM public.commands
+            WHERE site_id = %s
+              AND pump_id = %s
+              AND status IN ('pending', 'dispatched', 'accepted')
+            ORDER BY CASE WHEN action = 'stop' THEN 0 ELSE 1 END ASC,
+                     created_at ASC,
+                     id ASC
+            LIMIT 1{lock_clause}
+            """,
+            (ctx.site_id, target_pump_id),
+        )
+        return CommandRecord.from_row(row) if row is not None else None
+
+    @staticmethod
+    def list_superseded_accepted_starts(
+        ctx: AuthorizedSiteContext,
+        *,
+        pump_id: UUID | str,
+        stop_barrier_seq: int,
+    ) -> list[CommandRecord]:
+        """Find accepted START commands on a pump superseded by a newer STOP barrier."""
+        ctx.require_manager()
+        target_pump_id = coerce_uuid(pump_id, field_name="pump_id")
+        rows = fetch_all_dicts(
+            ctx.conn,
+            f"""
+            SELECT {_COMMAND_COLUMNS}
+            FROM public.commands
+            WHERE site_id = %s
+              AND pump_id = %s
+              AND action = 'start'
+              AND status = 'accepted'
+              AND stop_barrier_seq < %s
+            ORDER BY created_at ASC, id ASC
+            FOR UPDATE
+            """,
+            (ctx.site_id, target_pump_id, stop_barrier_seq),
+        )
+        return [CommandRecord.from_row(row) for row in rows]
+
+    @staticmethod
+    def expire_command_for_simulation(
+        ctx: AuthorizedSiteContext,
+        *,
+        command_id: UUID | str,
+        reason: str = "simulated_command_expired",
+    ) -> CommandRecord:
+        """Expire a pending/dispatched command strictly on a `simulation` site."""
+        ctx.require_writable_manager()
+        ctx.require_simulation_mode()
+        target_id = coerce_uuid(command_id, field_name="command_id")
+        row = fetch_one_dict(
+            ctx.conn,
+            f"""
+            UPDATE public.commands
+            SET status = 'expired',
+                ack_reason = %s
+            WHERE site_id = %s
+              AND id = %s
+              AND status IN ('pending', 'dispatched')
+            RETURNING {_COMMAND_COLUMNS}
+            """,
+            (reason, ctx.site_id, target_id),
+        )
+        if row is None:
+            raise ConflictError(
+                "Command cannot be expired from its current status.",
+                code="INVALID_COMMAND_TRANSITION",
+            )
+        return CommandRecord.from_row(row)
+
+    @staticmethod
+    def transition_command_for_virtual_device(
+        ctx: AuthorizedSiteContext,
+        *,
+        command_id: UUID | str,
+        status: Literal["accepted", "rejected", "completed", "failed"],
+        reason: str | None = None,
+        acked_at: datetime | None = None,
+    ) -> tuple[CommandRecord, bool]:
+        """Legally dispatch and ACK a command for a virtual device on a `simulation` site.
+
+        Strictly enforces:
+        - `mode = 'simulation'` and `devices.device_kind = 'virtual'` (never touches ESP32).
+        - Legal trigger transitions (`pending -> dispatched -> <ack>` or `accepted -> completed/failed`).
+        - Idempotent terminal replay when already in the same terminal status.
+        """
+        ctx.require_writable_manager()
+        ctx.require_simulation_mode()
+        target_id = coerce_uuid(command_id, field_name="command_id")
+        if status not in _VALID_DEVICE_ACK_STATUSES:
+            raise DomainValidationError("Invalid virtual device ACK status.")
+        ack_utc = ensure_optional_utc(acked_at, field_name="acked_at")
+
+        existing = fetch_one_dict(
+            ctx.conn,
+            """
+            SELECT c.id, c.site_id, c.pump_id, c.action, c.duration_seconds, c.expires_at,
+                   c.status, c.stop_barrier_seq, c.idempotency_key, c.request_payload_hash,
+                   c.run_id, c.issued_by, c.dispatch_attempts, c.last_dispatched_at,
+                   c.dispatch_lease_expires_at, c.ack_reason, c.acked_at, c.created_at,
+                   d.device_kind
+            FROM public.commands AS c
+            JOIN public.pumps AS p
+              ON p.site_id = c.site_id
+             AND p.id = c.pump_id
+            JOIN public.devices AS d
+              ON d.site_id = p.site_id
+             AND d.id = p.device_id
+            WHERE c.site_id = %s
+              AND c.id = %s
+            FOR UPDATE OF c
+            """,
+            (ctx.site_id, target_id),
+        )
+        if existing is None:
+            raise NotFoundError("Command not found.")
+        if str(existing["device_kind"]) != "virtual":
+            raise DomainValidationError(
+                "Virtual command transitions are permitted only for virtual devices.",
+                code="SIMULATION_ONLY_ENDPOINT",
+            )
+
+        current_status = str(existing["status"])
+        if current_status == status and status in _TERMINAL_DEVICE_ACK_STATUSES:
+            return CommandRecord.from_row(existing), True
+
+        if current_status == "pending":
+            dispatched_row = fetch_one_dict(
+                ctx.conn,
+                f"""
+                UPDATE public.commands
+                SET status = 'dispatched',
+                    dispatch_attempts = dispatch_attempts + 1,
+                    last_dispatched_at = COALESCE(%s, now()),
+                    dispatch_lease_expires_at = COALESCE(%s, now()) + interval '10 seconds'
+                WHERE site_id = %s
+                  AND id = %s
+                RETURNING {_COMMAND_COLUMNS}
+                """,
+                (ack_utc, ack_utc, ctx.site_id, target_id),
+            )
+            assert dispatched_row is not None
+            current_status = str(dispatched_row["status"])
+
+        allowed_next = _LEGAL_ACK_TRANSITIONS.get(current_status, frozenset())
+        if status not in allowed_next:
+            raise ConflictError(
+                f"Cannot transition command from {current_status!r} to {status!r}.",
+                code="INVALID_COMMAND_TRANSITION",
+            )
+
+        updated = fetch_one_dict(
+            ctx.conn,
+            f"""
+            UPDATE public.commands
+            SET status = %s,
+                ack_reason = %s,
+                acked_at = COALESCE(%s, now())
+            WHERE site_id = %s
+              AND id = %s
+            RETURNING {_COMMAND_COLUMNS}
+            """,
+            (status, reason, ack_utc, ctx.site_id, target_id),
+        )
+        assert updated is not None
+        return CommandRecord.from_row(updated), False
+
 
 class RecoveryRunRepository:
     """Typed repository for `recovery_runs` (Circular V2 asynchronous verification)."""
@@ -1576,14 +1759,23 @@ class RecoveryRunRepository:
 
     @staticmethod
     def mark_physical_completed(
-        ctx: DeviceSiteContext,
+        ctx: SiteScopedContext,
         *,
         command_id: UUID | str,
         completed_at: datetime,
         settlement_seconds: int = 15,
     ) -> RecoveryRunRecord | None:
-        """Set `physical_completed_at` and `verify_after_utc` strictly upon device `completed` ACK."""
-        ctx.require_writable()
+        """Set `physical_completed_at` and `verify_after_utc` upon device `completed` ACK.
+
+        On `real` sites, ONLY an authenticated `DeviceSiteContext` may call this method.
+        On `simulation` sites, a writable manager `AuthorizedSiteContext` may also call it
+        exclusively through the simulation virtual-device completion path.
+        """
+        if isinstance(ctx, AuthorizedSiteContext):
+            ctx.require_writable_manager()
+            ctx.require_simulation_mode()
+        else:
+            ctx.require_writable()
         cmd_id = coerce_uuid(command_id, field_name="command_id")
         done_utc = ensure_utc(completed_at, field_name="completed_at")
         if settlement_seconds < 0 or settlement_seconds > 600:

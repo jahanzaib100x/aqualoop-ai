@@ -810,6 +810,7 @@ class SimulationEventRequest(StrictRequestModel):
     type: SimulationEventType
     tank_id: UUID | None = None
     pump_id: UUID | None = None
+    command_id: UUID | None = None
     liters: JsonDecimal | None = Field(default=None, gt=Decimal("0"))
     details: dict[str, Any] = Field(default_factory=dict)
 

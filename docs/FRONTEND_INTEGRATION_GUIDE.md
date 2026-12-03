@@ -435,3 +435,69 @@ All 6 fixtures under `docs/fixtures/` are explicitly tagged `"synthetic_fixture"
 4. [circular_recovery_verified.json](./fixtures/circular_recovery_verified.json) — 3 calibrated tanks, approved non-potable reuse, verified recovery run, `forecast` showing 4-way capped substitution
 5. [simulation_mode.json](./fixtures/simulation_mode.json) — `mode: "simulation"`, `source: "simulated"` banner state
 6. [unknown_missing_data.json](./fixtures/unknown_missing_data.json) — disconnected sensor (`current_liters: null`, `stale: true`, `forecast.plan_status: "degraded_sensor_fault"`)
+
+---
+
+## 9. Submission Integration Handover (Digital Twin, Physical Prototype & Single-Origin Hosting)
+
+### 9.1 Demonstration Site Discovery (`GET /api/v1/sites`)
+
+After signing in with Supabase Auth (`Authorization: Bearer <access_token>`), call `GET /api/v1/sites`. The seeded demo workspace provides two strictly isolated sites:
+
+1. **`AquaLoop Digital Twin`** (`mode: "simulation"`, `demo_scale_label: "hostel_digital_twin"`):
+   - 3 calibrated tanks (`fresh` 1000 L, `grey` 500 L, `recovered` 500 L) with baseline `source: "simulated"` consumption history (`~40 L/h`), municipal supply schedule (`scheduled` + `delayed`), fictional tanker suppliers (`is_fictional: true`), virtual controller (`device_kind: "virtual"`), and commissioned virtual recovery pump (`pump_role: "recovery"`, `autonomous_allowed: true`).
+2. **`AquaLoop Physical Prototype`** (`mode: "real"`, `demo_scale_label: "bench_demo"`):
+   - 1 manual bench container (`fresh` 20 L, `is_calibrated: false`, `sensor_health: "unknown"`), registered ESP32 device (`device_kind: "esp32"`, zero ultrasonic `device_tanks` bindings), supervised `bench_test` pump (`autonomous_allowed: false`, `max_runtime_seconds: 30`), and fictional bench demo suppliers.
+   - **Never** send `/simulation/events` to this `real` site (`403 SIMULATION_ONLY_ENDPOINT`).
+
+### 9.2 Simulated Circular Recovery End-to-End Flow (`mode: "simulation"` ONLY)
+
+`POST /api/v1/sites/{site_id}/simulation/events` now supports an optional backward-compatible `command_id` field and executes full virtual-device command transitions on `pump_complete` and `pump_fail`:
+
+1. **Enqueue recovery `START`**:
+   - Manager calls `POST /api/v1/sites/{site_id}/pump-commands` (`action: "start"`, `duration_seconds`, `idempotency_key`) **OR** triggers Gemini ADK agent (`POST /api/v1/sites/{site_id}/agent-runs` with `trigger: "recovery_opportunity"`).
+   - Backend creates the command (`status: "pending"`) and a `recovery_runs` record (`status: "pending_verification"`).
+2. **Execute virtual pump completion**:
+   - Call `POST /api/v1/sites/{site_id}/simulation/events`:
+     ```json
+     {
+       "type": "pump_complete",
+       "pump_id": "<RECOVERY_PUMP_UUID>",
+       "command_id": "<OPTIONAL_COMMAND_UUID>",
+       "liters": 40.0,
+       "details": { "settlement_seconds": 0 }
+     }
+     ```
+   - `command_id` is optional (when omitted, the backend selects the pump's active command prioritizing `STOP` over `START`).
+   - `liters` is optional (when omitted, transfers `duration_seconds * 0.50 L`, bounded by source level and destination headroom).
+   - `details.simulate_no_flow: true` simulates a zero-transfer run (for demonstrating `unverified` + `recovery_unverified` incident).
+   - Backend transitions the command legally to `"completed"`, persists two `source: "simulated"` post-completion tank readings (`grey` drop + `recovered` rise), sets `recovery_runs.physical_completed_at` and `verify_after_utc`, and keeps `recovery_runs.status = "pending_verification"` (never fabricates `"verified"`).
+   - Replaying `pump_complete` on the same `command_id` is idempotent (`summary.idempotent_replay: true`, `water_transferred_liters: 0.0`).
+   - `type: "pump_fail"` transitions the active `START` command to `"failed"`, marks the `recovery_run` `"failed"`, locks the virtual pump (`locked: true`), and opens a critical `pump_fault` incident (`details.simulated: true`).
+   - If a `STOP` command is pending on the pump, `pump_complete` prioritizes and completes `STOP`, supersedes older `START` commands, preserves any active `locked` state, and transfers `0.0 L`.
+3. **Verify recovery using real Gemini ADK `verify_operation`**:
+   - Call `POST /api/v1/sites/{site_id}/agent-runs` with `{"trigger": "verify_recovery", "idempotency_key": "ui-verify-<uuid>"}`.
+   - The agent inspects `pending_recovery_runs` via `get_water_state()`, calls `verify_operation(command_id=...)`, verifies the actual persisted simulated tank deltas, and persists `recovery_runs.status = "verified"` (or `"partial"` / `"unverified"`). Refresh `/state`, `/forecast`, `/recovery-runs`, and `/reports`.
+
+### 9.3 Real Physical Prototype: Manual Readings & Live ESP32 Wetness Telemetry
+
+- **Manual tank levels**: Managers record bench container readings via `POST /api/v1/sites/{site_id}/readings`:
+  ```json
+  {
+    "tank_id": "<BENCH_FRESH_TANK_UUID>",
+    "current_liters": 12.0
+  }
+  ```
+  - Persists `source: "manual"` while leaving `tanks.sensor_health = "unknown"` (honest indicator that no ultrasonic level sensor is attached).
+  - UI must badge these readings as `Manual` (never `Sensor` or `Simulated`).
+- **Live ESP32 telemetry**: The ESP32 posts `tanks: []` (Stage B ultrasonic disabled) alongside real `leak_detected`, `faults`, `physical_reset_cleared`, and `pumps: [{id, status, locked, lock_reason, fault_flags}]`.
+- **Supervised bench pump `START` / `STOP`**:
+  - Managers can issue supervised `START` (`duration_seconds <= 30`) via `POST /api/v1/sites/{site_id}/pump-commands` when the bench container has a fresh `source: "manual"` reading, the ESP32 is active, unlocked, and dry (`leak_detected: false`), and no `leak`/`pump_fault` incident is open.
+  - Wetting the physical capacitive probe immediately latches `FAULT_LOCKED` on the ESP32, cuts the relay locally (`<= 100 ms`), and surfaces `locked: true` + critical `leak` incident in `/state` and `/incidents`. Resolving the incident in UI never unlocks the physical hardware.
+
+### 9.4 Single-Origin Production Hosting
+
+- When compiled static assets exist at `frontend/dist` (or `FRONTEND_DIST_DIR`), FastAPI serves `/` and SPA client routes directly on the same origin as `/api/v1/*`.
+- Missing `/api/*` paths always return JSON `404 NOT_FOUND` (never `index.html`) with `Cache-Control: no-store, max-age=0`.
+- Keep `VITE_API_BASE_URL=/api/v1` for both local Vite dev proxy and single-origin Cloud Run deployment.
+

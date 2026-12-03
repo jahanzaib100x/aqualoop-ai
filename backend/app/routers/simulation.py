@@ -22,6 +22,7 @@ from app.db.repositories import (
 from app.db.repositories.base import execute_rowcount
 from app.errors import DomainValidationError, NotFoundError
 from app.schemas import SimulationEventRequest, SimulationEventResponse
+from app.services.virtual_device import process_simulation_pump_event
 
 router = APIRouter(prefix="/sites/{site_id}/simulation", tags=["simulation"])
 
@@ -182,39 +183,15 @@ async def trigger_simulation_event(
             if body.type in ("pump_complete", "pump_fail"):
                 if body.pump_id is None:
                     raise DomainValidationError(f"{body.type} requires pump_id.")
-                pump = PumpRepository.get_pump(ctx, pump_id=body.pump_id, for_update=True)
-                if pump is None:
-                    raise NotFoundError("Pump not found.")
-                failed = body.type == "pump_fail"
-                execute_rowcount(
-                    ctx.conn,
-                    """
-                    UPDATE public.pumps
-                    SET reported_status = 'off',
-                        locked = %s,
-                        lock_reason = %s,
-                        last_status_observed_at = %s
-                    WHERE site_id = %s
-                      AND id = %s
-                    """,
-                    (
-                        failed,
-                        "simulated_pump_failure" if failed else None,
-                        now_utc,
-                        ctx.site_id,
-                        pump.id,
-                    ),
+                return process_simulation_pump_event(
+                    ctx,
+                    event_type=body.type,
+                    pump_id=body.pump_id,
+                    command_id=body.command_id,
+                    liters=body.liters,
+                    details=body.details,
+                    now_utc=now_utc,
                 )
-                result: dict[str, Any] = {"pump_id": str(pump.id), "status": "off", "locked": failed}
-                if failed:
-                    inc = IncidentRepository.create_incident(
-                        ctx,
-                        incident_type="pump_fault",
-                        severity="critical",
-                        details={"simulated": True, "pump_id": str(pump.id), **body.details},
-                    )
-                    result["incident_id"] = str(inc.id)
-                return result
 
             raise DomainValidationError(f"Unsupported simulation event type: {body.type!r}.")
 
