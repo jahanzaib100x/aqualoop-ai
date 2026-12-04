@@ -4,7 +4,8 @@
 # Never upload secrets, local env files, credentials, keys, firmware, or venvs.
 # ==============================================================================
 
-# Version control & editor/agent metadata
+# Version control & editor/agent metadata (includes both dir and worktree .git file)
+/.git
 /.git/
 /.gitignore
 /.agents/

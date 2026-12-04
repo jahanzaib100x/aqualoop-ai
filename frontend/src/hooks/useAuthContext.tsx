@@ -49,8 +49,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await fetchUserSites(accessToken)
       setSites(res.sites)
+      const preferredDefault =
+        res.sites.find((s) => s.name === 'AquaLoop Digital Twin') ||
+        res.sites.find((s) => s.name === 'AquaLoop Physical Prototype') ||
+        res.sites.find((s) => s.mode === 'simulation') ||
+        res.sites[0]
       setActiveSiteId((prev) =>
-        prev && res.sites.some((s) => s.id === prev) ? prev : res.sites[0]?.id || null,
+        prev && res.sites.some((s) => s.id === prev) ? prev : preferredDefault?.id || null,
       )
       setAuthError(null)
     } catch (err) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiRequestError } from '../services/apiClient'
 import {
   getRecoveryRuns,
@@ -12,11 +12,15 @@ import type {
 } from '../types/api'
 import { useAuth } from './useAuthContext'
 
+const AUTO_REFRESH_MS = 15_000
+
 export interface LiveWaterNetworkState {
   siteState: SiteStateResponse | null
   supplyEvents: SupplyEventOut[]
   recoveryRuns: RecoveryRunOut[]
+  lastSyncedAt: string | null
   isLoading: boolean
+  isRefreshing: boolean
   error: string | null
   errorStatus: number | null
   retry: () => void
@@ -27,10 +31,13 @@ export function useLiveWaterNetwork(): LiveWaterNetworkState {
   const [siteState, setSiteState] = useState<SiteStateResponse | null>(null)
   const [supplyEvents, setSupplyEvents] = useState<SupplyEventOut[]>([])
   const [recoveryRuns, setRecoveryRuns] = useState<RecoveryRunOut[]>([])
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorStatus, setErrorStatus] = useState<number | null>(null)
   const [reloadNonce, setReloadNonce] = useState(0)
+  const loadedSiteRef = useRef<string | null>(null)
 
   const retry = useCallback(() => {
     setReloadNonce((n) => n + 1)
@@ -45,8 +52,13 @@ export function useLiveWaterNetwork(): LiveWaterNetworkState {
     const siteId = activeSite.id
     const token = session.access_token
 
-    async function load() {
-      setIsLoading(true)
+    async function load(silent: boolean) {
+      const sameSite = loadedSiteRef.current === siteId
+      if (silent && sameSite) {
+        setIsRefreshing(true)
+      } else {
+        setIsLoading(true)
+      }
       setError(null)
       setErrorStatus(null)
       try {
@@ -56,9 +68,11 @@ export function useLiveWaterNetwork(): LiveWaterNetworkState {
           getRecoveryRuns(siteId, { limit: 10, offset: 0 }, token),
         ])
         if (cancelled) return
+        loadedSiteRef.current = siteId
         setSiteState(stateRes)
         setSupplyEvents(supplyRes.supply_events)
         setRecoveryRuns(recoveryRes.recovery_runs)
+        setLastSyncedAt(new Date().toISOString())
       } catch (err) {
         if (cancelled) return
         if (err instanceof ApiRequestError) {
@@ -78,13 +92,22 @@ export function useLiveWaterNetwork(): LiveWaterNetworkState {
       } finally {
         if (!cancelled) {
           setIsLoading(false)
+          setIsRefreshing(false)
         }
       }
     }
 
-    void load()
+    void load(loadedSiteRef.current === siteId)
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void load(true)
+      }
+    }, AUTO_REFRESH_MS)
+
     return () => {
       cancelled = true
+      window.clearInterval(timer)
     }
   }, [activeSite, session?.access_token, reloadNonce])
 
@@ -92,7 +115,9 @@ export function useLiveWaterNetwork(): LiveWaterNetworkState {
     siteState,
     supplyEvents,
     recoveryRuns,
+    lastSyncedAt,
     isLoading,
+    isRefreshing,
     error,
     errorStatus,
     retry,

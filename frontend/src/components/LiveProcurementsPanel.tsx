@@ -15,6 +15,8 @@ export function LiveProcurementsPanel() {
   const {
     procurements,
     suppliers,
+    comparison,
+    comparisonLiters,
     isLoading,
     error,
     errorStatus,
@@ -139,6 +141,46 @@ export function LiveProcurementsPanel() {
         </div>
       )}
 
+      {!isLoading && !error && comparison.length > 0 && (
+        <div className="mt-4 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
+          <h3 className="text-xs font-semibold text-slate-900">
+            Ranked Tanker Comparison for Projected Shortfall ({comparisonLiters} L) · Fictional Suppliers
+          </h3>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {comparison.map((opt, idx) => (
+              <div
+                key={opt.supplier_id}
+                className="rounded-lg border border-slate-200 bg-white p-2.5 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">
+                    #{idx + 1} {opt.name}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <StatusBadge
+                      status={
+                        opt.arrival_feasibility === 'feasible'
+                          ? 'normal'
+                          : opt.arrival_feasibility === 'too_late'
+                            ? 'critical'
+                            : 'muted'
+                      }
+                      label={opt.arrival_feasibility}
+                    />
+                    <StatusBadge status="muted" label="Fictional" />
+                  </div>
+                </div>
+                <p className="mt-1 text-slate-700">
+                  Order: <strong>{opt.order_liters} L</strong> · Est.{' '}
+                  <strong>PKR {opt.estimated_cost_pkr}</strong> · Lead: {opt.lead_hours}h
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">{opt.ranking_reason}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {!isLoading && !error && suppliers.length > 0 && (
         <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3">
           <h3 className="text-xs font-semibold text-slate-800">
@@ -190,6 +232,7 @@ export function LiveProcurementsPanel() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-slate-900">
+                    {proc.supplier_name ? `${proc.supplier_name} · ` : ''}
                     {proc.liters} L · PKR {proc.estimated_cost_pkr}
                   </span>
                   <div className="flex items-center gap-1.5">

@@ -99,6 +99,9 @@ export function LiveIncidentsPanel() {
               {status}
             </button>
           ))}
+          <AppButton variant="secondary" onClick={retry}>
+            Refresh
+          </AppButton>
         </div>
       </div>
 

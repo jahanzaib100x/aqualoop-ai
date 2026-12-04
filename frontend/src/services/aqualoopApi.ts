@@ -12,6 +12,8 @@ import type {
   ProcurementDecisionRequest,
   ProcurementOut,
   ProcurementsListResponse,
+  PumpCommandCreateRequest,
+  PumpCommandOut,
   ReadingOut,
   RecoveryRunsListResponse,
   SimulationEventRequest,
@@ -302,6 +304,18 @@ export function getRecoveryRuns(
   const qs = buildQuery({ limit: params?.limit, offset: params?.offset })
   return fetchApiJson<RecoveryRunsListResponse>(`/sites/${siteId}/recovery-runs${qs}`, {
     method: 'GET',
+    accessToken,
+  })
+}
+
+export function createPumpCommand(
+  siteId: string,
+  payload: PumpCommandCreateRequest,
+  accessToken?: string | null,
+): Promise<PumpCommandOut> {
+  return fetchApiJson<PumpCommandOut>(`/sites/${siteId}/pump-commands`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
     accessToken,
   })
 }

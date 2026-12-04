@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import MaterialIcon from '../components/MaterialIcon'
+import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
 import type { TranslationKey } from '../i18n/translations'
@@ -58,8 +59,12 @@ export const DESKTOP_NAVIGATION: DesktopNavItem[] = [
 ]
 
 export default function DesktopSidebar() {
+  const { session, activeSite, syntheticPreviewMode } = useAuth()
   const { role } = useWorkspace()
   const { t } = useLanguage()
+
+  const isLive = !syntheticPreviewMode && Boolean(session)
+  const effectiveRole = isLive ? (activeSite?.role ?? 'resident') : role
 
   return (
     <aside className="lg:w-56 shrink-0 bg-sidebar-bg border-b lg:border-b-0 lg:border-r border-card-border p-md flex flex-col justify-between gap-lg">
@@ -99,7 +104,7 @@ export default function DesktopSidebar() {
                   <MaterialIcon name={item.icon} className="text-[18px]" />
                   <span>{NAV_LABEL_KEYS[item.path] ? t(NAV_LABEL_KEYS[item.path]) : item.label}</span>
                 </span>
-                {role === 'resident' && item.managerOnly && (
+                {effectiveRole === 'resident' && item.managerOnly && (
                   <MaterialIcon
                     name="lock"
                     className="text-[14px] text-ink-muted"
@@ -113,10 +118,12 @@ export default function DesktopSidebar() {
 
       <div className="hidden lg:flex flex-col gap-xs px-sm pt-md">
         <span className="font-mono text-mono-sm text-ink-muted uppercase">
-          {role === 'manager' ? 'MANAGER WORKSPACE' : 'RESIDENT READ-ONLY'}
+          {effectiveRole === 'manager' ? 'MANAGER WORKSPACE' : 'RESIDENT READ-ONLY'}
         </span>
         <p className="font-body text-body-sm text-ink-muted">
-          Synthetic example · no live connection
+          {isLive
+            ? `Live Cloud Run API · ${activeSite?.mode === 'real' ? 'Physical site' : 'Simulation site'}`
+            : 'Offline synthetic preview · no live connection'}
         </p>
       </div>
     </aside>

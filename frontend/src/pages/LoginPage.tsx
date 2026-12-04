@@ -131,10 +131,10 @@ export default function LoginPage() {
 
         <div className="pt-md border-t border-card-border flex flex-col gap-sm">
           <AppButton variant="secondary" className="w-full" onClick={handleContinueSynthetic}>
-            Continue in Synthetic Preview (Offline)
+            Offline UI Preview (Synthetic Mock Data Only)
           </AppButton>
           <p className="font-body text-body-sm text-ink-muted text-center">
-            Synthetic preview is strictly isolated from live sites and hardware.
+            Offline preview uses hardcoded fixtures only and does not connect to the live API or hardware. Sign in above for live production operations.
           </p>
         </div>
       </div>
