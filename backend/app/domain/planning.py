@@ -211,7 +211,10 @@ def _extract_calibrated_recovered_outflows(
             t_prev = prev_r.observed_at.astimezone(timezone.utc)
             t_next = next_r.observed_at.astimezone(timezone.utc)
             dt_hours = timedelta_to_decimal_hours(t_next - t_prev)
-            if dt_hours <= ZERO or dt_hours > DEFAULT_MAX_INTERVAL_GAP_HOURS:
+            # Inventory ledger conservation: unlike demand-rate estimation, do NOT skip
+            # calibrated recovered-tank drops spanning > 6h (e.g., overnight or daily manual
+            # readings), otherwise previously reused verified water could be double-counted.
+            if dt_hours <= ZERO:
                 continue
             if any(
                 interval_overlaps_window(t_prev, t_next, w, tank_id=tid)

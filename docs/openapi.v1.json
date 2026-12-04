@@ -2716,6 +2716,18 @@
       "SimulationEventRequest": {
         "additionalProperties": false,
         "properties": {
+          "command_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command Id"
+          },
           "details": {
             "additionalProperties": true,
             "title": "Details",
