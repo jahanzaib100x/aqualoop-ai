@@ -33,7 +33,7 @@ import os
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Sequence
 from uuid import UUID
@@ -55,11 +55,72 @@ from app.db.admin import (
     validate_commission_request,
 )
 from app.db.context import coerce_uuid
+from app.db.models import EPSILON_QUANT, LITERS_QUANT, RATE_QUANT, ensure_decimal
 
 DIGITAL_TWIN_SITE_NAME = "AquaLoop Digital Twin"
 PHYSICAL_PROTOTYPE_SITE_NAME = "AquaLoop Physical Prototype"
+DEFAULT_PHYSICAL_TANK_CAPACITY_LITERS = Decimal("20.00")
 
 _PEPPER_PLACEHOLDERS = ("replace-with-", "replace_me")
+
+
+def parse_physical_tank_capacity_liters(raw_value: Decimal | int | str) -> Decimal:
+    """Validate a positive finite Decimal capacity in liters quantized to 0.01 L."""
+    capacity = ensure_decimal(
+        raw_value,
+        field_name="physical_tank_capacity_liters",
+        quant=LITERS_QUANT,
+        allow_negative=False,
+        allow_zero=False,
+    )
+    if capacity <= Decimal("0.00"):
+        raise ValueError("physical_tank_capacity_liters must be at least 0.01 L.")
+    return capacity
+
+
+def _derive_physical_prototype_parameters(capacity_liters: Decimal) -> dict[str, Decimal]:
+    """Derive valid reserve, fallback demand, noise epsilon, and optional manual baseline."""
+    reserve_liters = (capacity_liters * Decimal("0.25")).quantize(
+        LITERS_QUANT, rounding=ROUND_HALF_UP
+    )
+    if reserve_liters >= capacity_liters:
+        reserve_liters = Decimal("0.00")
+
+    initial_manual_liters = (capacity_liters * Decimal("0.60")).quantize(
+        LITERS_QUANT, rounding=ROUND_HALF_UP
+    )
+    if initial_manual_liters > capacity_liters:
+        initial_manual_liters = capacity_liters
+
+    if capacity_liters >= Decimal("5.00"):
+        fallback_demand_lph = Decimal("1.5000")
+        refill_noise_epsilon = Decimal("0.050")
+    else:
+        fallback_demand_lph = min(
+            Decimal("1.5000"),
+            max(
+                Decimal("0.0500"),
+                (capacity_liters * Decimal("0.10")).quantize(
+                    RATE_QUANT, rounding=ROUND_HALF_UP
+                ),
+            ),
+        )
+        refill_noise_epsilon = min(
+            Decimal("0.050"),
+            max(
+                Decimal("0.010"),
+                (capacity_liters * Decimal("0.01")).quantize(
+                    EPSILON_QUANT, rounding=ROUND_HALF_UP
+                ),
+            ),
+        )
+
+    return {
+        "reserve_liters": reserve_liters,
+        "initial_manual_liters": initial_manual_liters,
+        "fallback_demand_liters_per_hour": fallback_demand_lph,
+        "refill_noise_epsilon_liters": refill_noise_epsilon,
+    }
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +129,7 @@ class SeedOptions:
     resident_user_id: UUID | None = None
     reset_digital_twin: bool = False
     include_initial_manual_reading: bool = True
+    physical_tank_capacity_liters: Decimal = DEFAULT_PHYSICAL_TANK_CAPACITY_LITERS
     now_utc: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
@@ -209,11 +271,12 @@ def _ensure_tank(
     sensor_health: str,
     calibration_metadata: dict[str, Any],
     observed_at: datetime | None,
-) -> tuple[UUID, bool]:
+) -> tuple[UUID, bool, Decimal]:
+    """Find an existing tank without overwriting its configuration, or create it."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
             """
-            SELECT id
+            SELECT id, capacity_liters
             FROM public.tanks
             WHERE site_id = %s
               AND name = %s
@@ -225,7 +288,14 @@ def _ensure_tank(
         )
         existing = cur.fetchone()
         if existing is not None:
-            return UUID(str(existing["id"])), False
+            existing_capacity = ensure_decimal(
+                existing["capacity_liters"],
+                field_name="capacity_liters",
+                quant=LITERS_QUANT,
+                allow_negative=False,
+                allow_zero=False,
+            )
+            return UUID(str(existing["id"])), False, existing_capacity
 
         cur.execute(
             """
@@ -235,7 +305,7 @@ def _ensure_tank(
                 sensor_health, sensor_health_observed_at
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-            RETURNING id
+            RETURNING id, capacity_liters
             """,
             (
                 site_id,
@@ -250,7 +320,7 @@ def _ensure_tank(
         )
         created = cur.fetchone()
         assert created is not None
-        return UUID(str(created["id"])), True
+        return UUID(str(created["id"])), True, capacity_liters
 
 
 def _ensure_device(
@@ -580,7 +650,7 @@ def seed_demo_environments(
             conn, site_id=dt_site_id, now_utc=now_utc
         )
 
-    fresh_tank_id, fresh_created = _ensure_tank(
+    fresh_tank_id, fresh_created, _ = _ensure_tank(
         conn,
         site_id=dt_site_id,
         name="Freshwater Main Tank",
@@ -591,7 +661,7 @@ def seed_demo_environments(
         calibration_metadata={"simulated": True, "profile": "hostel_overhead_1000L"},
         observed_at=now_utc,
     )
-    grey_tank_id, grey_created = _ensure_tank(
+    grey_tank_id, grey_created, _ = _ensure_tank(
         conn,
         site_id=dt_site_id,
         name="Greywater Collection Tank",
@@ -602,7 +672,7 @@ def seed_demo_environments(
         calibration_metadata={"simulated": True, "profile": "hostel_grey_500L"},
         observed_at=now_utc,
     )
-    recovered_tank_id, recovered_created = _ensure_tank(
+    recovered_tank_id, recovered_created, _ = _ensure_tank(
         conn,
         site_id=dt_site_id,
         name="Recovered Non-Potable Tank",
@@ -814,17 +884,22 @@ def seed_demo_environments(
     # =========================================================================
     # Environment 2: AquaLoop Physical Prototype (mode = 'real')
     # =========================================================================
+    requested_physical_capacity = parse_physical_tank_capacity_liters(
+        options.physical_tank_capacity_liters
+    )
+    physical_params = _derive_physical_prototype_parameters(requested_physical_capacity)
+
     real_site_id, real_site_created = _ensure_site(
         conn,
         name=PHYSICAL_PROTOTYPE_SITE_NAME,
         mode="real",
         settings={
-            "reserve_liters": Decimal("5.00"),
+            "reserve_liters": physical_params["reserve_liters"],
             "forecast_horizon_hours": Decimal("12.00"),
             "forecast_lookback_hours": Decimal("24.00"),
             "forecast_min_coverage_minutes": 30,
-            "refill_noise_epsilon_liters": Decimal("0.050"),
-            "fallback_demand_liters_per_hour": Decimal("1.5000"),
+            "refill_noise_epsilon_liters": physical_params["refill_noise_epsilon_liters"],
+            "fallback_demand_liters_per_hour": physical_params["fallback_demand_liters_per_hour"],
             "stale_threshold_seconds": 14400,
             "nonpotable_reuse_approved": False,
             "nonpotable_demand_share": Decimal("0.000"),
@@ -839,12 +914,12 @@ def seed_demo_environments(
             conn, site_id=real_site_id, user_id=options.resident_user_id, role="resident"
         )
 
-    bench_tank_id, bench_tank_created = _ensure_tank(
+    bench_tank_id, bench_tank_created, actual_bench_capacity = _ensure_tank(
         conn,
         site_id=real_site_id,
         name="Bench Fresh Container (Manual Level)",
         kind="fresh",
-        capacity_liters=Decimal("20.00"),
+        capacity_liters=requested_physical_capacity,
         is_calibrated=False,
         sensor_health="unknown",
         calibration_metadata={
@@ -852,6 +927,10 @@ def seed_demo_environments(
             "ultrasonic_installed": False,
         },
         observed_at=None,
+    )
+    effective_physical_params = _derive_physical_prototype_parameters(actual_bench_capacity)
+    capacity_differs_from_existing = (
+        not bench_tank_created and actual_bench_capacity != requested_physical_capacity
     )
 
     # Register physical ESP32 with NO ultrasonic device_tanks binding and NO fabricated sensor telemetry.
@@ -885,6 +964,7 @@ def seed_demo_environments(
     )
 
     real_manual_readings_inserted = 0
+    initial_manual_liters_inserted: Decimal | None = None
     if options.include_initial_manual_reading:
         with conn.cursor() as cur:
             cur.execute(
@@ -893,6 +973,7 @@ def seed_demo_environments(
             )
             existing_count = int(cur.fetchone()[0])
             if existing_count == 0:
+                initial_manual_liters = effective_physical_params["initial_manual_liters"]
                 cur.execute(
                     """
                     INSERT INTO public.readings (
@@ -903,12 +984,13 @@ def seed_demo_environments(
                     (
                         real_site_id,
                         bench_tank_id,
-                        Decimal("12.00"),
+                        initial_manual_liters,
                         now_utc,
                         options.manager_user_id,
                     ),
                 )
                 real_manual_readings_inserted = 1
+                initial_manual_liters_inserted = initial_manual_liters
 
     real_suppliers_added = 0
     for supplier in (
@@ -976,6 +1058,9 @@ def seed_demo_environments(
             "created": real_site_created,
             "bench_tank_id": bench_tank_id,
             "bench_tank_created": bench_tank_created,
+            "bench_tank_capacity_liters": actual_bench_capacity,
+            "bench_reserve_liters": effective_physical_params["reserve_liters"],
+            "requested_capacity_differs_from_existing": capacity_differs_from_existing,
             "esp32_device_id": esp32_device_id,
             "esp32_device_created": esp32_created,
             "esp32_device_secret": esp32_secret,
@@ -985,6 +1070,7 @@ def seed_demo_environments(
             "ultrasonic_bindings_count": 0,
             "sensor_readings_fabricated": 0,
             "manual_readings_inserted": real_manual_readings_inserted,
+            "initial_manual_reading_liters": initial_manual_liters_inserted,
             "fictional_suppliers_added": real_suppliers_added,
         },
     }
@@ -1014,6 +1100,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--skip-initial-manual-reading",
         action="store_true",
         help="Skip inserting the initial manager-entered manual reading on AquaLoop Physical Prototype.",
+    )
+    parser.add_argument(
+        "--physical-tank-capacity-liters",
+        default=str(DEFAULT_PHYSICAL_TANK_CAPACITY_LITERS),
+        help=(
+            "Capacity in liters for the newly created AquaLoop Physical Prototype bench tank "
+            f"(positive finite decimal, default: {DEFAULT_PHYSICAL_TANK_CAPACITY_LITERS}). "
+            "Never overwrites an existing physical tank."
+        ),
     )
     mode_group = parser.add_mutually_exclusive_group(required=True)
     mode_group.add_argument(
@@ -1052,6 +1147,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.resident_user_id
             else None
         )
+        physical_capacity = parse_physical_tank_capacity_liters(
+            args.physical_tank_capacity_liters
+        )
     except Exception as exc:
         print(f"SEED_VALIDATION_ERROR: {exc}", file=sys.stderr)
         return 2
@@ -1062,6 +1160,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         resident_user_id=resident_id,
         reset_digital_twin=bool(args.reset_digital_twin),
         include_initial_manual_reading=not bool(args.skip_initial_manual_reading),
+        physical_tank_capacity_liters=physical_capacity,
     )
 
     try:
