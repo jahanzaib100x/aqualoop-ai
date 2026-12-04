@@ -34,10 +34,37 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+const ACTIVE_SITE_STORAGE_KEY = 'aqualoop_active_site_id'
+
+function readStoredSiteId(): string | null {
+  try {
+    return localStorage.getItem(ACTIVE_SITE_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeStoredSiteId(siteId: string | null): void {
+  try {
+    if (siteId) {
+      localStorage.setItem(ACTIVE_SITE_STORAGE_KEY, siteId)
+    } else {
+      localStorage.removeItem(ACTIVE_SITE_STORAGE_KEY)
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [sites, setSites] = useState<SiteSummary[]>([])
-  const [activeSiteId, setActiveSiteId] = useState<string | null>(null)
+  const [activeSiteId, setActiveSiteIdState] = useState<string | null>(readStoredSiteId)
+
+  const setActiveSiteId = useCallback((siteId: string) => {
+    setActiveSiteIdState(siteId)
+    writeStoredSiteId(siteId)
+  }, [])
   const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured)
   const [authError, setAuthError] = useState<string | null>(null)
   const [sessionExpired, setSessionExpired] = useState<boolean>(false)
@@ -49,9 +76,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await fetchUserSites(accessToken)
       setSites(res.sites)
-      setActiveSiteId((prev) =>
-        prev && res.sites.some((s) => s.id === prev) ? prev : res.sites[0]?.id || null,
-      )
+      setActiveSiteIdState((prev) => {
+        const next = prev && res.sites.some((s) => s.id === prev) ? prev : res.sites[0]?.id || null
+        writeStoredSiteId(next)
+        return next
+      })
       setAuthError(null)
     } catch (err) {
       if (err instanceof ApiRequestError && err.status === 401) {
@@ -106,7 +135,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (event === 'SIGNED_OUT') {
         setSites([])
-        setActiveSiteId(null)
+        setActiveSiteIdState(null)
+        writeStoredSiteId(null)
         return
       }
 
@@ -158,7 +188,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setSession(null)
     setSites([])
-    setActiveSiteId(null)
+    setActiveSiteIdState(null)
+    writeStoredSiteId(null)
     setAuthError(null)
     setSessionExpired(false)
   }
