@@ -5,6 +5,7 @@ import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useLanguage } from '../../hooks/useLanguageContext'
 
 const STAGES = [
   {
@@ -47,21 +48,22 @@ const STAGES = [
 
 export default function CircularRecoveryPage() {
   const { site } = useWorkspace()
+  const { t } = useLanguage()
 
   return (
     <>
       <LiveRecoveryAndSimPanel />
       <PageHero
-        eyebrow="FACILITY / CIRCULAR RECOVERY · NON-POTABLE ONLY"
+        eyebrow={t('heroCircularEyebrow')}
         title={
           <>
-            Non-potable recovery.
+            {t('heroCircularTitle1')}
             <br />
-            Separate from drinking reserve.
+            {t('heroCircularTitle2')}
           </>
         }
-        subtitle={`${site.siteName} · synthetic example · 4,800 L recovered water available · strictly non-potable · excluded from 68,000 L potable reserve`}
-        badgeLabel="NON-POTABLE ONLY · Not for drinking"
+        subtitle={`${site.siteName} · ${t('recHeroSubtitle')}`}
+        badgeLabel={t('recHeroBadge')}
         badgeIcon="error_outline"
         badgeTone="warning"
       />
@@ -69,37 +71,37 @@ export default function CircularRecoveryPage() {
       {/* Recovery Overview (5 Summary Cards) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-md items-stretch">
         <KpiSummaryCard
-          label="GREYWATER COLLECTED"
-          badgeLabel="ESTIMATED"
+          label={t('recCardGreywater')}
+          badgeLabel={t('recBadgeEstimated')}
           badgeClassName="bg-card-elevated border-card-border text-ink-primary"
           value="6,400 L"
-          subtitle="Estimated intake · 09:50 local"
+          subtitle={t('recCardGreywaterSub')}
           subtitleClassName="text-cta-surface"
         />
         <KpiSummaryCard
-          label="WATER PROCESSED"
-          badgeLabel="SIMULATED"
+          label={t('recCardProcessed')}
+          badgeLabel={t('recBadgeSimulated')}
           badgeClassName="bg-card-elevated border-card-border text-status-cyan"
           value="5,900 L"
-          subtitle="Simulated batch · No lab quality claim"
+          subtitle={t('recCardProcessedSub')}
           subtitleClassName="text-cta-surface"
         />
         <KpiSummaryCard
-          label="RECOVERED AVAILABLE"
+          label={t('recCardAvailable')}
           labelClassName="text-cta-surface"
           variant="heroSubtle"
-          badgeLabel="NON-POTABLE"
+          badgeLabel={t('recBadgeNonPotable')}
           badgeClassName="bg-shell-bg/60 border-cta-surface/25 text-status-cyan"
           value="4,800 L"
-          subtitle="Manual dipstick (08:15) · Not potable"
+          subtitle={t('recCardAvailableSub')}
           subtitleClassName="text-cta-surface"
         />
         <KpiSummaryCard
-          label="APPROVED NON-POTABLE USED"
-          badgeLabel="ESTIMATED"
+          label={t('recCardUsed')}
+          badgeLabel={t('recBadgeEstimated')}
           badgeClassName="bg-card-elevated border-card-border text-ink-primary"
           value="1,100 L"
-          subtitle="Irrigation & exterior cleaning only"
+          subtitle={t('recCardUsedSub')}
           subtitleClassName="text-cta-surface"
         />
 
@@ -109,10 +111,10 @@ export default function CircularRecoveryPage() {
         >
           <header className="flex items-center justify-between gap-sm">
             <span className="font-mono text-mono-sm text-cta-surface uppercase">
-              RECOVERY SYSTEM STATUS
+              {t('recCardStatus')}
             </span>
             <span className="px-sm py-xs rounded-full bg-card-elevated/70 border border-pill-warning-border font-mono text-mono-sm text-pill-warning-ink uppercase">
-              PARTIAL · INSPECTION NEEDED
+              {t('recCardStatusBadge')}
             </span>
           </header>
           <div className="flex flex-col gap-xs">
@@ -140,7 +142,7 @@ export default function CircularRecoveryPage() {
               </span>
             </div>
             <h2 className="font-headline text-headline-sm text-ink-primary">
-              Conceptual non-potable stages
+              {t('recStagesHeading')}
             </h2>
           </div>
           <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-elevated border border-card-border text-ink-secondary shrink-0">
@@ -194,7 +196,7 @@ export default function CircularRecoveryPage() {
                   </span>
                 </div>
                 <h2 className="font-headline text-headline-sm text-ink-primary">
-                  Non-potable tanks &amp; basins
+                  {t('recTanksHeading')}
                 </h2>
               </div>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-elevated border border-card-border text-ink-secondary shrink-0">
@@ -261,7 +263,7 @@ export default function CircularRecoveryPage() {
                   RECOVERY USAGE
                 </span>
                 <h2 className="font-headline text-headline-sm text-ink-primary">
-                  Approved non-potable purposes
+                  {t('recPurposesHeading')}
                 </h2>
               </div>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-elevated border border-card-border text-ink-secondary shrink-0">
@@ -327,7 +329,7 @@ export default function CircularRecoveryPage() {
                   SYSTEM HEALTH
                 </span>
                 <h2 className="font-headline text-headline-sm text-ink-primary">
-                  Recovery subsystem status
+                  {t('recSubsystemHeading')}
                 </h2>
               </div>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-shell-bg/40 border border-cta-surface/25 text-ink-primary shrink-0">
@@ -382,7 +384,7 @@ export default function CircularRecoveryPage() {
                   ISOLATION &amp; SAFETY
                 </span>
                 <h2 className="font-headline text-headline-sm text-ink-primary">
-                  Non-potable boundary
+                  {t('recBoundaryHeading')}
                 </h2>
               </div>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-elevated/60 border border-card-border-strong text-status-rose shrink-0">
@@ -434,7 +436,7 @@ export default function CircularRecoveryPage() {
               </span>
             </div>
             <h2 className="font-headline text-headline-sm text-ink-primary">
-              Non-potable volume log
+              {t('recVolumeLogHeading')}
             </h2>
             <p className="font-body text-sm text-cta-surface">
               Daily synthetic balance: Remaining = Recovered − Used (no unrecorded carryover

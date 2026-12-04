@@ -1,8 +1,11 @@
+import { LiveWaterNetworkPanel } from '../../components/LiveWaterNetworkPanel'
 import MaterialIcon from '../../components/MaterialIcon'
 import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useLanguage } from '../../hooks/useLanguageContext'
+import { translateSyntheticLabel } from '../../i18n/translations'
 
 function formatNumber(n: number): string {
   return n.toLocaleString('en-US')
@@ -10,6 +13,7 @@ function formatNumber(n: number): string {
 
 export default function WaterNetworkPage() {
   const { site } = useWorkspace()
+  const { t, language } = useLanguage()
 
   const healthyCount = site.assets.filter(
     (a) => a.currentLiters !== null && a.sensorHealth === 'ok' && !a.stale,
@@ -30,16 +34,17 @@ export default function WaterNetworkPage() {
 
   return (
     <>
+      <LiveWaterNetworkPanel />
       <PageHero
-        eyebrow="FACILITY / WATER NETWORK"
+        eyebrow={t('heroNetworkEyebrow')}
         title={
           <>
-            {site.assets.length} monitored assets.
+            {site.assets.length} {t('wnMonitoredAssets')}
             <br />
-            {verifyCount} to verify · {unavailableCount} unavailable.
+            {verifyCount} {t('wnToVerify')} · {unavailableCount} {t('wnUnavailableLabel')}
           </>
         }
-        subtitle={`${site.siteName} · synthetic example · ${measuredStr} L measured of ${usableCapStr} L usable · ${healthyCount} healthy · ${verifyCount} require verification (${staleCount} stale, ${invalidCount} invalid) · ${unavailableCount} unavailable`}
+        subtitle={`${site.siteName} · ${t('wnSyntheticExample')} · ${measuredStr} L / ${usableCapStr} L`}
         badgeLabel={`${verifyCount} verify · ${unavailableCount} unavailable`}
         badgeIcon="error_outline"
         badgeTone="warning"
@@ -58,11 +63,10 @@ export default function WaterNetworkPage() {
               </span>
             </div>
             <h2 className="font-headline text-headline-sm text-ink-primary">
-              Facility water assets &amp; telemetry status
+              {t('wnTankInventoryHeading')}
             </h2>
             <p className="font-body text-body-md text-ink-secondary text-pretty">
-              Illustrative grouping only — physical pipe routing, valve states, and pump locations
-              are not modeled or confirmed. No flow is shown where flow telemetry is unavailable.
+              {t('wnTankInventoryDesc')}
             </p>
           </div>
           <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-card-elevated border border-card-border-strong text-ink-primary shrink-0">
@@ -99,7 +103,7 @@ export default function WaterNetworkPage() {
                 >
                   <div className="flex items-center justify-between gap-sm">
                     <span className="font-title text-title-md text-ink-primary">{asset.name}</span>
-                    <StatusBadge label={asset.qualityBadge} status={badgeStatus} />
+                    <StatusBadge label={translateSyntheticLabel(asset.qualityBadge, language)} status={badgeStatus} />
                   </div>
 
                   <div className="flex items-center gap-sm">
@@ -162,7 +166,7 @@ export default function WaterNetworkPage() {
                       asset.qualityTone === 'warning' ? 'text-pill-warning-ink' : 'text-ink-secondary'
                     }`}
                   >
-                    {asset.sourceLabel} · {asset.observedAtLocal}
+                    {translateSyntheticLabel(asset.sourceLabel, language)} · {asset.observedAtLocal}
                   </span>
                 </div>
               )
@@ -214,14 +218,14 @@ export default function WaterNetworkPage() {
                             : 'text-ink-secondary'
                         }`}
                       >
-                        {asset.sourceLabel}
+                        {translateSyntheticLabel(asset.sourceLabel, language)}
                       </span>
                       <h3 className="font-headline text-headline-sm text-ink-primary">
                         {asset.name}
                       </h3>
                     </div>
                     <StatusBadge
-                      label={isInvalid ? 'Invalid' : asset.qualityBadge}
+                      label={translateSyntheticLabel(isInvalid ? 'Invalid' : asset.qualityBadge, language)}
                       status={badgeStatus}
                     />
                   </header>
@@ -323,10 +327,10 @@ export default function WaterNetworkPage() {
                   READING DETAILS
                 </span>
                 <h2 className="font-headline text-headline-sm text-ink-primary">
-                  Recent tank &amp; line readings
+                  {t('wnSensorHealthHeading')}
                 </h2>
                 <p className="font-body text-body-md text-ink-secondary">
-                  Identify stale, unavailable, or invalid readings requiring manager verification
+                  {t('wnSensorHealthDesc')}
                 </p>
               </div>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-elevated border border-card-border text-ink-secondary shrink-0">
@@ -342,31 +346,31 @@ export default function WaterNetworkPage() {
                       scope="col"
                       className="py-sm pr-md font-mono text-mono-sm text-ink-secondary uppercase"
                     >
-                      Asset
+                      {t('wnColAsset')}
                     </th>
                     <th
                       scope="col"
                       className="py-sm px-md font-mono text-mono-sm text-ink-secondary uppercase"
                     >
-                      Reading
+                      {t('wnColLevel')}
                     </th>
                     <th
                       scope="col"
                       className="py-sm px-md font-mono text-mono-sm text-ink-secondary uppercase"
                     >
-                      Source
+                      {t('wnColSource')}
                     </th>
                     <th
                       scope="col"
                       className="py-sm px-md font-mono text-mono-sm text-ink-secondary uppercase"
                     >
-                      Timestamp
+                      {t('wnColTimestamp')}
                     </th>
                     <th
                       scope="col"
                       className="py-sm pl-md font-mono text-mono-sm text-ink-secondary uppercase text-right"
                     >
-                      Quality
+                      {t('wnColStatus')}
                     </th>
                   </tr>
                 </thead>
@@ -404,7 +408,7 @@ export default function WaterNetworkPage() {
                               : 'Unavailable'}
                         </td>
                         <td className="py-md px-md font-body text-body-md text-ink-secondary">
-                          {asset.sourceLabel}
+                          {translateSyntheticLabel(asset.sourceLabel, language)}
                         </td>
                         <td
                           className={`py-md px-md font-body text-body-md tabular-nums ${
@@ -417,7 +421,7 @@ export default function WaterNetworkPage() {
                         </td>
                         <td className="py-md pl-md text-right">
                           <span className={`font-label text-label-md ${qualityTextClass}`}>
-                            {asset.qualityBadge}
+                            {translateSyntheticLabel(asset.qualityBadge, language)}
                           </span>
                         </td>
                       </tr>
@@ -437,7 +441,7 @@ export default function WaterNetworkPage() {
                 <span className="font-mono text-mono-sm text-ink-secondary uppercase">
                   TELEMETRY SUMMARY
                 </span>
-                <h2 className="font-headline text-headline-sm text-ink-primary">Network health</h2>
+                <h2 className="font-headline text-headline-sm text-ink-primary">{t('wnNetworkHealthHeading')}</h2>
               </div>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-bg border border-card-border text-ink-secondary shrink-0">
                 <MaterialIcon name="monitor_heart" className="text-[16px]" />
@@ -447,41 +451,41 @@ export default function WaterNetworkPage() {
             <ul className="divide-y divide-card-border">
               <li className="py-sm flex items-center justify-between gap-md">
                 <span className="font-body text-body-md text-ink-secondary">
-                  Total monitored assets
+                  {t('wnMetricTotalAssets')}
                 </span>
                 <span className="font-title text-title-md text-ink-primary tabular-nums">
                   {site.assets.length}
                 </span>
               </li>
               <li className="py-sm flex items-center justify-between gap-md">
-                <span className="font-body text-body-md text-ink-secondary">Healthy readings</span>
+                <span className="font-body text-body-md text-ink-secondary">{t('wnMetricHealthy')}</span>
                 <span className="font-title text-title-md text-status-cyan tabular-nums">
                   {healthyCount}
                 </span>
               </li>
               <li className="py-sm flex items-center justify-between gap-md">
                 <span className="font-body text-body-md text-ink-secondary">
-                  Require verification ({staleCount} stale · {invalidCount} invalid)
+                  {t('wnMetricVerify')} ({staleCount} · {invalidCount})
                 </span>
                 <span className="font-title text-title-md text-pill-warning-ink tabular-nums">
                   {verifyCount}
                 </span>
               </li>
               <li className="py-sm flex items-center justify-between gap-md">
-                <span className="font-body text-body-md text-ink-secondary">Stale readings</span>
+                <span className="font-body text-body-md text-ink-secondary">{t('wnMetricStale')}</span>
                 <span className="font-title text-title-md text-pill-warning-ink tabular-nums">
                   {staleCount}
                 </span>
               </li>
               <li className="py-sm flex items-center justify-between gap-md">
-                <span className="font-body text-body-md text-ink-secondary">Invalid readings</span>
+                <span className="font-body text-body-md text-ink-secondary">{t('wnMetricInvalid')}</span>
                 <span className="font-title text-title-md text-status-rose tabular-nums">
                   {invalidCount}
                 </span>
               </li>
               <li className="py-sm flex items-center justify-between gap-md">
                 <span className="font-body text-body-md text-ink-secondary">
-                  Unavailable readings (excluded)
+                  {t('wnMetricUnavailable')}
                 </span>
                 <span className="font-title text-title-md text-ink-secondary tabular-nums">
                   {unavailableCount}

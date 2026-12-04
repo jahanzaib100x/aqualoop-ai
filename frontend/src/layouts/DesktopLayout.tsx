@@ -1,7 +1,9 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import AppButton from '../components/AppButton'
+import { LanguageSelector } from '../components/LanguageSelector'
 import MaterialIcon from '../components/MaterialIcon'
 import ReadingGuideModal from '../components/ReadingGuideModal'
+import { VoiceCommandControl } from '../components/VoiceCommandControl'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
 import DesktopSidebar, { DESKTOP_NAVIGATION } from './DesktopSidebar'
 
@@ -28,6 +30,10 @@ export default function DesktopLayout() {
   return (
     <div className="min-h-screen w-full bg-canvas-bg flex flex-col gap-md px-md py-md lg:px-xl lg:py-lg max-w-[1440px] mx-auto">
       {/* Top Global Bar */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <VoiceCommandControl />
+        <LanguageSelector />
+      </div>
       <header className="flex flex-wrap items-center justify-between gap-md px-xs">
         <div className="flex items-center gap-md">
           <div className="w-9 h-9 rounded-md bg-gradient-to-br from-nav-active to-hero-end flex items-center justify-center shrink-0">

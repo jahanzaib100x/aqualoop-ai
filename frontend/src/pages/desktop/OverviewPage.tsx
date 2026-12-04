@@ -6,6 +6,7 @@ import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useLanguage } from '../../hooks/useLanguageContext'
 
 function formatNumber(n: number): string {
   return n.toLocaleString('en-US')
@@ -14,6 +15,7 @@ function formatNumber(n: number): string {
 export default function OverviewPage() {
   const navigate = useNavigate()
   const { site, role, planApprovalState } = useWorkspace()
+  const { t } = useLanguage()
 
   const usableLitersStr =
     site.measuredAvailableLiters !== null ? formatNumber(site.measuredAvailableLiters) : 'Unavailable'
@@ -24,12 +26,12 @@ export default function OverviewPage() {
     <>
       <LiveDashboardPanel />
       <PageHero
-        eyebrow="FACILITY / OPERATIONS BRIEF"
+        eyebrow={t('heroOverviewEyebrow')}
         title={
           <>
-            Water sufficient now.
+            {t('heroOverviewTitle1')}
             <br />
-            Plan ahead.
+            {t('heroOverviewTitle2')}
           </>
         }
         subtitle={`${site.siteName} · synthetic operational brief · ${usableLitersStr} L measured (${site.estimatedDaysRemaining} est.) · projected dip below ${site.preferredThresholdPercent}% preference by Friday`}

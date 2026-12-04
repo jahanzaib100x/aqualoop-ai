@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuthContext'
+import { useLanguage } from '../hooks/useLanguageContext'
 import {
   type ProcurementStatusFilter,
   useLiveProcurements,
@@ -10,6 +11,7 @@ import StatusBadge from './StatusBadge'
 
 export function LiveProcurementsPanel() {
   const { activeSite, syntheticPreviewMode, signOut } = useAuth()
+  const { t } = useLanguage()
   const {
     procurements,
     isLoading,
@@ -74,7 +76,7 @@ export function LiveProcurementsPanel() {
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold text-slate-900">
-              Live Procurement Approvals
+              {t('liveProcurements')}
             </h2>
             {activeSite && (
               <StatusBadge

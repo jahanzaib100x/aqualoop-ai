@@ -7,10 +7,13 @@ import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useLanguage } from '../../hooks/useLanguageContext'
+import { translateSyntheticLabel, translateSyntheticText } from '../../i18n/translations'
 import type { IncidentWorkflowState } from '../../types/aqualoop'
 
 export default function IncidentsPage() {
   const { site, role, incidentOverrides, updateIncidentOverride } = useWorkspace()
+  const { t, language } = useLanguage()
   const [selectedIncidentId, setSelectedIncidentId] = useState<string>(
     site.activeIncidents[0]?.id || '',
   )
@@ -34,10 +37,10 @@ export default function IncidentsPage() {
     <>
       <LiveIncidentsPanel />
       <PageHero
-        eyebrow="FACILITY / INCIDENTS"
+        eyebrow={t('heroIncidentsEyebrow')}
         title={
           <>
-            {site.activeIncidents.length} active incidents.
+            {site.activeIncidents.length} {t('incActiveIncidentsTitle')}
             <br />
             Verification &amp; review needed.
           </>
@@ -105,7 +108,7 @@ export default function IncidentsPage() {
                   </span>
                 </div>
                 <h2 className="font-headline text-headline-sm text-ink-primary">
-                  Open alerts &amp; verification queue
+                  {t('incOpenAlertsHeading')}
                 </h2>
               </div>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-elevated border border-card-border text-ink-secondary shrink-0">
@@ -162,7 +165,7 @@ export default function IncidentsPage() {
                         {inc.metaLine}
                       </span>
                     )}
-                    <p className="font-body text-sm text-cta-surface">{inc.summary}</p>
+                    <p className="font-body text-sm text-cta-surface">{translateSyntheticText(inc.summary, language)}</p>
                   </button>
                 )
               })}
@@ -177,7 +180,7 @@ export default function IncidentsPage() {
                   INCIDENT TIMELINE · {selectedIncident.id}
                 </span>
                 <h2 className="font-headline text-headline-sm text-ink-primary">
-                  Chronological event log
+                  {t('incEventLogHeading')}
                 </h2>
               </div>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-elevated border border-card-border text-ink-secondary shrink-0">
@@ -192,10 +195,10 @@ export default function IncidentsPage() {
                   className="py-sm first:pt-xs last:pb-xs flex items-start justify-between gap-md"
                 >
                   <div className="flex flex-col gap-xs">
-                    <span className="font-title text-title-md text-ink-primary">{ev.title}</span>
-                    <span className="font-mono text-[13px] text-cta-surface">{ev.detail}</span>
+                    <span className="font-title text-title-md text-ink-primary">{translateSyntheticText(ev.title, language)}</span>
+                    <span className="font-mono text-[13px] text-cta-surface">{translateSyntheticText(ev.detail, language)}</span>
                   </div>
-                  <StatusBadge label={ev.statusLabel} status={ev.statusTone} />
+                  <StatusBadge label={translateSyntheticLabel(ev.statusLabel, language)} status={ev.statusTone} />
                 </li>
               ))}
               {currentOverride?.observation && (
@@ -240,11 +243,11 @@ export default function IncidentsPage() {
                   {selectedIncident.title}
                 </h2>
               </div>
-              <StatusBadge label={selectedIncident.severity} status={selectedIncident.severityTone} />
+              <StatusBadge label={translateSyntheticLabel(selectedIncident.severity, language)} status={selectedIncident.severityTone} />
             </header>
 
             <p className="font-body text-sm text-cta-surface text-pretty">
-              {selectedIncident.detailDescription}
+              {translateSyntheticText(selectedIncident.detailDescription, language)}
             </p>
 
             <ul className="divide-y divide-cta-surface/20">
@@ -300,7 +303,7 @@ export default function IncidentsPage() {
                     MANAGER WORKFLOW
                   </span>
                   <h2 className="font-headline text-headline-sm text-ink-primary">
-                    Review &amp; resolution log
+                    {t('incResolutionLogHeading')}
                   </h2>
                 </div>
                 <StatusBadge
@@ -360,7 +363,7 @@ export default function IncidentsPage() {
                   htmlFor="manual-observation"
                   className="font-mono text-mono-sm text-cta-surface uppercase"
                 >
-                  2. MANUAL OBSERVATION
+                  2. {t('incObservationLabel')}
                 </label>
                 <div className="flex flex-col sm:flex-row gap-xs">
                   <input
@@ -394,14 +397,14 @@ export default function IncidentsPage() {
                   htmlFor="resolution-note"
                   className="font-mono text-mono-sm text-cta-surface uppercase"
                 >
-                  3. RESOLUTION NOTE (LOG ONLY)
+                  3. {t('incResolutionNoteLabel')}
                 </label>
                 <input
                   id="resolution-note"
                   type="text"
                   value={draftResolutionNote}
                   onChange={(e) => setDraftResolutionNote(e.target.value)}
-                  placeholder="Add verification or resolution note (manager log only)..."
+                  placeholder={t('incResolutionPlaceholder')}
                   className="w-full rounded-md bg-shell-bg border border-card-border px-md py-sm font-body text-sm text-ink-primary placeholder:text-ink-muted focus:border-nav-active focus:outline-none"
                 />
                 <AppButton
@@ -459,7 +462,7 @@ export default function IncidentsPage() {
               </span>
             </div>
             <h2 className="font-headline text-headline-sm text-ink-primary">
-              Past incident records
+              {t('incPastRecordsHeading')}
             </h2>
           </div>
           <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-elevated border border-card-border text-ink-secondary shrink-0">
@@ -501,7 +504,7 @@ export default function IncidentsPage() {
                     {past.id}
                   </td>
                   <td className="py-sm pr-md font-body text-[15px] text-cta-surface">
-                    {past.type}
+                    {translateSyntheticLabel(past.type, language)}
                   </td>
                   <td className="py-sm pr-md font-body text-[15px] text-cta-surface">
                     {past.asset}

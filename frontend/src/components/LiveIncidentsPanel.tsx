@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuthContext'
+import { useLanguage } from '../hooks/useLanguageContext'
 import {
   type IncidentStatusFilter,
   useLiveIncidents,
@@ -17,6 +18,7 @@ function isManagerIncident(
 
 export function LiveIncidentsPanel() {
   const { activeSite, syntheticPreviewMode, signOut } = useAuth()
+  const { t } = useLanguage()
   const {
     incidents,
     isLoading,
@@ -65,7 +67,7 @@ export function LiveIncidentsPanel() {
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold text-slate-900">
-              Live Site Incidents
+              {t('liveIncidents')}
             </h2>
             {activeSite && (
               <StatusBadge

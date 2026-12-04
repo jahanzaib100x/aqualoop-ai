@@ -1,5 +1,14 @@
 import { NavLink } from 'react-router-dom'
 import MaterialIcon from '../components/MaterialIcon'
+import { useLanguage } from '../hooks/useLanguageContext'
+import type { TranslationKey } from '../i18n/translations'
+
+const MOBILE_LABEL_KEYS: Record<string, TranslationKey> = {
+  '/home': 'navHome',
+  '/home/water': 'navWater',
+  '/home/updates': 'navUpdates',
+  '/home/profile': 'navProfile',
+}
 
 export interface MobileNavItem {
   label: string
@@ -17,6 +26,7 @@ export const MOBILE_NAVIGATION: MobileNavItem[] = [
 ]
 
 export default function MobileBottomNav() {
+  const { t } = useLanguage()
   return (
     <nav
       className="sticky bottom-0 z-20 bg-sidebar-bg/95 backdrop-blur-xs border-t border-card-border px-sm py-xs grid grid-cols-4 gap-xs"
@@ -36,7 +46,9 @@ export default function MobileBottomNav() {
           }
         >
           <MaterialIcon name={item.icon} className="text-[20px]" />
-          <span className="font-label text-label-md">{item.label}</span>
+          <span className="font-label text-label-md">
+            {MOBILE_LABEL_KEYS[item.path] ? t(MOBILE_LABEL_KEYS[item.path]) : item.label}
+          </span>
         </NavLink>
       ))}
     </nav>

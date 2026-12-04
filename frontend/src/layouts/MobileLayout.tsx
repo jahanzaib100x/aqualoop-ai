@@ -1,5 +1,7 @@
 import { Outlet, useNavigate } from 'react-router-dom'
+import { LanguageSelector } from '../components/LanguageSelector'
 import ReadingGuideModal from '../components/ReadingGuideModal'
+import { VoiceCommandControl } from '../components/VoiceCommandControl'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
 import MobileBottomNav from './MobileBottomNav'
 import MobileHeader from './MobileHeader'
@@ -23,6 +25,8 @@ export default function MobileLayout() {
     <div className="min-h-screen w-full bg-canvas-bg flex flex-col items-center sm:px-md sm:py-md lg:py-lg">
       {/* Compact Workspace & Isolated Environment Bar */}
       <div className="w-full sm:max-w-[480px] md:max-w-[560px] px-sm py-xs sm:px-0 sm:pb-sm flex flex-wrap items-center justify-between gap-xs bg-canvas-bg">
+        <VoiceCommandControl />
+        <LanguageSelector />
         <div
           className="inline-flex items-center rounded-full bg-card-bg border border-card-border p-0.5 gap-0.5"
           role="group"

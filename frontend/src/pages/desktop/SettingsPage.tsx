@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { LiveSettingsPanel } from '../../components/LiveSettingsPanel'
 import MaterialIcon from '../../components/MaterialIcon'
 import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useLanguage } from '../../hooks/useLanguageContext'
 
 interface NotificationSettingItem {
   id: string
@@ -28,6 +30,7 @@ const INITIAL_NOTIFICATIONS: NotificationSettingItem[] = [
 ]
 
 export default function SettingsPage() {
+  const { t } = useLanguage()
   const { site, role } = useWorkspace()
   const [notifications, setNotifications] =
     useState<NotificationSettingItem[]>(INITIAL_NOTIFICATIONS)
@@ -43,13 +46,14 @@ export default function SettingsPage() {
 
   return (
     <>
+      <LiveSettingsPanel />
       <PageHero
         eyebrow="FACILITY / SETTINGS"
         title={
           <>
-            Site configuration.
+            {t('setSiteConfig')}
             <br />
-            {site.mode === 'simulation' ? 'Simulation mode active.' : 'Bench fixture mode active.'}
+            {site.mode === 'simulation' ? t('setSimModeActive') : t('setBenchModeActive')}
           </>
         }
         subtitle={`${site.siteName} · ${site.location} · ${site.timezone} · synthetic example · environment & hardware safety locks enforced`}

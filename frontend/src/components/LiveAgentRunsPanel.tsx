@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuthContext'
+import { useLanguage } from '../hooks/useLanguageContext'
 import { type AgentTrigger, useLiveAgentRuns } from '../hooks/useLiveAgentRuns'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
@@ -17,6 +18,7 @@ const TRIGGERS: AgentTrigger[] = [
 
 export function LiveAgentRunsPanel() {
   const { activeSite, syntheticPreviewMode, signOut } = useAuth()
+  const { t } = useLanguage()
   const {
     runs,
     selectedRun,
@@ -63,7 +65,7 @@ export function LiveAgentRunsPanel() {
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold text-slate-900">
-              Live Gemini ADK Agent Runs
+              {t('liveAgentRuns')}
             </h2>
             {activeSite && (
               <StatusBadge

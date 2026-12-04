@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AppButton from '../components/AppButton'
+import { LanguageSelector } from '../components/LanguageSelector'
 import MaterialIcon from '../components/MaterialIcon'
 import { useAuth } from '../hooks/useAuthContext'
+import { useLanguage } from '../hooks/useLanguageContext'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -16,6 +18,7 @@ export default function LoginPage() {
     enterSyntheticPreview,
   } = useAuth()
 
+  const { t } = useLanguage()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
@@ -38,16 +41,19 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen w-full bg-canvas-bg flex items-center justify-center p-md">
       <div className="w-full max-w-[440px] rounded-xl bg-shell-bg border border-card-border-strong p-lg flex flex-col gap-lg">
-        <header className="flex items-center gap-md">
-          <div className="w-10 h-10 rounded-md bg-gradient-to-br from-nav-active to-hero-end flex items-center justify-center shrink-0">
-            <MaterialIcon name="waves" className="text-[22px] text-ink-primary" />
+        <header className="flex items-center justify-between gap-md">
+          <div className="flex items-center gap-md">
+            <div className="w-10 h-10 rounded-md bg-gradient-to-br from-nav-active to-hero-end flex items-center justify-center shrink-0">
+              <MaterialIcon name="waves" className="text-[22px] text-ink-primary" />
+            </div>
+            <div className="flex flex-col">
+              <h1 className="font-headline text-headline-md text-ink-primary">{t('appTitle')}</h1>
+              <span className="font-mono text-mono-sm text-ink-muted uppercase">
+                {t('signInSubtitle')}
+              </span>
+            </div>
           </div>
-          <div className="flex flex-col">
-            <h1 className="font-headline text-headline-md text-ink-primary">AquaLoop AI</h1>
-            <span className="font-mono text-mono-sm text-ink-muted uppercase">
-              WATER OPERATIONS · SIGN IN
-            </span>
-          </div>
+          <LanguageSelector />
         </header>
 
         {sessionExpired && (

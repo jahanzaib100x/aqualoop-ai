@@ -1,6 +1,19 @@
 import { NavLink } from 'react-router-dom'
 import MaterialIcon from '../components/MaterialIcon'
+import { useLanguage } from '../hooks/useLanguageContext'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
+import type { TranslationKey } from '../i18n/translations'
+
+const NAV_LABEL_KEYS: Record<string, TranslationKey> = {
+  '/': 'navOverview',
+  '/water-network': 'navWaterNetwork',
+  '/supply': 'navSupplyTankers',
+  '/ai-operations': 'navAiOperations',
+  '/incidents': 'navIncidents',
+  '/circular-recovery': 'navCircularRecovery',
+  '/reports': 'navReports',
+  '/settings': 'navSettings',
+}
 
 export interface DesktopNavItem {
   label: string
@@ -46,6 +59,7 @@ export const DESKTOP_NAVIGATION: DesktopNavItem[] = [
 
 export default function DesktopSidebar() {
   const { role } = useWorkspace()
+  const { t } = useLanguage()
 
   return (
     <aside className="lg:w-56 shrink-0 bg-sidebar-bg border-b lg:border-b-0 lg:border-r border-card-border p-md flex flex-col justify-between gap-lg">
@@ -83,7 +97,7 @@ export default function DesktopSidebar() {
               >
                 <span className="flex items-center gap-sm">
                   <MaterialIcon name={item.icon} className="text-[18px]" />
-                  <span>{item.label}</span>
+                  <span>{NAV_LABEL_KEYS[item.path] ? t(NAV_LABEL_KEYS[item.path]) : item.label}</span>
                 </span>
                 {role === 'resident' && item.managerOnly && (
                   <MaterialIcon

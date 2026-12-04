@@ -7,6 +7,8 @@ import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useLanguage } from '../../hooks/useLanguageContext'
+import { translateSyntheticText } from '../../i18n/translations'
 
 function formatNumber(n: number): string {
   return n.toLocaleString('en-US')
@@ -14,6 +16,7 @@ function formatNumber(n: number): string {
 
 export default function SupplyTankersPage() {
   const { site, role, planApprovalState, setPlanApprovalState } = useWorkspace()
+  const { t, language } = useLanguage()
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>(
     site.suppliers[0]?.id || '',
   )
@@ -27,12 +30,12 @@ export default function SupplyTankersPage() {
     <>
       <LiveProcurementsPanel />
       <PageHero
-        eyebrow="FACILITY / SUPPLY & TANKERS"
+        eyebrow={t('heroSupplyEyebrow')}
         title={
           <>
-            Municipal window tomorrow.
+            {t('supWindowTomorrow')}
             <br />
-            Compare tanker options.
+            {t('supCompareOptions')}
           </>
         }
         subtitle={`${site.siteName} · synthetic example · 0 confirmed tanker deliveries · ${
@@ -105,7 +108,7 @@ export default function SupplyTankersPage() {
                   </span>
                 </div>
                 <h2 className="font-headline text-headline-sm text-ink-primary">
-                  Municipal Trunk B (North Zone)
+                  {t('supTrunkHeading')}
                 </h2>
               </div>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-elevated border border-card-border text-ink-secondary shrink-0">
@@ -116,7 +119,7 @@ export default function SupplyTankersPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-md pt-xs">
               <div className="flex flex-col gap-xs">
                 <span className="font-mono text-mono-sm text-ink-secondary uppercase">
-                  SCHEDULED DATE &amp; WINDOW
+                  {t('supScheduledWindowLabel')}
                 </span>
                 <span className="font-title text-title-md text-ink-primary tabular-nums">
                   {site.nextMunicipalWindow}
@@ -124,15 +127,15 @@ export default function SupplyTankersPage() {
               </div>
               <div className="flex flex-col gap-xs">
                 <span className="font-mono text-mono-sm text-ink-secondary uppercase">
-                  DELIVERY STATUS
+                  {t('supDeliveryStatusLabel')}
                 </span>
                 <span className="font-title text-title-md text-status-amber">
-                  Scheduled · Not confirmed
+                  {t('supDeliveryScheduledUnconfirmed')}
                 </span>
               </div>
               <div className="flex flex-col gap-xs">
                 <span className="font-mono text-mono-sm text-ink-secondary uppercase">
-                  EST. MUNICIPAL QUANTITY
+                  {t('supEstQuantityLabel')}
                 </span>
                 <span className="font-title text-title-md text-ink-primary tabular-nums">
                   {site.nextMunicipalQuantityLabel}
@@ -140,7 +143,7 @@ export default function SupplyTankersPage() {
               </div>
               <div className="flex flex-col gap-xs">
                 <span className="font-mono text-mono-sm text-ink-secondary uppercase">
-                  LAST UPDATED
+                  {t('supLastUpdatedLabel')}
                 </span>
                 <span className="font-title text-title-md text-ink-primary tabular-nums">
                   {site.nextMunicipalUpdatedLocal}
@@ -163,11 +166,10 @@ export default function SupplyTankersPage() {
                     </span>
                   </div>
                   <h2 className="font-headline text-headline-sm text-ink-primary">
-                    Compare contingency tanker options
+                    {t('supCompareTankersHeading')}
                   </h2>
                   <p className="font-body text-body-md text-ink-secondary">
-                    All suppliers, PKR estimates, and arrival windows are fictional examples. No
-                    live marketplace is connected.
+                    {t('supCompareTankersDesc')}
                   </p>
                 </div>
                 <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-elevated border border-card-border text-ink-secondary shrink-0">
@@ -190,16 +192,16 @@ export default function SupplyTankersPage() {
                             {sup.name}
                           </span>
                           <StatusBadge
-                            label={isSelected ? 'Selected · Unverified' : 'Unverified · Not live'}
+                            label={isSelected ? t('supSelectedUnverified') : t('supUnverifiedNotLive')}
                             status={isSelected ? 'cyan' : 'muted'}
                           />
                         </div>
                         <div className="grid grid-cols-3 gap-sm">
                           <span className="font-body text-body-md text-ink-primary tabular-nums">
-                            PKR {formatNumber(sup.estimatedCostPkr)} est.
+                            PKR {formatNumber(sup.estimatedCostPkr)} {t('supEstSuffix')}
                           </span>
                           <span className="font-body text-body-md text-ink-primary tabular-nums">
-                            {formatNumber(sup.orderLiters)} L est.
+                            {formatNumber(sup.orderLiters)} L {t('supEstSuffix')}
                           </span>
                           <span className="font-body text-body-md text-cta-surface tabular-nums">
                             {sup.leadTimeLabel}
@@ -212,21 +214,19 @@ export default function SupplyTankersPage() {
               </ul>
 
               <p className="font-body text-body-md text-cta-surface">
-                Arrival times and availability are unconfirmed fictional estimates. No supplier is
-                connected or contacted.
+                {t('supArrivalDisclaimer')}
               </p>
             </SurfaceCard>
           ) : (
             <SurfaceCard variant="elevated">
               <div className="flex items-center justify-between gap-sm">
                 <span className="font-mono text-mono-sm text-ink-secondary uppercase">
-                  SUPPLIER &amp; PROCUREMENT ACCESS
+                  {t('supAccessHeading')}
                 </span>
-                <StatusBadge label="Manager only" status="muted" />
+                <StatusBadge label={t('supManagerOnly')} status="muted" />
               </div>
               <p className="font-body text-body-md text-cta-surface">
-                Supplier comparisons and procurement intent decisions are restricted to authorized
-                building managers (`GET /suppliers` and `/procurements` return 403 for residents).
+                {t('supResidentRestrictedDesc')}
               </p>
             </SurfaceCard>
           )}
@@ -239,7 +239,7 @@ export default function SupplyTankersPage() {
                   SUPPLY HISTORY (SYNTHETIC)
                 </span>
                 <h2 className="font-headline text-headline-sm text-ink-primary">
-                  Recent supply records
+                  {t('supRecentRecordsHeading')}
                 </h2>
               </div>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-card-elevated border border-card-border text-ink-secondary shrink-0">
@@ -286,7 +286,7 @@ export default function SupplyTankersPage() {
                   AI SUGGESTION · NOT EXECUTED
                 </span>
                 <h2 className="font-headline text-headline-sm text-ink-primary">
-                  {site.contingencyPlan.title}
+                  {translateSyntheticText(site.contingencyPlan.title, language)}
                 </h2>
               </div>
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-shell-bg/40 border border-cta-surface/25 text-ink-primary shrink-0">

@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import AppButton from '../../components/AppButton'
 import KpiSummaryCard from '../../components/KpiSummaryCard'
+import { LiveReportsPanel } from '../../components/LiveReportsPanel'
 import MaterialIcon from '../../components/MaterialIcon'
 import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useLanguage } from '../../hooks/useLanguageContext'
 
 type RangeOption = 'Today' | 'Last 7 days' | 'Last 30 days' | 'Custom range'
 
@@ -15,6 +17,7 @@ function formatNumber(n: number): string {
 
 export default function ReportsPage() {
   const { site, planApprovalState } = useWorkspace()
+  const { t } = useLanguage()
   const [selectedRange, setSelectedRange] = useState<RangeOption>('Last 7 days')
   const [exportFormat, setExportFormat] = useState<'PDF report' | 'CSV data'>('PDF report')
   const [exportPreviewShown, setExportPreviewShown] = useState(false)
@@ -24,13 +27,14 @@ export default function ReportsPage() {
 
   return (
     <>
+      <LiveReportsPanel />
       <PageHero
-        eyebrow="FACILITY / REPORTS"
+        eyebrow={t('heroReportsEyebrow')}
         title={
           <>
-            Operational reports.
+            {t('heroReportsTitle1')}
             <br />
-            Synthetic period summary.
+            {t('heroReportsTitle2')}
           </>
         }
         subtitle={`${site.siteName} · synthetic example · 2026-11-24 to 2026-11-30 (${selectedRange}) · measured, manual & simulated sources separated`}

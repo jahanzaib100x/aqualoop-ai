@@ -1,4 +1,5 @@
 import { useAuth } from '../hooks/useAuthContext'
+import { useLanguage } from '../hooks/useLanguageContext'
 import { useLiveDashboardData } from '../hooks/useLiveDashboardData'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
@@ -13,6 +14,7 @@ export function LiveDashboardPanel() {
     signOut,
     refreshSites,
   } = useAuth()
+  const { t } = useLanguage()
   const { state, tanks, forecast, reports, isLoading, error, errorStatus, retry } =
     useLiveDashboardData()
 
@@ -45,7 +47,7 @@ export function LiveDashboardPanel() {
             )}
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Live backend data (timestamps in Asia/Karachi PKT)
+            {t('liveDashboardTitle')}
           </p>
         </div>
 
@@ -65,7 +67,7 @@ export function LiveDashboardPanel() {
             </select>
           )}
           <AppButton variant="secondary" onClick={() => void refreshSites()}>
-            Refresh Sites
+            {t('refreshSites')}
           </AppButton>
         </div>
       </div>
@@ -110,43 +112,42 @@ export function LiveDashboardPanel() {
           {forecast && (
             <div className="grid gap-3 sm:grid-cols-4">
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Plan Status</p>
+                <p className="text-xs text-slate-500">{t('planStatus')}</p>
                 <p className="mt-1 text-sm font-semibold text-slate-900">
                   {forecast.plan_status}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Confidence: {forecast.confidence} ({forecast.method})
+                  {forecast.confidence} ({forecast.method})
                 </p>
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Available Water</p>
+                <p className="text-xs text-slate-500">{t('availableWater')}</p>
                 <p className="mt-1 text-sm font-semibold text-slate-900">
                   {forecast.available_liters !== null
                     ? `${forecast.available_liters} L`
-                    : 'Unavailable'}
+                    : t('unavailable')}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Reserve: {forecast.reserve_liters} L
+                  {t('reserveThreshold')}: {forecast.reserve_liters} L
                 </p>
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                 <p className="text-xs text-slate-500">
-                  Shortfall ({forecast.horizon_hours}h)
+                  {t('shortfall')} ({forecast.horizon_hours}h)
                 </p>
                 <p className="mt-1 text-sm font-semibold text-slate-900">
                   {forecast.shortfall_liters !== null
                     ? `${forecast.shortfall_liters} L`
-                    : 'Unavailable'}
+                    : t('unavailable')}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Hours to reserve:{' '}
                   {forecast.hours_to_reserve !== null
                     ? `${forecast.hours_to_reserve} h`
-                    : 'Unavailable'}
+                    : t('unavailable')}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Calculated At</p>
+                <p className="text-xs text-slate-500">{t('calculatedAt')}</p>
                 <p className="mt-1 text-sm font-semibold text-slate-900">
                   {formatPktTime(forecast.calculated_at)}
                 </p>

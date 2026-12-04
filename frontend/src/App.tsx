@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './hooks/useAuthContext'
+import { LanguageProvider } from './hooks/useLanguageContext'
 import { WorkspaceProvider } from './hooks/useWorkspaceContext'
 import DesktopLayout from './layouts/DesktopLayout'
 import MobileLayout from './layouts/MobileLayout'
@@ -34,8 +35,9 @@ function RouteFallback() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <WorkspaceProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <WorkspaceProvider>
         <BrowserRouter>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
@@ -96,5 +98,6 @@ export default function App() {
         </BrowserRouter>
       </WorkspaceProvider>
     </AuthProvider>
+    </LanguageProvider>
   )
 }

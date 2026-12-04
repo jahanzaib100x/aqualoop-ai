@@ -5,6 +5,7 @@ import MobileForecastCard from '../../components/mobile/MobileForecastCard'
 import MobileReserveCard from '../../components/mobile/MobileReserveCard'
 import MobileSupplyCard from '../../components/mobile/MobileSupplyCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useLanguage } from '../../hooks/useLanguageContext'
 
 function formatNumber(n: number): string {
   return n.toLocaleString('en-US')
@@ -13,6 +14,7 @@ function formatNumber(n: number): string {
 export default function MobileHomePage() {
   const navigate = useNavigate()
   const { site } = useWorkspace()
+  const { t } = useLanguage()
 
   const unreadCount = site.residentNotifications.filter((n) => n.unread).length
   const topNotifications = site.residentNotifications.slice(0, 3)
@@ -23,7 +25,7 @@ export default function MobileHomePage() {
       {/* Last Updated & Account Row */}
       <div className="flex items-center justify-between gap-sm px-xs">
         <span className="font-body text-sm text-cta-surface">
-          Resident account · {site.siteName}
+          {t('mobileResidentLabel')} · {site.siteName}
         </span>
         <span className="font-mono text-[12px] text-ink-secondary tabular-nums">
           {site.mode === 'simulation' ? 'Updated 09:55' : 'Updated 14:59 PKT'}
