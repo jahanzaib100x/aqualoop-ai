@@ -1176,7 +1176,14 @@ class _FakeSeedCursor:
             if matches:
                 self._result = [{"id": matches[0]["id"]}]
         elif sql_norm.startswith("INSERT INTO public.sites"):
-            row = {"id": uuid4(), "name": params[0], "mode": params[1]}
+            row = {
+                "id": uuid4(),
+                "name": params[0],
+                "mode": params[1],
+                "reserve_liters": params[2],
+                "refill_noise_epsilon_liters": params[6],
+                "fallback_demand_liters_per_hour": params[7],
+            }
             st["sites"].append(row)
             self._result = [{"id": row["id"]}]
             self.rowcount = 1
@@ -1191,14 +1198,21 @@ class _FakeSeedCursor:
                 {"id": uuid4(), "site_id": params[0], "user_id": params[1], "role": params[2]}
             )
             self.rowcount = 1
-        elif sql_norm.startswith("SELECT id FROM public.tanks"):
+        elif sql_norm.startswith("SELECT id, capacity_liters FROM public.tanks") or sql_norm.startswith(
+            "SELECT id FROM public.tanks"
+        ):
             matches = [
                 t
                 for t in st["tanks"]
                 if t["site_id"] == params[0] and t["name"] == params[1] and t["kind"] == params[2]
             ]
             if matches:
-                self._result = [{"id": matches[0]["id"]}]
+                self._result = [
+                    {
+                        "id": matches[0]["id"],
+                        "capacity_liters": matches[0]["capacity_liters"],
+                    }
+                ]
         elif sql_norm.startswith("INSERT INTO public.tanks"):
             row = {
                 "id": uuid4(),
@@ -1210,7 +1224,7 @@ class _FakeSeedCursor:
                 "sensor_health": params[6],
             }
             st["tanks"].append(row)
-            self._result = [{"id": row["id"]}]
+            self._result = [{"id": row["id"], "capacity_liters": row["capacity_liters"]}]
             self.rowcount = 1
         elif sql_norm.startswith("SELECT id FROM public.devices"):
             matches = [
@@ -1283,6 +1297,9 @@ class _FakeSeedCursor:
             self._result = [(cnt,)]
         elif sql_norm.startswith("INSERT INTO public.readings"):
             source = "simulated" if "'simulated'" in sql_norm else "manual"
+            tank = next((t for t in st["tanks"] if t["id"] == params[1] and t["site_id"] == params[0]), None)
+            assert tank is not None, "Reading tank must exist"
+            assert params[2] <= tank["capacity_liters"], "READING_EXCEEDS_TANK_CAPACITY"
             st["readings"].append(
                 {
                     "site_id": params[0],
@@ -1365,6 +1382,91 @@ def test_seed_demo_environments_dry_run_and_idempotent_rerun() -> None:
     assert len(db.committed_state["devices"]) == 2
     assert len(db.committed_state["pumps"]) == 2
     assert len(db.committed_state["suppliers"]) == 5
+
+
+def test_seed_physical_tank_1_5_liters_preserves_invariants_and_no_overwrite() -> None:
+    mgr_id = uuid4()
+    res_id = uuid4()
+    db = _FakeSeedDb(valid_users={mgr_id, res_id})
+
+    opts_1_5 = seed_demo_sites.SeedOptions(
+        manager_user_id=mgr_id,
+        resident_user_id=res_id,
+        physical_tank_capacity_liters=Decimal("1.5"),
+    )
+    first = seed_demo_sites.seed_demo_environments(db, opts_1_5, pepper=TEST_PEPPER, commit=True)  # type: ignore[arg-type]
+
+    # Physical Prototype uses 1.50 L capacity with valid scaled reserve & initial manual reading.
+    pp = first["physical_prototype"]
+    assert pp["bench_tank_capacity_liters"] == Decimal("1.50")
+    assert pp["bench_reserve_liters"] == Decimal("0.38")
+    assert Decimal("0.00") <= pp["bench_reserve_liters"] < pp["bench_tank_capacity_liters"]
+    assert pp["manual_readings_inserted"] == 1
+    assert pp["initial_manual_reading_liters"] == Decimal("0.90")
+    assert pp["initial_manual_reading_liters"] <= pp["bench_tank_capacity_liters"]
+    assert pp["sensor_readings_fabricated"] == 0
+    assert pp["ultrasonic_bindings_count"] == 0
+    assert pp["autonomous_allowed"] is False
+    assert pp["requested_capacity_differs_from_existing"] is False
+
+    # Digital Twin settings are completely unchanged.
+    dt_site = next(s for s in db.committed_state["sites"] if s["mode"] == "simulation")
+    assert dt_site["reserve_liters"] == Decimal("250.00")
+    dt_fresh = next(t for t in db.committed_state["tanks"] if t["site_id"] == dt_site["id"] and t["kind"] == "fresh")
+    assert dt_fresh["capacity_liters"] == Decimal("1000.00")
+
+    # Rerunning with a different requested capacity MUST NOT overwrite the existing 1.50 L tank.
+    opts_20 = seed_demo_sites.SeedOptions(
+        manager_user_id=mgr_id,
+        resident_user_id=res_id,
+        physical_tank_capacity_liters=Decimal("20.00"),
+    )
+    second = seed_demo_sites.seed_demo_environments(db, opts_20, pepper=TEST_PEPPER, commit=True)  # type: ignore[arg-type]
+    assert second["physical_prototype"]["bench_tank_created"] is False
+    assert second["physical_prototype"]["bench_tank_capacity_liters"] == Decimal("1.50")
+    assert second["physical_prototype"]["requested_capacity_differs_from_existing"] is True
+    assert second["physical_prototype"]["manual_readings_inserted"] == 0
+    real_site = next(s for s in db.committed_state["sites"] if s["mode"] == "real")
+    real_tank = next(t for t in db.committed_state["tanks"] if t["site_id"] == real_site["id"])
+    assert real_tank["capacity_liters"] == Decimal("1.50")
+
+
+def test_seed_physical_tank_1_5_liters_with_skip_initial_manual_reading() -> None:
+    mgr_id = uuid4()
+    db = _FakeSeedDb(valid_users={mgr_id})
+    opts = seed_demo_sites.SeedOptions(
+        manager_user_id=mgr_id,
+        include_initial_manual_reading=False,
+        physical_tank_capacity_liters=Decimal("1.5"),
+    )
+    result = seed_demo_sites.seed_demo_environments(db, opts, pepper=TEST_PEPPER, commit=True)  # type: ignore[arg-type]
+
+    pp = result["physical_prototype"]
+    assert pp["bench_tank_capacity_liters"] == Decimal("1.50")
+    assert pp["bench_reserve_liters"] == Decimal("0.38")
+    assert pp["manual_readings_inserted"] == 0
+    assert pp["initial_manual_reading_liters"] is None
+    assert pp["sensor_readings_fabricated"] == 0
+
+    real_site = next(s for s in db.committed_state["sites"] if s["mode"] == "real")
+    real_readings = [r for r in db.committed_state["readings"] if r["site_id"] == real_site["id"]]
+    assert real_readings == []
+
+
+@pytest.mark.parametrize(
+    "bad_capacity",
+    ["0", "0.00", "-1.5", "0.001", "NaN", "Infinity", "-Infinity", "abc", ""],
+)
+def test_seed_cli_rejects_invalid_physical_tank_capacity(bad_capacity: str) -> None:
+    rc = seed_demo_sites.main(
+        [
+            "--manager-user-id",
+            str(uuid4()),
+            f"--physical-tank-capacity-liters={bad_capacity}",
+            "--dry-run",
+        ]
+    )
+    assert rc == 2
 
 
 # =============================================================================
