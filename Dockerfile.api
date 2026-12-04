@@ -1,0 +1,39 @@
+# ==============================================================================
+# AquaLoop AI — Minimal API-Only Production Dockerfile (Google Cloud Run)
+# Preserves full-stack `Dockerfile` intact for final single-origin release once
+# `frontend/` is merged. Runs FastAPI + Uvicorn + Google ADK / Vertex AI (ADC).
+# ==============================================================================
+
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    APP_ENV=production \
+    PORT=8080 \
+    PYTHONPATH=/app/backend
+
+WORKDIR /app
+
+# Install CA certificates for verified outbound TLS (Supabase JWKS, PostgreSQL, Vertex AI)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install locked backend dependencies
+COPY backend/requirements.lock.txt /app/backend/requirements.lock.txt
+RUN pip install --no-cache-dir -r /app/backend/requirements.lock.txt
+
+# Copy runtime backend code only (never copy .env, tests, firmware, or scripts)
+COPY backend/pyproject.toml /app/backend/pyproject.toml
+COPY backend/app /app/backend/app
+
+# Run as unprivileged non-root user
+RUN useradd --create-home --uid 10001 aqualoop \
+    && chown -R aqualoop:aqualoop /app
+USER aqualoop
+
+EXPOSE 8080
+
+# Listen on 0.0.0.0 and Cloud Run's injected $PORT using Google Cloud service identity (ADC)
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --proxy-headers --forwarded-allow-ips='*'"]
