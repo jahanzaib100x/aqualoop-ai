@@ -238,7 +238,15 @@ export function LiveRecoveryAndSimPanel() {
                   {run.physical_completed_at
                     ? ` · Completed: ${formatPktTime(run.physical_completed_at)}`
                     : ''}
+                  {run.verified_liters !== null ? ` · Verified: ${run.verified_liters} L` : ''}
                 </p>
+                {(run.source_before_liters !== null || run.destination_before_liters !== null) && (
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Source: {run.source_before_liters ?? '—'} → {run.source_after_liters ?? '—'} L ·
+                    Destination: {run.destination_before_liters ?? '—'} →{' '}
+                    {run.destination_after_liters ?? '—'} L
+                  </p>
+                )}
                 {run.verification_note && (
                   <p className="mt-1 text-slate-700">{run.verification_note}</p>
                 )}

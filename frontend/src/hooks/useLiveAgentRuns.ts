@@ -76,6 +76,29 @@ export function useLiveAgentRuns(): LiveAgentRunsState {
         const res = await getAgentRuns(siteId, { limit, offset }, token)
         if (cancelled) return
         setRuns(res.runs)
+        if (res.runs.length === 0) {
+          setSelectedRun(null)
+          setSelectedActions([])
+        } else {
+          const newest = res.runs[0]
+          setSelectedRun((prev) => {
+            if (prev && prev.site_id === siteId) return prev
+            setSelectedActions([])
+            setCreateError(null)
+            setCreateSuccess(null)
+            void getAgentRunDetail(siteId, newest.id, token)
+              .then((detail) => {
+                if (!cancelled) {
+                  setSelectedRun(detail.run)
+                  setSelectedActions(detail.actions)
+                }
+              })
+              .catch(() => {
+                // Keep list usable even if detail auto-load fails
+              })
+            return newest
+          })
+        }
       } catch (err) {
         if (cancelled) return
         if (err instanceof ApiRequestError) {
@@ -151,7 +174,11 @@ export function useLiveAgentRuns(): LiveAgentRunsState {
         )
         setSelectedRun(res.run)
         setSelectedActions(res.actions)
-        setCreateSuccess(`Agent run (${trigger}) completed with status: ${res.run.status}.`)
+        setCreateSuccess(
+          `Agent run (${trigger}) ${res.run.status} via ${res.run.provider ?? 'ai'} (${
+            res.run.model_name ?? 'gemini'
+          }) · ${res.run.tool_calls_count} tool call(s).`,
+        )
         setReloadNonce((n) => n + 1)
         return true
       } catch (err) {

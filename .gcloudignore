@@ -1,0 +1,58 @@
+# ==============================================================================
+# AquaLoop AI — Strict Google Cloud Build Source Upload Exclusions
+# Verified via `gcloud meta list-files-for-upload` before every build.
+# Never upload secrets, local env files, credentials, keys, firmware, or venvs.
+# ==============================================================================
+
+# Version control & editor/agent metadata (includes both dir and worktree .git file)
+/.git
+/.git/
+/.gitignore
+/.agents/
+/.vscode/
+/.idea/
+*.swp
+*.swo
+
+# Secrets, local environment files, accounts, and key material (NEVER upload)
+.env
+.env.*
+**/.env
+**/.env.*
+*.local
+**/*.local
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*service-account*.json
+*credentials*.json
+*adc*.json
+application_default_credentials.json
+secrets.h
+**/secrets.h
+
+# Local Python & Node virtual environments / caches
+/.venv/
+/venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+**/.pytest_cache/
+/.mypy_cache/
+/.ruff_cache/
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.vite/
+
+# Non-runtime repository directories & docs (root-anchored so backend/app/db is preserved!)
+/firmware/
+/db/
+/docs/
+/backend/tests/
+/backend/scripts/
+/cloudrun*.yaml
+/*.md
+/LICENSE

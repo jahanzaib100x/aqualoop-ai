@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiRequestError } from '../services/apiClient'
-import { decideProcurement, getProcurements, getSuppliers } from '../services/aqualoopApi'
-import type { ProcurementOut, SupplierOut } from '../types/api'
+import {
+  decideProcurement,
+  getProcurements,
+  getSiteForecast,
+  getSuppliers,
+} from '../services/aqualoopApi'
+import type {
+  ProcurementOut,
+  SupplierComparisonOut,
+  SupplierOut,
+} from '../types/api'
 import { useAuth } from './useAuthContext'
 
 export type ProcurementStatusFilter =
@@ -14,6 +23,8 @@ export type ProcurementStatusFilter =
 export interface LiveProcurementsState {
   procurements: ProcurementOut[]
   suppliers: SupplierOut[]
+  comparison: SupplierComparisonOut[]
+  comparisonLiters: number | null
   isLoading: boolean
   error: string | null
   errorStatus: number | null
@@ -38,6 +49,8 @@ export function useLiveProcurements(): LiveProcurementsState {
   const { activeSite, session, syntheticPreviewMode } = useAuth()
   const [procurements, setProcurements] = useState<ProcurementOut[]>([])
   const [suppliers, setSuppliers] = useState<SupplierOut[]>([])
+  const [comparison, setComparison] = useState<SupplierComparisonOut[]>([])
+  const [comparisonLiters, setComparisonLiters] = useState<number | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorStatus, setErrorStatus] = useState<number | null>(null)
@@ -84,7 +97,7 @@ export function useLiveProcurements(): LiveProcurementsState {
       setError(null)
       setErrorStatus(null)
       try {
-        const [res, supRes] = await Promise.all([
+        const [res, fcRes] = await Promise.all([
           getProcurements(
             siteId,
             {
@@ -94,11 +107,18 @@ export function useLiveProcurements(): LiveProcurementsState {
             },
             token,
           ),
-          getSuppliers(siteId, undefined, token),
+          getSiteForecast(siteId, undefined, token).catch(() => null),
         ])
+        const shortfall =
+          fcRes && fcRes.shortfall_liters !== null && fcRes.shortfall_liters > 0
+            ? fcRes.shortfall_liters
+            : undefined
+        const supRes = await getSuppliers(siteId, shortfall, token)
         if (cancelled) return
         setProcurements(res.procurements)
         setSuppliers(supRes.suppliers)
+        setComparison(supRes.comparison ?? [])
+        setComparisonLiters(shortfall ?? null)
       } catch (err) {
         if (cancelled) return
         if (err instanceof ApiRequestError) {
@@ -152,7 +172,7 @@ export function useLiveProcurements(): LiveProcurementsState {
         )
         setDecisionSuccess(
           decision === 'approve'
-            ? 'Procurement approved.'
+            ? 'Procurement approved (manager intent recorded — no automatic external order placed).'
             : 'Procurement rejected.',
         )
         setReloadNonce((n) => n + 1)
@@ -176,6 +196,8 @@ export function useLiveProcurements(): LiveProcurementsState {
   return {
     procurements,
     suppliers,
+    comparison,
+    comparisonLiters,
     isLoading,
     error,
     errorStatus,

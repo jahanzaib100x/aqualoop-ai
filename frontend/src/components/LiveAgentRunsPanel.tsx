@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { type AgentTrigger, useLiveAgentRuns } from '../hooks/useLiveAgentRuns'
@@ -17,6 +18,7 @@ const TRIGGERS: AgentTrigger[] = [
 ]
 
 export function LiveAgentRunsPanel() {
+  const navigate = useNavigate()
   const { activeSite, syntheticPreviewMode, signOut } = useAuth()
   const { t } = useLanguage()
   const {
@@ -56,6 +58,10 @@ export function LiveAgentRunsPanel() {
     )
   }
 
+  const createdProcurement = selectedActions.some(
+    (a) => a.tool === 'create_procurement_request' && a.status === 'succeeded',
+  )
+
   return (
     <section
       aria-label="Live AI Agent Runs"
@@ -63,9 +69,9 @@ export function LiveAgentRunsPanel() {
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold text-slate-900">
-              {t('liveAgentRuns')}
+              {t('liveAgentRuns')} — {activeSite?.name ?? 'Site'}
             </h2>
             {activeSite && (
               <StatusBadge
@@ -75,7 +81,7 @@ export function LiveAgentRunsPanel() {
             )}
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Manager-only · Bounded ADK tool execution · Timestamps in Asia/Karachi PKT
+            Manager-only · Live Google ADK + Vertex AI (`gemini-3.1-flash-lite`) · Max 8 tool calls · Asia/Karachi PKT
           </p>
         </div>
 
@@ -86,9 +92,9 @@ export function LiveAgentRunsPanel() {
             onChange={(e) => setSelectedTrigger(e.target.value as AgentTrigger)}
             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800"
           >
-            {TRIGGERS.map((t) => (
-              <option key={t} value={t}>
-                {t.replace(/_/g, ' ')}
+            {TRIGGERS.map((tr) => (
+              <option key={tr} value={tr}>
+                {tr.replace(/_/g, ' ')}
               </option>
             ))}
           </select>
@@ -97,14 +103,22 @@ export function LiveAgentRunsPanel() {
             disabled={creating || !activeSite}
             onClick={() => void triggerRun(selectedTrigger)}
           >
-            {creating ? 'Running Agent...' : 'Run Agent'}
+            {creating ? 'Running Vertex AI Agent...' : 'Run Agent'}
+          </AppButton>
+          <AppButton variant="secondary" onClick={retry}>
+            Refresh
           </AppButton>
         </div>
       </div>
 
       {createSuccess && (
-        <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-          {createSuccess}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+          <span>{createSuccess}</span>
+          {createdProcurement && (
+            <AppButton variant="secondary" onClick={() => navigate('/supply')}>
+              Review Procurement Draft
+            </AppButton>
+          )}
         </div>
       )}
       {createError && (
@@ -140,7 +154,7 @@ export function LiveAgentRunsPanel() {
 
       {!isLoading && !error && runs.length === 0 && (
         <p className="mt-4 text-sm text-slate-500">
-          No agent runs recorded for this site yet.
+          No agent runs recorded for this site yet. Click <strong>Run Agent</strong> above to invoke live Vertex AI.
         </p>
       )}
 
@@ -174,8 +188,10 @@ export function LiveAgentRunsPanel() {
                   />
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
-                  Created: {formatPktTime(run.created_at)}
+                  {formatPktTime(run.created_at)}
+                  {run.provider ? ` · ${run.provider}` : ''}
                   {run.model_name ? ` · ${run.model_name}` : ''}
+                  {` · ${run.tool_calls_count} tools`}
                 </p>
               </button>
             ))}
@@ -207,39 +223,50 @@ export function LiveAgentRunsPanel() {
             )}
             {!detailLoading && !selectedRun && (
               <p className="text-xs text-slate-500">
-                Select an agent run to inspect its summary and tool calls.
+                Select an agent run to inspect its Vertex AI summary and tool calls.
               </p>
             )}
             {!detailLoading && selectedRun && (
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Run Details ({selectedRun.trigger.replace(/_/g, ' ')})
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Run Details ({selectedRun.trigger.replace(/_/g, ' ')})
+                  </h3>
+                  {createdProcurement && (
+                    <AppButton variant="secondary" onClick={() => navigate('/supply')}>
+                      Open Approval Queue
+                    </AppButton>
+                  )}
+                </div>
                 <dl className="mt-2 space-y-1 text-xs text-slate-600">
                   <div>
                     <dt className="inline font-medium text-slate-800">Status: </dt>
                     <dd className="inline">{selectedRun.status}</dd>
                   </div>
                   <div>
-                    <dt className="inline font-medium text-slate-800">Created: </dt>
-                    <dd className="inline">
-                      {formatPktTime(selectedRun.created_at)}
+                    <dt className="inline font-medium text-slate-800">Provider / Model: </dt>
+                    <dd className="inline font-mono">
+                      {selectedRun.provider ?? 'unknown'} · {selectedRun.model_name ?? 'unknown'}
                     </dd>
+                  </div>
+                  <div>
+                    <dt className="inline font-medium text-slate-800">Tool Calls: </dt>
+                    <dd className="inline">{selectedRun.tool_calls_count} / 8</dd>
+                  </div>
+                  <div>
+                    <dt className="inline font-medium text-slate-800">Created: </dt>
+                    <dd className="inline">{formatPktTime(selectedRun.created_at)}</dd>
                   </div>
                   {selectedRun.completed_at && (
                     <div>
-                      <dt className="inline font-medium text-slate-800">
-                        Completed:{' '}
-                      </dt>
-                      <dd className="inline">
-                        {formatPktTime(selectedRun.completed_at)}
-                      </dd>
+                      <dt className="inline font-medium text-slate-800">Completed: </dt>
+                      <dd className="inline">{formatPktTime(selectedRun.completed_at)}</dd>
                     </div>
                   )}
                   {selectedRun.summary && (
                     <div className="pt-1">
-                      <dt className="font-medium text-slate-800">Summary:</dt>
-                      <dd className="mt-0.5 text-slate-700">
+                      <dt className="font-medium text-slate-800">Agent Summary:</dt>
+                      <dd className="mt-0.5 rounded-lg border border-slate-200 bg-white p-2.5 text-slate-800">
                         {selectedRun.summary}
                       </dd>
                     </div>
@@ -253,12 +280,10 @@ export function LiveAgentRunsPanel() {
                 </dl>
 
                 <h4 className="mt-4 text-xs font-semibold text-slate-800">
-                  Tool Actions ({selectedActions.length})
+                  Executed Tool Timeline ({selectedActions.length})
                 </h4>
                 {selectedActions.length === 0 ? (
-                  <p className="mt-1 text-xs text-slate-500">
-                    No tool actions recorded.
-                  </p>
+                  <p className="mt-1 text-xs text-slate-500">No tool actions recorded.</p>
                 ) : (
                   <div className="mt-2 space-y-2">
                     {selectedActions.map((act) => (
@@ -286,6 +311,21 @@ export function LiveAgentRunsPanel() {
                             Duration: {act.duration_ms} ms
                           </p>
                         )}
+                        <details className="mt-1.5">
+                          <summary className="cursor-pointer text-[11px] font-medium text-slate-700">
+                            Inspect tool arguments &amp; output
+                          </summary>
+                          <div className="mt-1 space-y-1">
+                            {Object.keys(act.args).length > 0 && (
+                              <pre className="overflow-x-auto rounded bg-slate-50 p-1.5 font-mono text-[10px] text-slate-700">
+                                args: {JSON.stringify(act.args, null, 2)}
+                              </pre>
+                            )}
+                            <pre className="max-h-40 overflow-auto rounded bg-slate-50 p-1.5 font-mono text-[10px] text-slate-700">
+                              result: {JSON.stringify(act.result, null, 2)}
+                            </pre>
+                          </div>
+                        </details>
                       </div>
                     ))}
                   </div>

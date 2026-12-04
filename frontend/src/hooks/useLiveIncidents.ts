@@ -100,8 +100,16 @@ export function useLiveIncidents(): LiveIncidentsState {
     }
 
     void load()
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void load()
+      }
+    }, 15_000)
+
     return () => {
       cancelled = true
+      window.clearInterval(timer)
     }
   }, [activeSite, session?.access_token, syntheticPreviewMode, statusFilter, offset, reloadNonce])
 

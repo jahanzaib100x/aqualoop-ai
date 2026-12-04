@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiRequestError } from '../services/apiClient'
 import {
+  getIncidents,
   getSiteForecast,
   getSiteReports,
   getSiteState,
@@ -8,18 +9,25 @@ import {
 } from '../services/aqualoopApi'
 import type {
   ForecastResponse,
+  IncidentManagerOut,
+  IncidentResidentOut,
   SiteReportResponse,
   SiteStateResponse,
   TanksListResponse,
 } from '../types/api'
 import { useAuth } from './useAuthContext'
 
+const AUTO_REFRESH_MS = 15_000
+
 export interface LiveDashboardDataState {
   state: SiteStateResponse | null
   tanks: TanksListResponse | null
   forecast: ForecastResponse | null
   reports: SiteReportResponse | null
+  openIncidents: (IncidentManagerOut | IncidentResidentOut)[]
+  lastSyncedAt: string | null
   isLoading: boolean
+  isRefreshing: boolean
   error: string | null
   errorStatus: number | null
   retry: () => void
@@ -31,10 +39,16 @@ export function useLiveDashboardData(): LiveDashboardDataState {
   const [tanks, setTanks] = useState<TanksListResponse | null>(null)
   const [forecast, setForecast] = useState<ForecastResponse | null>(null)
   const [reports, setReports] = useState<SiteReportResponse | null>(null)
+  const [openIncidents, setOpenIncidents] = useState<
+    (IncidentManagerOut | IncidentResidentOut)[]
+  >([])
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorStatus, setErrorStatus] = useState<number | null>(null)
   const [reloadNonce, setReloadNonce] = useState(0)
+  const loadedSiteRef = useRef<string | null>(null)
 
   const retry = useCallback(() => {
     setReloadNonce((n) => n + 1)
@@ -49,22 +63,31 @@ export function useLiveDashboardData(): LiveDashboardDataState {
     const siteId = activeSite.id
     const token = session.access_token
 
-    async function load() {
-      setIsLoading(true)
+    async function load(silent: boolean) {
+      const sameSite = loadedSiteRef.current === siteId
+      if (silent && sameSite) {
+        setIsRefreshing(true)
+      } else {
+        setIsLoading(true)
+      }
       setError(null)
       setErrorStatus(null)
       try {
-        const [siteState, siteTanks, siteForecast, siteReports] = await Promise.all([
+        const [siteState, siteTanks, siteForecast, siteReports, incRes] = await Promise.all([
           getSiteState(siteId, token),
           getSiteTanks(siteId, token),
           getSiteForecast(siteId, undefined, token),
           getSiteReports(siteId, undefined, token),
+          getIncidents(siteId, { status: 'open', limit: 10, offset: 0 }, token),
         ])
         if (cancelled) return
+        loadedSiteRef.current = siteId
         setState(siteState)
         setTanks(siteTanks)
         setForecast(siteForecast)
         setReports(siteReports)
+        setOpenIncidents(incRes.incidents)
+        setLastSyncedAt(new Date().toISOString())
       } catch (err) {
         if (cancelled) return
         if (err instanceof ApiRequestError) {
@@ -82,13 +105,22 @@ export function useLiveDashboardData(): LiveDashboardDataState {
       } finally {
         if (!cancelled) {
           setIsLoading(false)
+          setIsRefreshing(false)
         }
       }
     }
 
-    void load()
+    void load(loadedSiteRef.current === siteId)
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void load(true)
+      }
+    }, AUTO_REFRESH_MS)
+
     return () => {
       cancelled = true
+      window.clearInterval(timer)
     }
   }, [activeSite, session?.access_token, syntheticPreviewMode, reloadNonce])
 
@@ -97,7 +129,10 @@ export function useLiveDashboardData(): LiveDashboardDataState {
     tanks,
     forecast,
     reports,
+    openIncidents,
+    lastSyncedAt,
     isLoading,
+    isRefreshing,
     error,
     errorStatus,
     retry,
