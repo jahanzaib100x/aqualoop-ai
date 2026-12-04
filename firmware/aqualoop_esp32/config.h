@@ -144,11 +144,11 @@
 //   adc <= LEAK_TRIP_ADC  -> wet / leak detected
 //   adc >= LEAK_CLEAR_ADC -> dry / clear (eligible for manual physical reset)
 #ifndef AQUALOOP_MOISTURE_LEAK_TRIP_ADC
-#define AQUALOOP_MOISTURE_LEAK_TRIP_ADC 2100
+#define AQUALOOP_MOISTURE_LEAK_TRIP_ADC 2800
 #endif
 
 #ifndef AQUALOOP_MOISTURE_LEAK_CLEAR_ADC
-#define AQUALOOP_MOISTURE_LEAK_CLEAR_ADC 2350
+#define AQUALOOP_MOISTURE_LEAK_CLEAR_ADC 3000
 #endif
 
 // Consecutive 25 ms ticks required to confirm leak or sensor disconnect:

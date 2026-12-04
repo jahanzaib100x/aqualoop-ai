@@ -83,6 +83,7 @@ class SafetyCore {
   // Telemetry snapshot & immediate-send trigger
   bool consumeImmediateTelemetryFlag();
   void markPhysicalResetTelemetryAccepted();
+  void fillTelemetrySnapshot(int64_t observed_at_epoch, TelemetrySnapshot* out_snap);
   TelemetrySnapshot buildTelemetrySnapshot(int64_t observed_at_epoch);
 
   // Inspection getters
