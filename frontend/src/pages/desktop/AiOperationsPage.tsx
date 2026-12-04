@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import AppButton from '../../components/AppButton'
 import KpiSummaryCard from '../../components/KpiSummaryCard'
+import { LiveAgentRunsPanel } from '../../components/LiveAgentRunsPanel'
 import MaterialIcon from '../../components/MaterialIcon'
 import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
@@ -61,6 +62,7 @@ export default function AiOperationsPage() {
 
   return (
     <>
+      <LiveAgentRunsPanel />
       <PageHero
         eyebrow="FACILITY / AI OPERATIONS"
         title={

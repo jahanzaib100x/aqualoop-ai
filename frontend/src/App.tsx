@@ -1,8 +1,12 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import ProtectedRoute from './components/ProtectedRoute'
+import { AuthProvider } from './hooks/useAuthContext'
 import { WorkspaceProvider } from './hooks/useWorkspaceContext'
 import DesktopLayout from './layouts/DesktopLayout'
 import MobileLayout from './layouts/MobileLayout'
+
+const LoginPage = lazy(() => import('./pages/LoginPage'))
 
 // Lazy-loaded Desktop Screens (AquaLoop Control)
 const OverviewPage = lazy(() => import('./pages/desktop/OverviewPage'))
@@ -30,36 +34,67 @@ function RouteFallback() {
 
 export default function App() {
   return (
-    <WorkspaceProvider>
-      <BrowserRouter>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            {/* AquaLoop Home — Read-Only Mobile Resident Experience (4 Screens) */}
-            <Route path="/home" element={<MobileLayout />}>
-              <Route index element={<MobileHomePage />} />
-              <Route path="water" element={<MobileWaterPage />} />
-              <Route path="updates" element={<MobileUpdatesPage />} />
-              <Route path="profile" element={<MobileProfilePage />} />
-            </Route>
-            <Route path="/mobile" element={<Navigate to="/home" replace />} />
+    <AuthProvider>
+      <WorkspaceProvider>
+        <BrowserRouter>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
 
-            {/* AquaLoop Control — Desktop Operations Console (8 Screens) */}
-            <Route element={<DesktopLayout />}>
-              <Route path="/" element={<OverviewPage />} />
-              <Route path="/overview" element={<Navigate to="/" replace />} />
-              <Route path="/water-network" element={<WaterNetworkPage />} />
-              <Route path="/supply" element={<SupplyTankersPage />} />
-              <Route path="/supply-tankers" element={<Navigate to="/supply" replace />} />
-              <Route path="/ai-operations" element={<AiOperationsPage />} />
-              <Route path="/incidents" element={<IncidentsPage />} />
-              <Route path="/circular-recovery" element={<CircularRecoveryPage />} />
-              <Route path="/reports" element={<ReportsPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
-    </WorkspaceProvider>
+              {/* AquaLoop Home — Read-Only Mobile Resident Experience (4 Screens) */}
+              <Route
+                path="/home"
+                element={
+                  <ProtectedRoute>
+                    <MobileLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<MobileHomePage />} />
+                <Route path="water" element={<MobileWaterPage />} />
+                <Route path="updates" element={<MobileUpdatesPage />} />
+                <Route path="profile" element={<MobileProfilePage />} />
+              </Route>
+              <Route path="/mobile" element={<Navigate to="/home" replace />} />
+
+              {/* AquaLoop Control — Desktop Operations Console (8 Screens) */}
+              <Route
+                element={
+                  <ProtectedRoute>
+                    <DesktopLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="/" element={<OverviewPage />} />
+                <Route path="/overview" element={<Navigate to="/" replace />} />
+                <Route path="/water-network" element={<WaterNetworkPage />} />
+                <Route path="/supply" element={<SupplyTankersPage />} />
+                <Route path="/supply-tankers" element={<Navigate to="/supply" replace />} />
+                <Route
+                  path="/ai-operations"
+                  element={
+                    <ProtectedRoute managerOnly>
+                      <AiOperationsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="/incidents" element={<IncidentsPage />} />
+                <Route path="/circular-recovery" element={<CircularRecoveryPage />} />
+                <Route path="/reports" element={<ReportsPage />} />
+                <Route
+                  path="/settings"
+                  element={
+                    <ProtectedRoute managerOnly>
+                      <SettingsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </WorkspaceProvider>
+    </AuthProvider>
   )
 }

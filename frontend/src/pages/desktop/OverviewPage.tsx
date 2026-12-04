@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import AppButton from '../../components/AppButton'
+import { LiveDashboardPanel } from '../../components/LiveDashboardPanel'
 import MaterialIcon from '../../components/MaterialIcon'
 import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
@@ -21,6 +22,7 @@ export default function OverviewPage() {
 
   return (
     <>
+      <LiveDashboardPanel />
       <PageHero
         eyebrow="FACILITY / OPERATIONS BRIEF"
         title={

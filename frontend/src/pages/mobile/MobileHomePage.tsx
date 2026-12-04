@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { LiveDashboardPanel } from '../../components/LiveDashboardPanel'
 import MaterialIcon from '../../components/MaterialIcon'
 import MobileForecastCard from '../../components/mobile/MobileForecastCard'
 import MobileReserveCard from '../../components/mobile/MobileReserveCard'
@@ -18,6 +19,7 @@ export default function MobileHomePage() {
 
   return (
     <>
+      <LiveDashboardPanel />
       {/* Last Updated & Account Row */}
       <div className="flex items-center justify-between gap-sm px-xs">
         <span className="font-body text-sm text-cta-surface">

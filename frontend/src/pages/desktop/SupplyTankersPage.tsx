@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AppButton from '../../components/AppButton'
 import KpiSummaryCard from '../../components/KpiSummaryCard'
+import { LiveProcurementsPanel } from '../../components/LiveProcurementsPanel'
 import MaterialIcon from '../../components/MaterialIcon'
 import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
@@ -24,6 +25,7 @@ export default function SupplyTankersPage() {
 
   return (
     <>
+      <LiveProcurementsPanel />
       <PageHero
         eyebrow="FACILITY / SUPPLY & TANKERS"
         title={

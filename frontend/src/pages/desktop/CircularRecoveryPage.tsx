@@ -1,4 +1,5 @@
 import KpiSummaryCard from '../../components/KpiSummaryCard'
+import { LiveRecoveryAndSimPanel } from '../../components/LiveRecoveryAndSimPanel'
 import MaterialIcon from '../../components/MaterialIcon'
 import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
@@ -49,6 +50,7 @@ export default function CircularRecoveryPage() {
 
   return (
     <>
+      <LiveRecoveryAndSimPanel />
       <PageHero
         eyebrow="FACILITY / CIRCULAR RECOVERY · NON-POTABLE ONLY"
         title={

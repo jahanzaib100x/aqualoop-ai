@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AppButton from '../../components/AppButton'
 import KpiSummaryCard from '../../components/KpiSummaryCard'
+import { LiveIncidentsPanel } from '../../components/LiveIncidentsPanel'
 import MaterialIcon from '../../components/MaterialIcon'
 import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
@@ -31,6 +32,7 @@ export default function IncidentsPage() {
 
   return (
     <>
+      <LiveIncidentsPanel />
       <PageHero
         eyebrow="FACILITY / INCIDENTS"
         title={
