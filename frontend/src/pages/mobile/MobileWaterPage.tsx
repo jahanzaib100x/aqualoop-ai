@@ -1,7 +1,9 @@
+import { LiveWaterNetworkPanel } from '../../components/LiveWaterNetworkPanel'
 import MobileForecastCard from '../../components/mobile/MobileForecastCard'
 import MobileReserveCard from '../../components/mobile/MobileReserveCard'
 import MobileSupplyCard from '../../components/mobile/MobileSupplyCard'
 import StatusBadge from '../../components/StatusBadge'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
 
 function formatNumber(n: number): string {
@@ -10,6 +12,11 @@ function formatNumber(n: number): string {
 
 export default function MobileWaterPage() {
   const { site } = useWorkspace()
+  const { syntheticPreviewMode } = useAuth()
+
+  if (!syntheticPreviewMode) {
+    return <LiveWaterNetworkPanel />
+  }
 
   // Reading history ordered chronologically (09:55 -> 09:42 -> 07:10 -> 05:55 on North Residence)
   const chronologicalReadings =

@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { LiveIncidentsPanel } from '../../components/LiveIncidentsPanel'
 import MaterialIcon from '../../components/MaterialIcon'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
 import type { ResidentUpdateCategory } from '../../types/aqualoop'
 
@@ -15,10 +17,15 @@ const FILTER_CHIPS: { value: CategoryFilter; label: string }[] = [
 
 export default function MobileUpdatesPage() {
   const { site } = useWorkspace()
+  const { syntheticPreviewMode } = useAuth()
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>('all')
   const [selectedId, setSelectedId] = useState<string>(
     site.residentNotifications[0]?.id || '',
   )
+
+  if (!syntheticPreviewMode) {
+    return <LiveIncidentsPanel />
+  }
 
   const filteredItems =
     activeFilter === 'all'

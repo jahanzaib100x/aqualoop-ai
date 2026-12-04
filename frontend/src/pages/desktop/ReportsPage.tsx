@@ -7,6 +7,7 @@ import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useLanguage } from '../../hooks/useLanguageContext'
 
 type RangeOption = 'Today' | 'Last 7 days' | 'Last 30 days' | 'Custom range'
@@ -17,6 +18,7 @@ function formatNumber(n: number): string {
 
 export default function ReportsPage() {
   const { site, planApprovalState } = useWorkspace()
+  const { syntheticPreviewMode } = useAuth()
   const { t } = useLanguage()
   const [selectedRange, setSelectedRange] = useState<RangeOption>('Last 7 days')
   const [exportFormat, setExportFormat] = useState<'PDF report' | 'CSV data'>('PDF report')
@@ -24,6 +26,10 @@ export default function ReportsPage() {
 
   const usableLitersStr =
     site.measuredAvailableLiters !== null ? formatNumber(site.measuredAvailableLiters) : 'Unavailable'
+
+  if (!syntheticPreviewMode) {
+    return <LiveReportsPanel />
+  }
 
   return (
     <>

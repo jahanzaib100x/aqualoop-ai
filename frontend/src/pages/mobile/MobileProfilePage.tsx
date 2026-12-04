@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { LiveSettingsPanel } from '../../components/LiveSettingsPanel'
 import MaterialIcon from '../../components/MaterialIcon'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
 
 const RESIDENTS_CAN = [
@@ -18,11 +20,16 @@ const RESIDENTS_CANNOT = [
 ]
 
 export default function MobileProfilePage() {
+  const { syntheticPreviewMode } = useAuth()
   const navigate = useNavigate()
   const { site, setReadingGuideOpen } = useWorkspace()
   const [waterNotificationsPreview, setWaterNotificationsPreview] = useState(true)
   const [announcementsPreview, setAnnouncementsPreview] = useState(true)
   const [infoNotice, setInfoNotice] = useState<string | null>(null)
+
+  if (!syntheticPreviewMode) {
+    return <LiveSettingsPanel />
+  }
 
   return (
     <>

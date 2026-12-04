@@ -7,6 +7,7 @@ import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useLanguage } from '../../hooks/useLanguageContext'
 
 function formatNumber(n: number): string {
@@ -16,7 +17,12 @@ function formatNumber(n: number): string {
 export default function AiOperationsPage() {
   const navigate = useNavigate()
   const { site, role, planApprovalState } = useWorkspace()
+  const { syntheticPreviewMode } = useAuth()
   const { t } = useLanguage()
+
+  if (!syntheticPreviewMode) {
+    return <LiveAgentRunsPanel />
+  }
 
   if (role === 'resident') {
     return (

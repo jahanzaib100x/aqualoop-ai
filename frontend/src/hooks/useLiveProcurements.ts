@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiRequestError } from '../services/apiClient'
-import { decideProcurement, getProcurements } from '../services/aqualoopApi'
-import type { ProcurementOut } from '../types/api'
+import { decideProcurement, getProcurements, getSuppliers } from '../services/aqualoopApi'
+import type { ProcurementOut, SupplierOut } from '../types/api'
 import { useAuth } from './useAuthContext'
 
 export type ProcurementStatusFilter =
@@ -13,6 +13,7 @@ export type ProcurementStatusFilter =
 
 export interface LiveProcurementsState {
   procurements: ProcurementOut[]
+  suppliers: SupplierOut[]
   isLoading: boolean
   error: string | null
   errorStatus: number | null
@@ -36,6 +37,7 @@ export interface LiveProcurementsState {
 export function useLiveProcurements(): LiveProcurementsState {
   const { activeSite, session, syntheticPreviewMode } = useAuth()
   const [procurements, setProcurements] = useState<ProcurementOut[]>([])
+  const [suppliers, setSuppliers] = useState<SupplierOut[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorStatus, setErrorStatus] = useState<number | null>(null)
@@ -82,17 +84,21 @@ export function useLiveProcurements(): LiveProcurementsState {
       setError(null)
       setErrorStatus(null)
       try {
-        const res = await getProcurements(
-          siteId,
-          {
-            status: statusFilter === 'all' ? undefined : statusFilter,
-            limit,
-            offset,
-          },
-          token,
-        )
+        const [res, supRes] = await Promise.all([
+          getProcurements(
+            siteId,
+            {
+              status: statusFilter === 'all' ? undefined : statusFilter,
+              limit,
+              offset,
+            },
+            token,
+          ),
+          getSuppliers(siteId, undefined, token),
+        ])
         if (cancelled) return
         setProcurements(res.procurements)
+        setSuppliers(supRes.suppliers)
       } catch (err) {
         if (cancelled) return
         if (err instanceof ApiRequestError) {
@@ -169,6 +175,7 @@ export function useLiveProcurements(): LiveProcurementsState {
 
   return {
     procurements,
+    suppliers,
     isLoading,
     error,
     errorStatus,

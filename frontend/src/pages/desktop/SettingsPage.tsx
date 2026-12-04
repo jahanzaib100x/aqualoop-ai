@@ -5,6 +5,7 @@ import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useLanguage } from '../../hooks/useLanguageContext'
 
 interface NotificationSettingItem {
@@ -31,6 +32,7 @@ const INITIAL_NOTIFICATIONS: NotificationSettingItem[] = [
 
 export default function SettingsPage() {
   const { t } = useLanguage()
+  const { syntheticPreviewMode } = useAuth()
   const { site, role } = useWorkspace()
   const [notifications, setNotifications] =
     useState<NotificationSettingItem[]>(INITIAL_NOTIFICATIONS)
@@ -42,6 +44,10 @@ export default function SettingsPage() {
         item.id === id && !item.lockedOn ? { ...item, enabled: !item.enabled } : item,
       ),
     )
+  }
+
+  if (!syntheticPreviewMode) {
+    return <LiveSettingsPanel />
   }
 
   return (

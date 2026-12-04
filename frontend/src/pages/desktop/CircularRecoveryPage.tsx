@@ -5,6 +5,7 @@ import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useLanguage } from '../../hooks/useLanguageContext'
 
 const STAGES = [
@@ -48,7 +49,12 @@ const STAGES = [
 
 export default function CircularRecoveryPage() {
   const { site } = useWorkspace()
+  const { syntheticPreviewMode } = useAuth()
   const { t } = useLanguage()
+
+  if (!syntheticPreviewMode) {
+    return <LiveRecoveryAndSimPanel />
+  }
 
   return (
     <>

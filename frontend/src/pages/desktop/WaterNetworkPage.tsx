@@ -4,6 +4,7 @@ import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useLanguage } from '../../hooks/useLanguageContext'
 import { translateSyntheticLabel } from '../../i18n/translations'
 
@@ -13,7 +14,12 @@ function formatNumber(n: number): string {
 
 export default function WaterNetworkPage() {
   const { site } = useWorkspace()
+  const { syntheticPreviewMode } = useAuth()
   const { t, language } = useLanguage()
+
+  if (!syntheticPreviewMode) {
+    return <LiveWaterNetworkPanel />
+  }
 
   const healthyCount = site.assets.filter(
     (a) => a.currentLiters !== null && a.sensorHealth === 'ok' && !a.stale,

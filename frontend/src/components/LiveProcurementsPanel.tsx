@@ -14,6 +14,7 @@ export function LiveProcurementsPanel() {
   const { t } = useLanguage()
   const {
     procurements,
+    suppliers,
     isLoading,
     error,
     errorStatus,
@@ -135,6 +136,31 @@ export function LiveProcurementsPanel() {
               Retry
             </AppButton>
           )}
+        </div>
+      )}
+
+      {!isLoading && !error && suppliers.length > 0 && (
+        <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3">
+          <h3 className="text-xs font-semibold text-slate-800">
+            Fictional Tanker Suppliers ({suppliers.length})
+          </h3>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {suppliers.map((sup) => (
+              <div
+                key={sup.id}
+                className="rounded-lg border border-slate-200 bg-white p-2.5 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">{sup.name}</span>
+                  <StatusBadge status="muted" label="Fictional" />
+                </div>
+                <p className="mt-1 text-slate-600">
+                  PKR {sup.price_pkr_per_liter}/L · {sup.min_liters}–{sup.max_liters} L · Lead:{' '}
+                  {sup.lead_hours}h · Fee: PKR {sup.delivery_fee_pkr}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

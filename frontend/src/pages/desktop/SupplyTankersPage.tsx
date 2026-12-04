@@ -7,6 +7,7 @@ import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useLanguage } from '../../hooks/useLanguageContext'
 import { translateSyntheticText } from '../../i18n/translations'
 
@@ -16,6 +17,7 @@ function formatNumber(n: number): string {
 
 export default function SupplyTankersPage() {
   const { site, role, planApprovalState, setPlanApprovalState } = useWorkspace()
+  const { syntheticPreviewMode } = useAuth()
   const { t, language } = useLanguage()
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>(
     site.suppliers[0]?.id || '',
@@ -25,6 +27,10 @@ export default function SupplyTankersPage() {
     site.suppliers.find((s) => s.id === selectedSupplierId) || site.suppliers[0]
 
   const isPending = planApprovalState === 'Pending'
+
+  if (!syntheticPreviewMode) {
+    return <LiveProcurementsPanel />
+  }
 
   return (
     <>

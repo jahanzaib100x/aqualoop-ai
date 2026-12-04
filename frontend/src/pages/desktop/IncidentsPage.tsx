@@ -7,12 +7,14 @@ import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useLanguage } from '../../hooks/useLanguageContext'
 import { translateSyntheticLabel, translateSyntheticText } from '../../i18n/translations'
 import type { IncidentWorkflowState } from '../../types/aqualoop'
 
 export default function IncidentsPage() {
   const { site, role, incidentOverrides, updateIncidentOverride } = useWorkspace()
+  const { syntheticPreviewMode } = useAuth()
   const { t, language } = useLanguage()
   const [selectedIncidentId, setSelectedIncidentId] = useState<string>(
     site.activeIncidents[0]?.id || '',
@@ -31,6 +33,10 @@ export default function IncidentsPage() {
     setSelectedIncidentId(id)
     setDraftObservation('')
     setDraftResolutionNote('')
+  }
+
+  if (!syntheticPreviewMode) {
+    return <LiveIncidentsPanel />
   }
 
   return (

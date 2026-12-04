@@ -5,6 +5,7 @@ import MobileForecastCard from '../../components/mobile/MobileForecastCard'
 import MobileReserveCard from '../../components/mobile/MobileReserveCard'
 import MobileSupplyCard from '../../components/mobile/MobileSupplyCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useLanguage } from '../../hooks/useLanguageContext'
 
 function formatNumber(n: number): string {
@@ -14,7 +15,12 @@ function formatNumber(n: number): string {
 export default function MobileHomePage() {
   const navigate = useNavigate()
   const { site } = useWorkspace()
+  const { syntheticPreviewMode } = useAuth()
   const { t } = useLanguage()
+
+  if (!syntheticPreviewMode) {
+    return <LiveDashboardPanel />
+  }
 
   const unreadCount = site.residentNotifications.filter((n) => n.unread).length
   const topNotifications = site.residentNotifications.slice(0, 3)
