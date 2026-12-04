@@ -2,8 +2,12 @@
 
 #include <cmath>
 #include <cstring>
+#include <type_traits>
 
 namespace aqualoop {
+
+static_assert(std::is_trivially_copyable<PersistedState>::value,
+              "PersistedState must remain trivially copyable for NVS serialization");
 
 namespace {
 
@@ -109,12 +113,11 @@ void SafetyCore::begin(const char* boot_session_id, uint32_t now_ms) {
   reset_hold_started_ms_ = 0;
   physical_reset_cleared_pending_ = false;
 
-  // 2. Load persisted NVS state across reboot
-  PersistedState loaded;
-  if (persistence_ != nullptr && persistence_->load(&loaded)) {
-    persisted_ = loaded;
-  } else {
-    persisted_ = PersistedState{};
+  // 2. Load persisted NVS state directly into member storage (avoids putting
+  //    ~3.5 KB PersistedState on the caller's task stack).
+  std::memset(&persisted_, 0, sizeof(persisted_));
+  if (persistence_ == nullptr || !persistence_->load(&persisted_)) {
+    std::memset(&persisted_, 0, sizeof(persisted_));
   }
 
   // 3. Increment persistent boot_id and immediately commit to NVS
@@ -742,10 +745,17 @@ void SafetyCore::markPhysicalResetTelemetryAccepted() {
   physical_reset_cleared_pending_ = false;
 }
 
-TelemetrySnapshot SafetyCore::buildTelemetrySnapshot(int64_t observed_at_epoch) {
+void SafetyCore::fillTelemetrySnapshot(int64_t observed_at_epoch, TelemetrySnapshot* out_snap) {
+  if (out_snap == nullptr) {
+    return;
+  }
   sequence_ += 1;
 
-  TelemetrySnapshot snap;
+  TelemetrySnapshot& snap = *out_snap;
+  std::memset(&snap, 0, sizeof(snap));
+  for (size_t i = 0; i < kMaxTanks; ++i) {
+    snap.tanks[i].health = SensorHealth::kDisabled;
+  }
   snap.state = state_;
   snap.boot_id = persisted_.boot_id;
   copyStr(snap.boot_session_id, sizeof(snap.boot_session_id), boot_session_id_);
@@ -810,7 +820,11 @@ TelemetrySnapshot SafetyCore::buildTelemetrySnapshot(int64_t observed_at_epoch) 
       copyStr(ps.fault_flag, sizeof(ps.fault_flag), persisted_.fault_lock_reason);
     }
   }
+}
 
+TelemetrySnapshot SafetyCore::buildTelemetrySnapshot(int64_t observed_at_epoch) {
+  TelemetrySnapshot snap;
+  fillTelemetrySnapshot(observed_at_epoch, &snap);
   return snap;
 }
 

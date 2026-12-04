@@ -131,6 +131,12 @@ bool Esp32NetClient::postTelemetry(const std::string& payload_json, int* out_htt
   if (out_http_code != nullptr) {
     *out_http_code = code;
   }
+  if (code <= 0) {
+    char tls_err[96] = {0};
+    tls_client.lastError(tls_err, sizeof(tls_err));
+    Serial.printf("[NET] Telemetry transport error: code=%d (%s) tls='%s'\n", code,
+                  HTTPClient::errorToString(code).c_str(), tls_err[0] ? tls_err : "none");
+  }
   http.end();
   return (code >= 200 && code < 300);
 }
@@ -166,6 +172,12 @@ PollHttpResult Esp32NetClient::pollNextCommand() {
     const String body = http.getString();
     parseCommandPollJson(body.c_str(), &result.has_command, &result.command,
                          &result.server_utc_epoch);
+  } else if (code <= 0) {
+    char tls_err[96] = {0};
+    tls_client.lastError(tls_err, sizeof(tls_err));
+    Serial.printf("[NET] Poll transport error: code=%d (%s) rtt=%lums tls='%s'\n", code,
+                  HTTPClient::errorToString(code).c_str(), static_cast<unsigned long>(rtt),
+                  tls_err[0] ? tls_err : "none");
   }
   http.end();
   return result;

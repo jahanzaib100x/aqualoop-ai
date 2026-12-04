@@ -34,6 +34,9 @@ using namespace aqualoop;
 
 namespace {
 
+constexpr uint32_t kSafetyTaskStackBytes = 6144;
+constexpr uint32_t kNetworkTaskStackBytes = 12288;
+
 Esp32NvsPersistence g_persistence;
 Esp32RelayDriver g_relay;
 Esp32SensorSuite g_sensors;
@@ -167,14 +170,16 @@ void safetyTask(void* /*param*/) {
       last_diag_ms = now_ms;
       Serial.printf(
           "[DIAG] state=%s | moisture_adc=%d (health=%u, leak=%s) | reset_btn=%s | "
-          "pump_bench=%s | wifi=%s | sntp=%s\n",
+          "pump_bench=%s | wifi=%s | sntp=%s | shwm=%uB | heap=%lu\n",
           safetyStateToStr(current_state), sample.leak_probe_raw_adc,
           static_cast<unsigned>(sample.leak_probe_health), sample.leak_detected ? "WET" : "DRY",
           sample.physical_reset_pressed ? "HELD" : "open",
           g_relay.isPumpOn(PumpSlot::kBench)
               ? (AQUALOOP_ENABLE_RELAY_OUTPUT ? "ON" : "ON(DRY_RUN)")
               : "OFF",
-          g_net.isWifiConnected() ? "UP" : "DOWN", g_net.isSntpSynced() ? "SYNCED" : "UNSYNCED");
+          g_net.isWifiConnected() ? "UP" : "DOWN", g_net.isSntpSynced() ? "SYNCED" : "UNSYNCED",
+          static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+          static_cast<unsigned long>(ESP.getFreeHeap()));
     }
 
     vTaskDelayUntil(&last_wake, period);
@@ -187,24 +192,54 @@ void safetyTask(void* /*param*/) {
 void networkTask(void* /*param*/) {
   uint32_t last_telemetry_ms = 0;
   uint32_t last_poll_ms = 0;
+  bool was_wifi_connected = false;
+  bool was_sntp_synced = false;
 
-  // Retry buffer for one in-flight ACK if transport drops mid-POST
-  PendingAck inflight_ack;
+  // Task-private static working buffers (exclusively owned by this single networkTask
+  // instance) keep ~1.4 KB of structs off the TLS-bearing task stack.
+  static PendingAck s_inflight_ack;
+  static PollHttpResult s_poll;
+  static PendingAck s_immediate_ack;
+  static TelemetrySnapshot s_telemetry_snap;
+  static std::string s_ack_json;
+  static std::string s_telemetry_json;
+
+  Serial.printf("[NET] Network task online (stack=%luB, nhwm=%uB, heap=%lu)\n",
+                static_cast<unsigned long>(kNetworkTaskStackBytes),
+                static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+                static_cast<unsigned long>(ESP.getFreeHeap()));
 
   for (;;) {
     const uint32_t now_ms = millis();
     g_net.maintainConnection(now_ms);
 
-    if (g_net.isWifiConnected()) {
+    const bool wifi_up = g_net.isWifiConnected();
+    if (wifi_up != was_wifi_connected) {
+      was_wifi_connected = wifi_up;
+      Serial.printf("[NET] Wi-Fi %s | nhwm=%uB heap=%lu\n", wifi_up ? "CONNECTED" : "DISCONNECTED",
+                    static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+                    static_cast<unsigned long>(ESP.getFreeHeap()));
+    }
+
+    const bool sntp_up = wifi_up && g_net.isSntpSynced();
+    if (sntp_up && !was_sntp_synced) {
+      was_sntp_synced = true;
+      Serial.printf("[NET] SNTP UTC clock synced (epoch=%lld) | nhwm=%uB heap=%lu\n",
+                    static_cast<long long>(g_net.currentUtcEpoch()),
+                    static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+                    static_cast<unsigned long>(ESP.getFreeHeap()));
+    }
+
+    if (wifi_up) {
       // 1. Flush any pending async ACKs (runtime completion, local fault cutoff, STOP)
-      if (!inflight_ack.valid && xSemaphoreTake(g_stateMutex, pdMS_TO_TICKS(5)) == pdTRUE) {
-        g_safety.popPendingAck(&inflight_ack);
+      if (!s_inflight_ack.valid && xSemaphoreTake(g_stateMutex, pdMS_TO_TICKS(5)) == pdTRUE) {
+        g_safety.popPendingAck(&s_inflight_ack);
         xSemaphoreGive(g_stateMutex);
       }
-      if (inflight_ack.valid) {
-        std::string ack_json;
-        if (serializeAckJson(inflight_ack, &ack_json)) {
-          const AckHttpResult res = g_net.postCommandAck(inflight_ack, ack_json);
+      if (s_inflight_ack.valid) {
+        s_ack_json.clear();
+        if (serializeAckJson(s_inflight_ack, &s_ack_json)) {
+          const AckHttpResult res = g_net.postCommandAck(s_inflight_ack, s_ack_json);
           if (res.transport_ok && res.http_code >= 200 && res.http_code < 300) {
             if (xSemaphoreTake(g_stateMutex, pdMS_TO_TICKS(5)) == pdTRUE) {
               g_safety.recordBackendContact(millis());
@@ -213,49 +248,49 @@ void networkTask(void* /*param*/) {
           }
           if (res.terminal_drop) {
             Serial.printf("[NET] ACK sent cmd=%s status=%s reason=%s -> HTTP %d\n",
-                          inflight_ack.command_id, ackStatusToStr(inflight_ack.status),
-                          inflight_ack.reason, res.http_code);
-            inflight_ack = PendingAck{};
+                          s_inflight_ack.command_id, ackStatusToStr(s_inflight_ack.status),
+                          s_inflight_ack.reason, res.http_code);
+            s_inflight_ack = PendingAck{};
           } else {
-            Serial.printf("[NET] ACK retry deferred cmd=%s -> HTTP %d\n", inflight_ack.command_id,
-                          res.http_code);
+            Serial.printf("[NET] ACK retry deferred cmd=%s -> HTTP %d\n",
+                          s_inflight_ack.command_id, res.http_code);
           }
         } else {
-          inflight_ack = PendingAck{};
+          s_inflight_ack = PendingAck{};
         }
       }
 
       // 2. Poll next command every 3.5s (STOP prioritized by backend; works even before SNTP sync!)
       if (static_cast<uint32_t>(now_ms - last_poll_ms) >= AQUALOOP_COMMAND_POLL_MS) {
         last_poll_ms = now_ms;
-        const PollHttpResult poll = g_net.pollNextCommand();
-        if (poll.transport_ok) {
+        s_poll = g_net.pollNextCommand();
+        if (s_poll.transport_ok) {
           if (xSemaphoreTake(g_stateMutex, pdMS_TO_TICKS(5)) == pdTRUE) {
             g_safety.recordBackendContact(millis());
             xSemaphoreGive(g_stateMutex);
           }
-          if (poll.has_command) {
+          if (s_poll.has_command) {
             CommandReceiptContext receipt;
             receipt.now_ms = millis();
-            receipt.http_rtt_ms = poll.rtt_ms;
+            receipt.http_rtt_ms = s_poll.rtt_ms;
             receipt.sntp_synced = g_net.isSntpSynced();
             receipt.esp32_utc_epoch = g_net.currentUtcEpoch();
 
-            PendingAck immediate_ack;
+            s_immediate_ack = PendingAck{};
             if (xSemaphoreTake(g_stateMutex, pdMS_TO_TICKS(5)) == pdTRUE) {
-              immediate_ack = g_safety.handleCommand(poll.command, receipt);
+              s_immediate_ack = g_safety.handleCommand(s_poll.command, receipt);
               xSemaphoreGive(g_stateMutex);
             }
-            if (immediate_ack.valid) {
-              std::string ack_json;
-              if (serializeAckJson(immediate_ack, &ack_json)) {
-                const AckHttpResult ack_res = g_net.postCommandAck(immediate_ack, ack_json);
+            if (s_immediate_ack.valid) {
+              s_ack_json.clear();
+              if (serializeAckJson(s_immediate_ack, &s_ack_json)) {
+                const AckHttpResult ack_res = g_net.postCommandAck(s_immediate_ack, s_ack_json);
                 Serial.printf("[NET] Command cmd=%s action=%u -> ACK %s (%s) HTTP %d (rtt=%lums)\n",
-                              poll.command.id, static_cast<unsigned>(poll.command.action),
-                              ackStatusToStr(immediate_ack.status), immediate_ack.reason,
-                              ack_res.http_code, static_cast<unsigned long>(poll.rtt_ms));
-                if (!ack_res.terminal_drop && !inflight_ack.valid) {
-                  inflight_ack = immediate_ack;
+                              s_poll.command.id, static_cast<unsigned>(s_poll.command.action),
+                              ackStatusToStr(s_immediate_ack.status), s_immediate_ack.reason,
+                              ack_res.http_code, static_cast<unsigned long>(s_poll.rtt_ms));
+                if (!ack_res.terminal_drop && !s_inflight_ack.valid) {
+                  s_inflight_ack = s_immediate_ack;
                 }
               }
             }
@@ -279,36 +314,40 @@ void networkTask(void* /*param*/) {
           (static_cast<uint32_t>(now_ms - last_telemetry_ms) >= cadence_ms);
 
       if ((immediate_needed || periodic_due) && g_net.isSntpSynced()) {
-        TelemetrySnapshot snap;
         bool built = false;
         const int64_t utc_now = g_net.currentUtcEpoch();
         if (xSemaphoreTake(g_stateMutex, pdMS_TO_TICKS(5)) == pdTRUE) {
-          snap = g_safety.buildTelemetrySnapshot(utc_now);
+          g_safety.fillTelemetrySnapshot(utc_now, &s_telemetry_snap);
           built = true;
           xSemaphoreGive(g_stateMutex);
         }
         if (built) {
-          std::string json;
-          if (serializeTelemetryJson(snap, AQUALOOP_DEVICE_SHORT_NAME, AQUALOOP_FIRMWARE_VERSION,
-                                     &json)) {
+          s_telemetry_json.clear();
+          if (serializeTelemetryJson(s_telemetry_snap, AQUALOOP_DEVICE_SHORT_NAME,
+                                     AQUALOOP_FIRMWARE_VERSION, &s_telemetry_json)) {
             int http_code = 0;
-            const bool ok = g_net.postTelemetry(json, &http_code);
+            const bool ok = g_net.postTelemetry(s_telemetry_json, &http_code);
             last_telemetry_ms = millis();
             if (ok) {
               if (xSemaphoreTake(g_stateMutex, pdMS_TO_TICKS(5)) == pdTRUE) {
                 g_safety.recordBackendContact(millis());
-                if (snap.physical_reset_cleared) {
+                if (s_telemetry_snap.physical_reset_cleared) {
                   g_safety.markPhysicalResetTelemetryAccepted();
                 }
                 xSemaphoreGive(g_stateMutex);
               }
-              Serial.printf("[NET] Telemetry OK (HTTP %d) seq=%lu boot=%lu state=%s\n", http_code,
-                            static_cast<unsigned long>(snap.sequence),
-                            static_cast<unsigned long>(snap.boot_id),
-                            safetyStateToStr(snap.state));
+              Serial.printf(
+                  "[NET] Telemetry OK (HTTP %d) seq=%lu boot=%lu state=%s | nhwm=%uB heap=%lu\n",
+                  http_code, static_cast<unsigned long>(s_telemetry_snap.sequence),
+                  static_cast<unsigned long>(s_telemetry_snap.boot_id),
+                  safetyStateToStr(s_telemetry_snap.state),
+                  static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+                  static_cast<unsigned long>(ESP.getFreeHeap()));
             } else {
-              Serial.printf("[NET] Telemetry failed (HTTP %d) seq=%lu\n", http_code,
-                            static_cast<unsigned long>(snap.sequence));
+              Serial.printf("[NET] Telemetry failed (HTTP %d) seq=%lu | nhwm=%uB heap=%lu\n",
+                            http_code, static_cast<unsigned long>(s_telemetry_snap.sequence),
+                            static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+                            static_cast<unsigned long>(ESP.getFreeHeap()));
             }
           }
         }
@@ -335,17 +374,29 @@ void setup() {
                 AQUALOOP_ENABLE_STAGE_B_RECOVERY_PUMP ? "ENABLED" : "DISABLED (DEFAULT)");
   Serial.println("============================================================");
 
-  // 2. Initialize NVS boot identity, load persisted FAULT_LOCKED state & replay ring
+  Serial.printf("[BOOT] 1/5 Relay safe-OFF active | heap=%lu min_heap=%lu loop_hwm=%uB\n",
+                static_cast<unsigned long>(ESP.getFreeHeap()),
+                static_cast<unsigned long>(ESP.getMinFreeHeap()),
+                static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+
+  // 2. Initialize NVS mutex, sensors, boot identity, and persisted FAULT_LOCKED state
   char boot_session_id[kMaxSessionIdLen];
   generateBootSessionId(boot_session_id, sizeof(boot_session_id));
 
+  g_persistence.begin();
   configureTanksAndPumps();
+  Serial.println("[BOOT] 2/5 Sensors & pump slots configured; initializing NVS & SafetyCore...");
+
   g_safety.begin(boot_session_id, millis());
 
-  Serial.printf("[BOOT] boot_id=%lu boot_session_id=%s initial_state=%s fault_locked=%s (%s)\n",
-                static_cast<unsigned long>(g_safety.bootId()), boot_session_id,
-                safetyStateToStr(g_safety.state()), g_safety.isFaultLocked() ? "true" : "false",
-                g_safety.faultLockReason()[0] ? g_safety.faultLockReason() : "none");
+  Serial.printf(
+      "[BOOT] 3/5 NVS & SafetyCore ready: boot_id=%lu boot_session_id=%s initial_state=%s "
+      "fault_locked=%s (%s) | loop_hwm=%uB heap=%lu\n",
+      static_cast<unsigned long>(g_safety.bootId()), boot_session_id,
+      safetyStateToStr(g_safety.state()), g_safety.isFaultLocked() ? "true" : "false",
+      g_safety.faultLockReason()[0] ? g_safety.faultLockReason() : "none",
+      static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+      static_cast<unsigned long>(ESP.getFreeHeap()));
 
   // 3. Configure non-blocking Wi-Fi / verified TLS client (never prints secrets)
   NetConfig ncfg;
@@ -356,12 +407,42 @@ void setup() {
   ncfg.device_secret = AQUALOOP_DEVICE_SECRET;
   ncfg.tls_root_ca_pem = AQUALOOP_TLS_ROOT_CA_PEM;
   ncfg.http_timeout_ms = AQUALOOP_HTTP_TIMEOUT_MS;
-  g_net.begin(ncfg);
+  const bool net_cfg_ok = g_net.begin(ncfg);
+
+  Serial.printf("[BOOT] 4/5 Network init complete (cloud_sync=%s) | loop_hwm=%uB heap=%lu\n",
+                net_cfg_ok ? "ENABLED" : "OFFLINE_ONLY",
+                static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+                static_cast<unsigned long>(ESP.getFreeHeap()));
 
   // 4. Launch isolated FreeRTOS tasks (Safety on Core 1 @ prio 3, Network on Core 0 @ prio 1)
   g_stateMutex = xSemaphoreCreateMutex();
-  xTaskCreatePinnedToCore(safetyTask, "AquaLoopSafety", 4096, nullptr, 3, nullptr, 1);
-  xTaskCreatePinnedToCore(networkTask, "AquaLoopNet", 8192, nullptr, 1, nullptr, 0);
+  if (g_stateMutex == nullptr) {
+    g_relay.setAllOff();
+    Serial.println("[BOOT] FATAL: failed to create g_stateMutex; relays kept OFF.");
+    return;
+  }
+
+  const BaseType_t safety_ok = xTaskCreatePinnedToCore(
+      safetyTask, "AquaLoopSafety", kSafetyTaskStackBytes, nullptr, 3, nullptr, 1);
+  if (safety_ok != pdPASS) {
+    g_relay.setAllOff();
+    Serial.println("[BOOT] FATAL: failed to start AquaLoopSafety task; relays kept OFF.");
+    return;
+  }
+
+  const BaseType_t net_ok = xTaskCreatePinnedToCore(
+      networkTask, "AquaLoopNet", kNetworkTaskStackBytes, nullptr, 1, nullptr, 0);
+  if (net_ok != pdPASS) {
+    Serial.println("[BOOT] ERROR: failed to start AquaLoopNet task; local safety continues.");
+  }
+
+  Serial.printf(
+      "[BOOT] 5/5 Tasks running (safety=%luB, net=%luB) | heap=%lu min_heap=%lu loop_hwm=%uB\n",
+      static_cast<unsigned long>(kSafetyTaskStackBytes),
+      static_cast<unsigned long>(kNetworkTaskStackBytes),
+      static_cast<unsigned long>(ESP.getFreeHeap()),
+      static_cast<unsigned long>(ESP.getMinFreeHeap()),
+      static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
 }
 
 void loop() {

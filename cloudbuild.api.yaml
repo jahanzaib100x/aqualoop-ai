@@ -1,0 +1,16 @@
+# ==============================================================================
+# AquaLoop AI — Cloud Build Configuration (API-Only Cloud Run Image)
+# Zero secrets in build args; runtime secrets come strictly from Secret Manager.
+# ==============================================================================
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - Dockerfile.api
+      - -t
+      - ${_IMAGE}
+      - .
+
+images:
+  - ${_IMAGE}

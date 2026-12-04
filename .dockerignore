@@ -15,14 +15,19 @@
 # Secrets, local environment files, and key material (NEVER enter build context)
 .env
 .env.*
-!.env.example
+**/.env
+**/.env.*
+*.local
+**/*.local
 *.pem
 *.key
 *.crt
 *.p12
+*.pfx
 *service-account*.json
 *credentials*.json
-adc.json
+*adc*.json
+application_default_credentials.json
 secrets.h
 firmware/secrets.h
 firmware/**/secrets.h
@@ -46,5 +51,6 @@ db
 docs
 backend/tests
 backend/scripts
+cloudrun*.yaml
 *.md
 LICENSE
