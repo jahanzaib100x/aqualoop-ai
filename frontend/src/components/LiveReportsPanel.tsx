@@ -1,0 +1,187 @@
+import { useAuth } from '../hooks/useAuthContext'
+import { useLanguage } from '../hooks/useLanguageContext'
+import { type ReportRangePreset, useLiveReports } from '../hooks/useLiveReports'
+import { formatPktTime } from '../utils/time'
+import AppButton from './AppButton'
+import StatusBadge from './StatusBadge'
+
+const RANGE_OPTIONS: { id: ReportRangePreset; labelKey: 'repToday' | 'repLast7Days' | 'repLast30Days' | 'repCustomRange' }[] = [
+  { id: 'today', labelKey: 'repToday' },
+  { id: '7d', labelKey: 'repLast7Days' },
+  { id: '30d', labelKey: 'repLast30Days' },
+  { id: 'custom', labelKey: 'repCustomRange' },
+]
+
+export function LiveReportsPanel() {
+  const { activeSite, session, signOut } = useAuth()
+  const { t } = useLanguage()
+  const {
+    report,
+    isLoading,
+    error,
+    errorStatus,
+    range,
+    setRange,
+    customFrom,
+    setCustomFrom,
+    customTo,
+    setCustomTo,
+    retry,
+  } = useLiveReports()
+
+  if (!session || !activeSite) {
+    return null
+  }
+
+  return (
+    <section
+      aria-label="Live Site Reports"
+      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-semibold text-slate-900">
+              {t('liveReport')} — {activeSite.name}
+            </h2>
+            <StatusBadge
+              status={activeSite.mode === 'real' ? 'normal' : 'simulated'}
+              label={activeSite.mode === 'real' ? 'Real Site' : 'Simulation Site'}
+            />
+            <StatusBadge
+              status={activeSite.role === 'manager' ? 'info' : 'muted'}
+              label={activeSite.role === 'manager' ? 'Manager' : 'Resident'}
+            />
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Live backend aggregates · Timestamps in Asia/Karachi PKT
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {RANGE_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setRange(opt.id)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                range === opt.id
+                  ? 'bg-slate-900 text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {t(opt.labelKey)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {range === 'custom' && (
+        <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+          <label className="text-xs font-medium text-slate-700">
+            From (UTC date)
+            <input
+              type="date"
+              value={customFrom}
+              onChange={(e) => setCustomFrom(e.target.value)}
+              className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-900"
+            />
+          </label>
+          <label className="text-xs font-medium text-slate-700">
+            To (UTC date)
+            <input
+              type="date"
+              value={customTo}
+              onChange={(e) => setCustomTo(e.target.value)}
+              className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-900"
+            />
+          </label>
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="mt-4 grid gap-3 sm:grid-cols-4" aria-busy="true">
+          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
+        </div>
+      )}
+
+      {!isLoading && error && (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+        >
+          <span>{error}</span>
+          {errorStatus === 401 ? (
+            <AppButton variant="primary" onClick={() => void signOut()}>
+              Sign in again
+            </AppButton>
+          ) : (
+            <AppButton variant="secondary" onClick={retry}>
+              Retry
+            </AppButton>
+          )}
+        </div>
+      )}
+
+      {!isLoading && !error && !report && (
+        <p className="mt-4 text-sm text-slate-500">
+          Select a valid date range to load the live site report.
+        </p>
+      )}
+
+      {!isLoading && !error && report && (
+        <div className="mt-4 space-y-4">
+          <p className="text-xs text-slate-500">
+            Period: {formatPktTime(report.period_start)} –{' '}
+            {formatPktTime(report.period_end)} · Scale: {report.demo_scale_label}
+          </p>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <p className="text-xs text-slate-500">{t('freshConsumption')}</p>
+              <p className="mt-1 text-base font-semibold text-slate-900">
+                {report.fresh_consumption_liters !== null
+                  ? `${report.fresh_consumption_liters} L`
+                  : t('unavailable')}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <p className="text-xs text-slate-500">{t('verifiedRecovered')}</p>
+              <p className="mt-1 text-base font-semibold text-slate-900">
+                {report.verified_recovered_liters} L
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Unverified attempts: {report.unverified_recovery_attempts}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <p className="text-xs text-slate-500">Incidents</p>
+              <p className="mt-1 text-base font-semibold text-slate-900">
+                {report.open_incidents} open · {report.resolved_incidents} resolved
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <p className="text-xs text-slate-500">{t('approvedProcurements')}</p>
+              <p className="mt-1 text-base font-semibold text-slate-900">
+                {report.procurements_approved_count} ({report.procurements_approved_liters} L)
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Est. PKR {report.procurements_estimated_pkr}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs text-slate-700">
+            <span className="font-semibold text-slate-900">{t('dataProvenance')}:</span>{' '}
+            Sensor readings: {report.data_provenance.sensor_readings} · Manual
+            readings: {report.data_provenance.manual_readings} · Simulated
+            readings: {report.data_provenance.simulated_readings}
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

@@ -12,3 +12,5 @@ firmware/secrets.h
 firmware/aqualoop_esp32/secrets.h
 firmware/build/
 firmware/tests/*.exe
+IS.zip
+New Text Document.txt
