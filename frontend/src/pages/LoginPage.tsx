@@ -22,12 +22,30 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
+  const demoManager = {
+    email: (import.meta.env.VITE_DEMO_MANAGER_EMAIL as string | undefined) ?? '',
+    password: (import.meta.env.VITE_DEMO_MANAGER_PASSWORD as string | undefined) ?? '',
+  }
+  const demoResident = {
+    email: (import.meta.env.VITE_DEMO_RESIDENT_EMAIL as string | undefined) ?? '',
+    password: (import.meta.env.VITE_DEMO_RESIDENT_PASSWORD as string | undefined) ?? '',
+  }
+  const managerReady = Boolean(demoManager.email && demoManager.password)
+  const residentReady = Boolean(demoResident.email && demoResident.password)
+
   const fromPath =
     (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/'
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const ok = await signIn(email.trim(), password)
+    if (ok) {
+      navigate(fromPath, { replace: true })
+    }
+  }
+
+  const handleDemo = async (creds: { email: string; password: string }) => {
+    const ok = await signIn(creds.email, creds.password)
     if (ok) {
       navigate(fromPath, { replace: true })
     }
@@ -87,6 +105,36 @@ export default function LoginPage() {
             </p>
           </div>
         )}
+
+        <section
+          aria-label="1-Click Demo Access"
+          className="rounded-lg bg-card-bg border border-nav-active/60 p-md flex flex-col gap-sm"
+        >
+          <span className="font-mono text-mono-sm text-ink-primary uppercase">
+            1-Click Demo Access
+          </span>
+          <AppButton
+            variant="cta"
+            className="w-full"
+            disabled={authLoading || !isConfigured || !managerReady}
+            onClick={() => void handleDemo(demoManager)}
+          >
+            Enter as Hostel Manager (Full Control)
+          </AppButton>
+          <AppButton
+            variant="secondary"
+            className="w-full"
+            disabled={authLoading || !isConfigured || !residentReady}
+            onClick={() => void handleDemo(demoResident)}
+          >
+            Enter as Resident (Read-Only View)
+          </AppButton>
+          {(!managerReady || !residentReady) && (
+            <p className="font-body text-body-sm text-ink-muted">
+              Demo accounts are not configured for this build.
+            </p>
+          )}
+        </section>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-md">
           <div className="flex flex-col gap-xs">

@@ -3,6 +3,7 @@ import { useLanguage } from '../hooks/useLanguageContext'
 import { type ReportRangePreset, useLiveReports } from '../hooks/useLiveReports'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
+import { SavingsSummaryCard } from './SavingsSummaryCard'
 import StatusBadge from './StatusBadge'
 
 const RANGE_OPTIONS: { id: ReportRangePreset; labelKey: 'repToday' | 'repLast7Days' | 'repLast30Days' | 'repCustomRange' }[] = [
@@ -17,6 +18,7 @@ export function LiveReportsPanel() {
   const { t } = useLanguage()
   const {
     report,
+    suppliers,
     isLoading,
     error,
     errorStatus,
@@ -134,6 +136,8 @@ export function LiveReportsPanel() {
 
       {!isLoading && !error && report && (
         <div className="mt-4 space-y-4">
+          <SavingsSummaryCard report={report} suppliers={suppliers} />
+
           <p className="text-xs text-slate-500">
             Period: {formatPktTime(report.period_start)} –{' '}
             {formatPktTime(report.period_end)} · Scale: {report.demo_scale_label}

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiRequestError } from '../services/apiClient'
-import { getSiteReports } from '../services/aqualoopApi'
-import type { SiteReportResponse } from '../types/api'
+import { getSiteReports, getSuppliers } from '../services/aqualoopApi'
+import type { SiteReportResponse, SupplierOut } from '../types/api'
 import { useAuth } from './useAuthContext'
 
 export type ReportRangePreset = 'today' | '7d' | '30d' | 'custom'
 
 export interface LiveReportsState {
   report: SiteReportResponse | null
+  suppliers: SupplierOut[]
   isLoading: boolean
   error: string | null
   errorStatus: number | null
@@ -48,6 +49,7 @@ function computeUtcRange(
 export function useLiveReports(): LiveReportsState {
   const { activeSite, session } = useAuth()
   const [report, setReport] = useState<SiteReportResponse | null>(null)
+  const [suppliers, setSuppliers] = useState<SupplierOut[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorStatus, setErrorStatus] = useState<number | null>(null)
@@ -70,6 +72,7 @@ export function useLiveReports(): LiveReportsState {
 
     let cancelled = false
     const siteId = activeSite.id
+    const isManager = activeSite.role === 'manager'
     const token = session.access_token
     const params = computeUtcRange(range, customFrom, customTo)
 
@@ -78,9 +81,15 @@ export function useLiveReports(): LiveReportsState {
       setError(null)
       setErrorStatus(null)
       try {
-        const res = await getSiteReports(siteId, params, token)
+        const [res, suppliersRes] = await Promise.all([
+          getSiteReports(siteId, params, token),
+          isManager
+            ? getSuppliers(siteId, undefined, token).catch(() => null)
+            : Promise.resolve(null),
+        ])
         if (cancelled) return
         setReport(res)
+        setSuppliers(suppliersRes?.suppliers ?? [])
       } catch (err) {
         if (cancelled) return
         if (err instanceof ApiRequestError) {
@@ -112,6 +121,7 @@ export function useLiveReports(): LiveReportsState {
 
   return {
     report,
+    suppliers,
     isLoading,
     error,
     errorStatus,

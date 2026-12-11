@@ -5,6 +5,7 @@ import { useLiveDashboardData } from '../hooks/useLiveDashboardData'
 import type { DeviceOut, PumpStateOut } from '../types/api'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
+import { SavingsSummaryCard } from './SavingsSummaryCard'
 import StatusBadge from './StatusBadge'
 
 function isDeviceOnline(dev: DeviceOut, referenceUtc?: string | null): boolean {
@@ -60,6 +61,7 @@ export function LiveDashboardPanel() {
     tanks,
     forecast,
     reports,
+    suppliers,
     openIncidents,
     lastSyncedAt,
     isLoading,
@@ -74,6 +76,12 @@ export function LiveDashboardPanel() {
   }
 
   const isManager = activeSite?.role === 'manager'
+
+  const greyAvailableLiters = state
+    ? state.tanks
+        .filter((tk) => tk.kind === 'grey' && tk.current_liters !== null)
+        .reduce((sum, tk) => sum + Number(tk.current_liters ?? 0), 0)
+    : null
 
   const handleRefreshAll = () => {
     retry()
@@ -272,6 +280,16 @@ export function LiveDashboardPanel() {
                 )}
               </div>
             </div>
+          )}
+
+          {/* Water Saved / Recovered & Estimated Financial Savings Summary */}
+          {reports && (
+            <SavingsSummaryCard
+              report={reports}
+              suppliers={suppliers}
+              windowLabel="Last 24 hours"
+              greyAvailableLiters={greyAvailableLiters}
+            />
           )}
 
           {/* Live Registered Hardware Devices (Manager-only) */}

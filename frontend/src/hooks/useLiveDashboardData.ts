@@ -6,6 +6,7 @@ import {
   getSiteReports,
   getSiteState,
   getSiteTanks,
+  getSuppliers,
 } from '../services/aqualoopApi'
 import type {
   ForecastResponse,
@@ -13,6 +14,7 @@ import type {
   IncidentResidentOut,
   SiteReportResponse,
   SiteStateResponse,
+  SupplierOut,
   TanksListResponse,
 } from '../types/api'
 import { useAuth } from './useAuthContext'
@@ -24,6 +26,7 @@ export interface LiveDashboardDataState {
   tanks: TanksListResponse | null
   forecast: ForecastResponse | null
   reports: SiteReportResponse | null
+  suppliers: SupplierOut[]
   openIncidents: (IncidentManagerOut | IncidentResidentOut)[]
   lastSyncedAt: string | null
   isLoading: boolean
@@ -39,6 +42,7 @@ export function useLiveDashboardData(): LiveDashboardDataState {
   const [tanks, setTanks] = useState<TanksListResponse | null>(null)
   const [forecast, setForecast] = useState<ForecastResponse | null>(null)
   const [reports, setReports] = useState<SiteReportResponse | null>(null)
+  const [suppliers, setSuppliers] = useState<SupplierOut[]>([])
   const [openIncidents, setOpenIncidents] = useState<
     (IncidentManagerOut | IncidentResidentOut)[]
   >([])
@@ -61,6 +65,7 @@ export function useLiveDashboardData(): LiveDashboardDataState {
 
     let cancelled = false
     const siteId = activeSite.id
+    const isManager = activeSite.role === 'manager'
     const token = session.access_token
 
     async function load(silent: boolean) {
@@ -73,19 +78,24 @@ export function useLiveDashboardData(): LiveDashboardDataState {
       setError(null)
       setErrorStatus(null)
       try {
-        const [siteState, siteTanks, siteForecast, siteReports, incRes] = await Promise.all([
-          getSiteState(siteId, token),
-          getSiteTanks(siteId, token),
-          getSiteForecast(siteId, undefined, token),
-          getSiteReports(siteId, undefined, token),
-          getIncidents(siteId, { status: 'open', limit: 10, offset: 0 }, token),
-        ])
+        const [siteState, siteTanks, siteForecast, siteReports, incRes, suppliersRes] =
+          await Promise.all([
+            getSiteState(siteId, token),
+            getSiteTanks(siteId, token),
+            getSiteForecast(siteId, undefined, token),
+            getSiteReports(siteId, undefined, token),
+            getIncidents(siteId, { status: 'open', limit: 10, offset: 0 }, token),
+            isManager
+              ? getSuppliers(siteId, undefined, token).catch(() => null)
+              : Promise.resolve(null),
+          ])
         if (cancelled) return
         loadedSiteRef.current = siteId
         setState(siteState)
         setTanks(siteTanks)
         setForecast(siteForecast)
         setReports(siteReports)
+        setSuppliers(suppliersRes?.suppliers ?? [])
         setOpenIncidents(incRes.incidents)
         setLastSyncedAt(new Date().toISOString())
       } catch (err) {
@@ -129,6 +139,7 @@ export function useLiveDashboardData(): LiveDashboardDataState {
     tanks,
     forecast,
     reports,
+    suppliers,
     openIncidents,
     lastSyncedAt,
     isLoading,

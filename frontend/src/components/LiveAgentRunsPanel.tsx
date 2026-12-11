@@ -5,6 +5,7 @@ import { useLanguage } from '../hooks/useLanguageContext'
 import { type AgentTrigger, useLiveAgentRuns } from '../hooks/useLiveAgentRuns'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
+import { humanizeRecord } from '../utils/humanize'
 import StatusBadge from './StatusBadge'
 
 const TRIGGERS: AgentTrigger[] = [
@@ -311,21 +312,27 @@ export function LiveAgentRunsPanel() {
                             Duration: {act.duration_ms} ms
                           </p>
                         )}
-                        <details className="mt-1.5">
-                          <summary className="cursor-pointer text-[11px] font-medium text-slate-700">
-                            Inspect tool arguments &amp; output
-                          </summary>
-                          <div className="mt-1 space-y-1">
-                            {Object.keys(act.args).length > 0 && (
-                              <pre className="overflow-x-auto rounded bg-slate-50 p-1.5 font-mono text-[10px] text-slate-700">
-                                args: {JSON.stringify(act.args, null, 2)}
-                              </pre>
-                            )}
-                            <pre className="max-h-40 overflow-auto rounded bg-slate-50 p-1.5 font-mono text-[10px] text-slate-700">
-                              result: {JSON.stringify(act.result, null, 2)}
-                            </pre>
-                          </div>
-                        </details>
+                        {(() => {
+                          const inputs = humanizeRecord(act.args, 4)
+                          const outputs = humanizeRecord(act.result, 6)
+                          if (inputs.length === 0 && outputs.length === 0) return null
+                          return (
+                            <dl className="mt-1.5 space-y-0.5 rounded-lg bg-slate-50 p-2 text-[11px] text-slate-700">
+                              {inputs.map((f) => (
+                                <div key={`in-${f.label}`}>
+                                  <dt className="inline text-slate-500">{f.label}: </dt>
+                                  <dd className="inline">{f.value}</dd>
+                                </div>
+                              ))}
+                              {outputs.map((f) => (
+                                <div key={`out-${f.label}`}>
+                                  <dt className="inline font-medium text-slate-800">{f.label}: </dt>
+                                  <dd className="inline">{f.value}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          )
+                        })()}
                       </div>
                     ))}
                   </div>

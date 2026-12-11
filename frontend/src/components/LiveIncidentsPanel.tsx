@@ -8,6 +8,7 @@ import {
 import type { IncidentManagerOut, IncidentResidentOut } from '../types/api'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
+import { humanizeRecord } from '../utils/humanize'
 import StatusBadge from './StatusBadge'
 
 function isManagerIncident(
@@ -245,8 +246,13 @@ export function LiveIncidentsPanel() {
                   Object.keys(selectedIncident.details).length > 0 && (
                     <div className="pt-2">
                       <dt className="font-medium text-slate-800">Details:</dt>
-                      <dd className="mt-1 overflow-x-auto rounded bg-white p-2 font-mono text-[11px]">
-                        {JSON.stringify(selectedIncident.details, null, 2)}
+                      <dd className="mt-1 space-y-0.5 rounded bg-white p-2 text-[11px]">
+                        {humanizeRecord(selectedIncident.details, 8).map((f) => (
+                          <div key={f.label}>
+                            <span className="text-slate-500">{f.label}: </span>
+                            <span>{f.value}</span>
+                          </div>
+                        ))}
                       </dd>
                     </div>
                   )}

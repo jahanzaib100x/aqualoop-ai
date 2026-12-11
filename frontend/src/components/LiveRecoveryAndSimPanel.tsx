@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import {
+  type DemoScenarioId,
   type SimulationEventType,
   useLiveRecoveryAndSim,
 } from '../hooks/useLiveRecoveryAndSim'
+import { humanizeRecord } from '../utils/humanize'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
 import StatusBadge from './StatusBadge'
@@ -31,6 +33,43 @@ const PUMP_EVENTS = new Set<SimulationEventType>([
 const LITERS_REQUIRED_EVENTS = new Set<SimulationEventType>(['consume', 'refill'])
 const LITERS_OPTIONAL_EVENTS = new Set<SimulationEventType>(['pump_complete'])
 
+const QUICK_DEMO_SCENARIOS: {
+  id: DemoScenarioId
+  label: string
+  loadingLabel: string
+  description: string
+  variant: 'secondary' | 'danger'
+}[] = [
+  {
+    id: 'refresh_all_tanks',
+    label: 'Refresh All Tanks (Clear Stale)',
+    loadingLabel: 'Refreshing tanks…',
+    description: 'Send fresh simulated readings to Fresh, Grey & Recovered tanks',
+    variant: 'secondary',
+  },
+  {
+    id: 'low_water_shortage',
+    label: 'Low Water Shortage',
+    loadingLabel: 'Applying shortage…',
+    description: 'Drop Fresh tank below reserve for forecasting & supplier planning',
+    variant: 'secondary',
+  },
+  {
+    id: 'leak_detected',
+    label: 'Leak Detected',
+    loadingLabel: 'Triggering leak…',
+    description: 'Create critical simulated leak incident & engage safety lock',
+    variant: 'danger',
+  },
+  {
+    id: 'recovery_ready',
+    label: 'Recovery Ready',
+    loadingLabel: 'Preparing tanks…',
+    description: 'Fill Grey tank (~80%) & ensure Recovered tank headroom (~20%)',
+    variant: 'secondary',
+  },
+]
+
 export function LiveRecoveryAndSimPanel() {
   const navigate = useNavigate()
   const { activeSite, syntheticPreviewMode, signOut } = useAuth()
@@ -47,10 +86,13 @@ export function LiveRecoveryAndSimPanel() {
     setOffset,
     retry,
     triggering,
+    activeScenario,
     simError,
     simResult,
+    scenarioFeedback,
     lastPumpCommand,
     submitSimulationEvent,
+    runDemoScenario,
     enqueueSimulatedRecoveryStart,
   } = useLiveRecoveryAndSim()
 
@@ -59,6 +101,11 @@ export function LiveRecoveryAndSimPanel() {
   const [selectedPumpId, setSelectedPumpId] = useState<string>('')
   const [litersInput, setLitersInput] = useState('25')
   const [confirmingSim, setConfirmingSim] = useState(false)
+  const [lastSimTarget, setLastSimTarget] = useState<{
+    tank: string | null
+    pump: string | null
+    liters: number | null
+  }>({ tank: null, pump: null, liters: null })
 
   if (syntheticPreviewMode) {
     return null
@@ -93,6 +140,11 @@ export function LiveRecoveryAndSimPanel() {
 
   const handleConfirmSim = async () => {
     if (!canConfirm) return
+    setLastSimTarget({
+      tank: needsTank ? (tanks.find((tk) => tk.id === effectiveTankId)?.name ?? null) : null,
+      pump: needsPump ? (pumps.find((pm) => pm.id === effectivePumpId)?.name ?? null) : null,
+      liters: allowsLiters ? parsedLiters : null,
+    })
     const ok = await submitSimulationEvent({
       type: eventType,
       tank_id: needsTank ? effectiveTankId || null : null,
@@ -158,6 +210,66 @@ export function LiveRecoveryAndSimPanel() {
               </div>
             )}
           </div>
+
+          {/* Quick Demo Scenarios Bar (Simulation Only) */}
+          <div className="rounded-xl border border-indigo-200/80 bg-white/80 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-indigo-950">
+                  Quick Demo Scenarios (Simulation Only)
+                </h4>
+                <p className="mt-0.5 text-[11px] text-slate-600">
+                  1-click simulated telemetry presets — strictly isolated to this simulation site.
+                </p>
+              </div>
+              <StatusBadge status="simulated" label="Simulated" />
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {QUICK_DEMO_SCENARIOS.map((sc) => {
+                const isRunningThis = activeScenario === sc.id
+                return (
+                  <AppButton
+                    key={sc.id}
+                    variant={sc.variant}
+                    disabled={triggering}
+                    title={sc.description}
+                    onClick={() => {
+                      setConfirmingSim(false)
+                      void runDemoScenario(sc.id)
+                    }}
+                  >
+                    {isRunningThis ? sc.loadingLabel : sc.label}
+                  </AppButton>
+                )
+              })}
+            </div>
+          </div>
+
+          {scenarioFeedback && (
+            <div
+              role="status"
+              className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold">
+                  Scenario applied: {scenarioFeedback.label}
+                </span>
+                <StatusBadge status="simulated" label="Simulated" />
+              </div>
+              <p className="mt-1.5 text-emerald-900">{scenarioFeedback.summary}</p>
+              <p className="mt-1 text-[11px] text-emerald-800/80">
+                {scenarioFeedback.stepsCompleted} simulated event
+                {scenarioFeedback.stepsCompleted === 1 ? '' : 's'} recorded ·{' '}
+                {formatPktTime(scenarioFeedback.completedAtUtc)}
+              </p>
+              {scenarioFeedback.warningNote && (
+                <p className="mt-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
+                  {scenarioFeedback.warningNote}
+                </p>
+              )}
+            </div>
+          )}
 
           {lastPumpCommand && (
             <div className="rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900">
@@ -283,14 +395,43 @@ export function LiveRecoveryAndSimPanel() {
             </div>
           )}
           {simResult && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-900">
-              Event <span className="font-semibold">{simResult.type}</span> accepted at{' '}
-              {formatPktTime(simResult.server_utc)} (mode: {simResult.mode ?? 'simulation'}).
-              {simResult.summary && Object.keys(simResult.summary).length > 0 && (
-                <pre className="mt-1.5 overflow-x-auto rounded bg-white/80 p-1.5 font-mono text-[10px] text-slate-800">
-                  {JSON.stringify(simResult.summary, null, 2)}
-                </pre>
-              )}
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold capitalize">
+                  {simResult.type.replace(/_/g, ' ')} accepted
+                </span>
+                <StatusBadge status="simulated" label="Simulated" />
+              </div>
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+                {lastSimTarget.tank && (
+                  <div>
+                    <dt className="text-[11px] text-emerald-800/70">Target tank</dt>
+                    <dd className="font-medium">{lastSimTarget.tank}</dd>
+                  </div>
+                )}
+                {lastSimTarget.pump && (
+                  <div>
+                    <dt className="text-[11px] text-emerald-800/70">Target pump</dt>
+                    <dd className="font-medium">{lastSimTarget.pump}</dd>
+                  </div>
+                )}
+                {lastSimTarget.liters !== null && (
+                  <div>
+                    <dt className="text-[11px] text-emerald-800/70">Liters</dt>
+                    <dd className="font-medium">{lastSimTarget.liters} L</dd>
+                  </div>
+                )}
+                <div>
+                  <dt className="text-[11px] text-emerald-800/70">Time</dt>
+                  <dd className="font-medium">{formatPktTime(simResult.server_utc)}</dd>
+                </div>
+                {humanizeRecord(simResult.summary, 6).map((f) => (
+                  <div key={f.label}>
+                    <dt className="text-[11px] text-emerald-800/70">{f.label}</dt>
+                    <dd className="font-medium">{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           )}
         </div>
@@ -302,14 +443,14 @@ export function LiveRecoveryAndSimPanel() {
           {t('liveRecovery')} ({recoveryRuns.length})
         </h3>
 
-        {isLoading && (
+        {isLoading && recoveryRuns.length === 0 && (
           <div className="space-y-2" aria-busy="true">
             <div className="h-14 animate-pulse rounded-xl bg-slate-100" />
             <div className="h-14 animate-pulse rounded-xl bg-slate-100" />
           </div>
         )}
 
-        {!isLoading && error && (
+        {!(isLoading && recoveryRuns.length === 0) && error && (
           <div
             role="alert"
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
@@ -331,12 +472,12 @@ export function LiveRecoveryAndSimPanel() {
           <p className="text-sm text-slate-500">{t('recEmptyRuns')}</p>
         )}
 
-        {!isLoading && !error && recoveryRuns.length > 0 && (
+        {!error && recoveryRuns.length > 0 && (
           <div className="space-y-2">
             {recoveryRuns.map((run) => (
               <div
                 key={run.id}
-                className="rounded-xl border border-slate-200 p-3 text-xs"
+                className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono font-semibold text-slate-900">
