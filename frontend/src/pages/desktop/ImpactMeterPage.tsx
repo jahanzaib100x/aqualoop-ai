@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import MaterialIcon from '../../components/MaterialIcon'
 import StatusBadge from '../../components/StatusBadge'
 import { useAuth } from '../../hooks/useAuthContext'
+import { useVoiceActionListener } from '../../hooks/useVoiceActionListener'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
 import { getSiteReports, getSuppliers } from '../../services/aqualoopApi'
 import type { SiteReportResponse, SupplierOut } from '../../types/api'
@@ -384,6 +385,7 @@ export default function ImpactMeterPage() {
   const [liveReport24h, setLiveReport24h] = useState<SiteReportResponse | null>(null)
   const [suppliers, setSuppliers] = useState<SupplierOut[]>([])
   const [isLoadingLive, setIsLoadingLive] = useState(false)
+  const [refreshTick, setRefreshTick] = useState(0)
 
   const tourTimersRef = useRef<number[]>([])
 
@@ -422,6 +424,15 @@ export default function ImpactMeterPage() {
     }, 7700)
     tourTimersRef.current.push(doneId)
   }
+
+  useVoiceActionListener({
+    RUN_IMPACT_TOUR: () => {
+      startImpactTour()
+    },
+    REFRESH_DATA: () => {
+      setRefreshTick((prev) => prev + 1)
+    },
+  })
 
   const handleManualScaleSelect = (scale: ScalePresetId) => {
     if (isTourPlaying) stopImpactTour()
@@ -471,7 +482,7 @@ export default function ImpactMeterPage() {
     return () => {
       cancelled = true
     }
-  }, [isLive, activeSite, session?.access_token])
+  }, [isLive, activeSite, session?.access_token, refreshTick])
 
   // Determine grounded daily recovery baseline strictly for the active site (never mixing real & sim)
   const liveRecovered24h = Math.max(0, Number(liveReport24h?.verified_recovered_liters ?? 0))

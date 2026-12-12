@@ -392,3 +392,74 @@ def test_voice_assistant_logs_redacted_exception_type_and_message_on_failure(
     assert "503 UNAVAILABLE: upstream vertex timeout" in log_text
     assert "[REDACTED]" in log_text
 
+
+@pytest.mark.parametrize(
+    ("requested_action", "current_route", "expected_action", "expected_route"),
+    [
+        ("RUN_AI_CHECK", "/", "RUN_AI_CHECK", "/ai-operations"),
+        ("RUN_INTERACTIVE_DEMO", "/", "RUN_INTERACTIVE_DEMO", "/how-it-works"),
+        ("RUN_INTERACTIVE_DEMO", "/home", "RUN_INTERACTIVE_DEMO", "/home/how-it-works"),
+        ("RUN_IMPACT_TOUR", "/", "RUN_IMPACT_TOUR", "/impact-meter"),
+        ("RUN_IMPACT_TOUR", "/home", "RUN_IMPACT_TOUR", "/home/impact-meter"),
+        ("REFRESH_DATA", "/reports", "REFRESH_DATA", None),
+    ],
+)
+def test_voice_assistant_trigger_ui_action_canonical_actions_and_logging(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+    requested_action: str,
+    current_route: str,
+    expected_action: str,
+    expected_route: str | None,
+) -> None:
+    fake_vertex_key = "AQ.VertexActionBridgeTestKey012345"
+    settings = _minimal_settings(
+        google_genai_use_vertexai=True,
+        google_api_key=fake_vertex_key,
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    class _FakeModels:
+        def generate_content(self, **kwargs: Any) -> Any:
+            tools_by_name = {fn.__name__: fn for fn in kwargs["config"].tools}
+            assert "trigger_ui_action" in tools_by_name
+            action_res = tools_by_name["trigger_ui_action"](action=requested_action)
+            assert action_res == {
+                "ui_action": expected_action,
+                "route": expected_route,
+            }
+            # Ensure a subsequent navigation call does not downgrade a specific UI action.
+            if expected_route is not None:
+                tools_by_name["trigger_ui_navigation"](route=expected_route)
+            return SimpleNamespace(text="", function_calls=[])
+
+    class _FakeGenAIClient:
+        def __init__(self, **kwargs: Any) -> None:
+            self.models = _FakeModels()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeGenAIClient)
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("action.webm", b"webm-audio-bytes", "audio/webm;codecs=opus")},
+            data={"current_route": current_route, "language": "en"},
+        )
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["ui_action"] == expected_action
+    assert body["route"] == expected_route
+    assert body["reply"]
+    assert any(tc["name"] == "trigger_ui_action" for tc in body["tool_calls"])
+
+    log_text = isolated_exec_log.read_text(encoding="utf-8")
+    assert fake_vertex_key not in log_text
+    assert f"[BACKEND] [TOOL] trigger_ui_action(action={requested_action}" in log_text
+    assert f"ui_action={expected_action}" in log_text
+
+

@@ -1,6 +1,7 @@
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { useLiveSettings } from '../hooks/useLiveSettings'
+import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
 import { humanizeLabel } from '../utils/humanize'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
@@ -12,6 +13,15 @@ export function LiveSettingsPanel() {
   const { t } = useLanguage()
   const { settings, siteState, isLoading, error, errorStatus, retry } =
     useLiveSettings()
+
+  useVoiceActionListener(
+    {
+      REFRESH_DATA: () => {
+        retry()
+      },
+    },
+    Boolean(session && activeSite && activeSite.role === 'manager'),
+  )
 
   if (!session || !activeSite) {
     return null

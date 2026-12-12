@@ -1,6 +1,7 @@
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { useLiveWaterNetwork } from '../hooks/useLiveWaterNetwork'
+import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
 import type { DeviceOut, PumpStateOut } from '../types/api'
 import { humanizeLabel } from '../utils/humanize'
 import { formatPktTime } from '../utils/time'
@@ -59,6 +60,15 @@ export function LiveWaterNetworkPanel() {
     errorStatus,
     retry,
   } = useLiveWaterNetwork()
+
+  useVoiceActionListener(
+    {
+      REFRESH_DATA: () => {
+        retry()
+      },
+    },
+    Boolean(session && activeSite),
+  )
 
   if (!session || !activeSite) {
     return null

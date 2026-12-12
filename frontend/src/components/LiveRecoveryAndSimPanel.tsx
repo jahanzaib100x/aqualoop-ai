@@ -7,6 +7,7 @@ import {
   type SimulationEventType,
   useLiveRecoveryAndSim,
 } from '../hooks/useLiveRecoveryAndSim'
+import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
 import { humanizeLabel, humanizeRecord } from '../utils/humanize'
 import { DIGITAL_TWIN_SUBTITLE, getSiteDisplayLabel } from '../utils/siteSelection'
 import { formatPktTime } from '../utils/time'
@@ -98,6 +99,15 @@ export function LiveRecoveryAndSimPanel() {
     runDemoScenario,
     enqueueSimulatedRecoveryStart,
   } = useLiveRecoveryAndSim()
+
+  useVoiceActionListener(
+    {
+      REFRESH_DATA: () => {
+        retry()
+      },
+    },
+    !syntheticPreviewMode,
+  )
 
   const [eventType, setEventType] = useState<SimulationEventType>('consume')
   const [selectedTankId, setSelectedTankId] = useState<string>('')

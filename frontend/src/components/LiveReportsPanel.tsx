@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { type ReportRangePreset, useLiveReports } from '../hooks/useLiveReports'
+import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
 import type { SiteReportResponse, SupplierOut } from '../types/api'
 import { humanizeLabel } from '../utils/humanize'
 import { DIGITAL_TWIN_SUBTITLE, getSiteDisplayLabel } from '../utils/siteSelection'
@@ -248,6 +249,15 @@ export function LiveReportsPanel() {
     setCustomTo,
     retry,
   } = useLiveReports()
+
+  useVoiceActionListener(
+    {
+      REFRESH_DATA: () => {
+        retry()
+      },
+    },
+    Boolean(session && activeSite),
+  )
 
   const activeRangeLabel =
     RANGE_OPTIONS.find((opt) => opt.id === range)?.plainLabel ?? 'Selected Period'

@@ -8,6 +8,11 @@ import {
   sendVoiceAssistantAudio,
   type VoiceAssistantResponse,
 } from '../services/voiceApi'
+import {
+  dispatchVoiceUiAction,
+  isVoiceUiAction,
+  queuePendingVoiceAction,
+} from '../utils/voiceActions'
 import MaterialIcon from './MaterialIcon'
 
 type VoiceAssistantStatus = 'idle' | 'listening' | 'processing'
@@ -52,11 +57,19 @@ export function FloatingVoiceAssistant({
   const streamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const dismissTimerRef = useRef<number | null>(null)
+  const actionTimerRef = useRef<number | null>(null)
 
   const clearDismissTimer = useCallback(() => {
     if (dismissTimerRef.current !== null) {
       window.clearTimeout(dismissTimerRef.current)
       dismissTimerRef.current = null
+    }
+  }, [])
+
+  const clearActionTimer = useCallback(() => {
+    if (actionTimerRef.current !== null) {
+      window.clearTimeout(actionTimerRef.current)
+      actionTimerRef.current = null
     }
   }, [])
 
@@ -93,20 +106,49 @@ export function FloatingVoiceAssistant({
       setLastLatencyMs(data.latency_ms)
       setErrorMessage(null)
 
-      if (data.ui_action === 'NAVIGATE' && data.route) {
+      const targetRoute = data.route || null
+      const didNavigate = Boolean(targetRoute && targetRoute !== location.pathname)
+
+      if (didNavigate && targetRoute) {
         void recordFrontendExecutionLog({
           event: 'voice_ui_navigate',
-          route: data.route,
-          details: `from=${location.pathname} tools=${data.tool_calls.length}`,
+          route: targetRoute,
+          details: `from=${location.pathname} action=${data.ui_action || 'NAVIGATE'} tools=${data.tool_calls.length}`,
           level: 'INFO',
         })
-        navigate(data.route)
+        navigate(targetRoute)
+      }
+
+      if (isVoiceUiAction(data.ui_action)) {
+        const uiAction = data.ui_action
+        const effectiveRoute = targetRoute || location.pathname
+        clearActionTimer()
+        queuePendingVoiceAction(uiAction)
+
+        const fireAction = () => {
+          dispatchVoiceUiAction(uiAction)
+          void recordFrontendExecutionLog({
+            event: 'voice_ui_action_dispatched',
+            route: effectiveRoute,
+            details: `action=${uiAction} navigated=${didNavigate}`,
+            level: 'INFO',
+          })
+        }
+
+        if (didNavigate) {
+          actionTimerRef.current = window.setTimeout(() => {
+            actionTimerRef.current = null
+            fireAction()
+          }, 150)
+        } else {
+          fireAction()
+        }
       }
 
       void recordFrontendExecutionLog({
         event: 'voice_reply_received',
-        route: data.route || location.pathname,
-        details: `latency_ms=${data.latency_ms} tool_calls=${data.tool_calls.length}`,
+        route: targetRoute || location.pathname,
+        details: `action=${data.ui_action || 'NONE'} latency_ms=${data.latency_ms} tool_calls=${data.tool_calls.length}`,
         level: 'INFO',
       })
 
@@ -118,7 +160,7 @@ export function FloatingVoiceAssistant({
         setLastLatencyMs(null)
       }, 9000)
     },
-    [clearDismissTimer, location.pathname, navigate, speakReply],
+    [clearActionTimer, clearDismissTimer, location.pathname, navigate, speakReply],
   )
 
   const startRecording = useCallback(async () => {
@@ -281,6 +323,7 @@ export function FloatingVoiceAssistant({
   useEffect(() => {
     return () => {
       clearDismissTimer()
+      clearActionTimer()
       try {
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
           mediaRecorderRef.current.stop()
@@ -290,7 +333,7 @@ export function FloatingVoiceAssistant({
       }
       stopMediaTracks()
     }
-  }, [clearDismissTimer, stopMediaTracks])
+  }, [clearActionTimer, clearDismissTimer, stopMediaTracks])
 
   const isListening = status === 'listening'
   const isProcessing = status === 'processing'

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { useLiveDashboardData } from '../hooks/useLiveDashboardData'
+import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
 import type { DeviceOut, PumpStateOut } from '../types/api'
 import { humanizeLabel } from '../utils/humanize'
 import { DIGITAL_TWIN_SUBTITLE, getSiteDisplayLabel } from '../utils/siteSelection'
@@ -84,6 +85,16 @@ export function LiveDashboardPanel() {
     setDismissedIncidentsBanner(false)
     setDismissedStaleBanner(false)
   }, [activeSite?.id])
+
+  useVoiceActionListener(
+    {
+      REFRESH_DATA: () => {
+        retry()
+        void refreshSites()
+      },
+    },
+    !syntheticPreviewMode,
+  )
 
   if (syntheticPreviewMode) {
     return null

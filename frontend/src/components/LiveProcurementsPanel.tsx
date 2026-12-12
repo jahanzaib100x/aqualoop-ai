@@ -5,6 +5,7 @@ import {
   type ProcurementStatusFilter,
   useLiveProcurements,
 } from '../hooks/useLiveProcurements'
+import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
 import { humanizeLabel } from '../utils/humanize'
 import { DIGITAL_TWIN_SUBTITLE } from '../utils/siteSelection'
 import { formatPktTime } from '../utils/time'
@@ -58,6 +59,15 @@ export function LiveProcurementsPanel() {
   const [decisionNote, setDecisionNote] = useState('')
   const [pendingDecision, setPendingDecision] = useState<'approve' | 'reject' | null>(
     null,
+  )
+
+  useVoiceActionListener(
+    {
+      REFRESH_DATA: () => {
+        retry()
+      },
+    },
+    !syntheticPreviewMode && (!activeSite || activeSite.role === 'manager'),
   )
 
   if (syntheticPreviewMode) {

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { type AgentTrigger, useLiveAgentRuns } from '../hooks/useLiveAgentRuns'
+import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
 import {
   cleanAgentSummary,
   humanizeLabel,
@@ -49,6 +50,22 @@ export function LiveAgentRunsPanel() {
 
   const [selectedTrigger, setSelectedTrigger] =
     useState<AgentTrigger>('manual_review')
+
+  const isManagerLive = !syntheticPreviewMode && Boolean(activeSite) && activeSite?.role === 'manager'
+
+  useVoiceActionListener(
+    {
+      RUN_AI_CHECK: () => {
+        if (!creating && activeSite) {
+          void triggerRun(selectedTrigger)
+        }
+      },
+      REFRESH_DATA: () => {
+        retry()
+      },
+    },
+    isManagerLive,
+  )
 
   if (syntheticPreviewMode) {
     return null

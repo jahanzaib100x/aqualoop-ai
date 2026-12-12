@@ -5,6 +5,7 @@ import {
   type IncidentStatusFilter,
   useLiveIncidents,
 } from '../hooks/useLiveIncidents'
+import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
 import type { IncidentManagerOut, IncidentResidentOut } from '../types/api'
 import {
   buildIncidentExplanation,
@@ -48,6 +49,15 @@ export function LiveIncidentsPanel() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [resolutionNote, setResolutionNote] = useState('')
   const [confirmingResolve, setConfirmingResolve] = useState(false)
+
+  useVoiceActionListener(
+    {
+      REFRESH_DATA: () => {
+        retry()
+      },
+    },
+    !syntheticPreviewMode,
+  )
 
   if (syntheticPreviewMode) {
     return null

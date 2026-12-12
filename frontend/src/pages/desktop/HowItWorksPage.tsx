@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import AppButton from '../../components/AppButton'
 import MaterialIcon from '../../components/MaterialIcon'
 import StatusBadge from '../../components/StatusBadge'
+import { useVoiceActionListener } from '../../hooks/useVoiceActionListener'
 
 type DemoPhase =
   | 'idle'
@@ -441,6 +442,12 @@ export default function HowItWorksPage() {
       ])
     })
   }
+
+  useVoiceActionListener({
+    RUN_INTERACTIVE_DEMO: () => {
+      runInteractiveDemo()
+    },
+  })
 
   const greyLiters = Math.round((78 - transferredLiters) * 10) / 10
   const recoveredLiters = Math.round((26 + transferredLiters) * 10) / 10

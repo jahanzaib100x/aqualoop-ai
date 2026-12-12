@@ -111,20 +111,64 @@ _ROUTE_ALIASES: dict[str, str] = {
     "mobile profile": "/home/profile",
 }
 
+CANONICAL_UI_ACTIONS: dict[str, str | None] = {
+    "RUN_AI_CHECK": "/ai-operations",
+    "RUN_INTERACTIVE_DEMO": "/how-it-works",
+    "RUN_IMPACT_TOUR": "/impact-meter",
+    "REFRESH_DATA": None,
+}
+
+_UI_ACTION_ALIASES: dict[str, str] = {
+    "RUN_AI_CHECK": "RUN_AI_CHECK",
+    "AI_CHECK": "RUN_AI_CHECK",
+    "TRIGGER_AI_CHECK": "RUN_AI_CHECK",
+    "START_AI_CHECK": "RUN_AI_CHECK",
+    "RUN_AGENT_CHECK": "RUN_AI_CHECK",
+    "RUN_INTERACTIVE_DEMO": "RUN_INTERACTIVE_DEMO",
+    "INTERACTIVE_DEMO": "RUN_INTERACTIVE_DEMO",
+    "START_INTERACTIVE_DEMO": "RUN_INTERACTIVE_DEMO",
+    "RUN_DEMO": "RUN_INTERACTIVE_DEMO",
+    "START_DEMO": "RUN_INTERACTIVE_DEMO",
+    "RUN_IMPACT_TOUR": "RUN_IMPACT_TOUR",
+    "IMPACT_TOUR": "RUN_IMPACT_TOUR",
+    "RUN_IMPACT_METER_TOUR": "RUN_IMPACT_TOUR",
+    "START_IMPACT_TOUR": "RUN_IMPACT_TOUR",
+    "START_IMPACT_METER_TOUR": "RUN_IMPACT_TOUR",
+    "IMPACT_METER_TOUR": "RUN_IMPACT_TOUR",
+    "REFRESH_DATA": "REFRESH_DATA",
+    "REFRESH": "REFRESH_DATA",
+    "RELOAD": "REFRESH_DATA",
+    "RELOAD_DATA": "REFRESH_DATA",
+    "SYNC_DATA": "REFRESH_DATA",
+}
+
+_UI_ACTION_DEFAULT_REPLIES: dict[str, str] = {
+    "RUN_AI_CHECK": "Opening AI Operations and running an AI check now.",
+    "RUN_INTERACTIVE_DEMO": "Opening How It Works and starting the interactive demo.",
+    "RUN_IMPACT_TOUR": "Opening the Impact Meter and starting the guided tour.",
+    "REFRESH_DATA": "Refreshing the live data on this screen now.",
+}
+
 VOICE_SYSTEM_INSTRUCTION = """You are the AquaLoop AI Voice Assistant for smart circular water management.
 
 Listen to the user's spoken audio request and respond concisely (1-3 clear spoken sentences suitable for text-to-speech).
 
-You have 3 tools:
-1. `trigger_ui_navigation(route)` — Use when the user asks to open, view, show, or go to a screen.
+You have 4 tools:
+1. `trigger_ui_action(action, route?)` — ALWAYS use this tool when the user asks to perform an in-page UI action:
+   - `"RUN_AI_CHECK"` (default route: `/ai-operations`) — when the user asks to "run AI check", "trigger AI check", "run the agent", or "run water intelligence check".
+   - `"RUN_INTERACTIVE_DEMO"` (default route: `/how-it-works`) — when the user asks to "run interactive demo", "start demo", or "play the circular demo".
+   - `"RUN_IMPACT_TOUR"` (default route: `/impact-meter`) — when the user asks to "run impact meter tour", "start impact tour", or "play the impact tour".
+   - `"REFRESH_DATA"` (route: null — refreshes the currently active screen) — when the user asks to "refresh", "reload", or "update data".
+   IMPORTANT: When the user requests any of these actions, call `trigger_ui_action` directly instead of only reading back status text from `check_aqualoop_status`.
+2. `trigger_ui_navigation(route)` — Use ONLY for pure screen navigation when no in-page action is requested.
    Valid desktop routes: `/`, `/water-network`, `/supply`, `/ai-operations`, `/incidents`, `/circular-recovery`, `/reports`, `/impact-meter`, `/how-it-works`, `/settings`.
    Valid mobile routes (when the user is on `/home`): `/home`, `/home/water`, `/home/updates`, `/home/impact-meter`, `/home/how-it-works`, `/home/profile`.
-2. `check_aqualoop_status(focus)` — Use when the user asks about tank levels, water status, recovery status, open incidents, or overall system health. `focus` can be `"overview"`, `"tanks"`, `"recovery"`, `"incidents"`, or `"system"`.
-3. `run_aqualoop_task(task, note)` — Use when the user asks to trigger an AI check, verify recovery status, review incidents, or run a water intelligence check. `task` can be `"ai_check"`, `"recovery_check"`, `"tank_audit"`, or `"incident_review"`.
+3. `check_aqualoop_status(focus)` — Use when the user specifically asks a question about tank levels, water status, recovery status, open incidents, or overall system health. `focus` can be `"overview"`, `"tanks"`, `"recovery"`, `"incidents"`, or `"system"`.
+4. `run_aqualoop_task(task, note)` — Use for secondary backend audit logging (`"recovery_check"`, `"tank_audit"`, `"incident_review"`) when no direct UI button action applies.
 
 Rules:
 - Never fabricate sensor liters, telemetry readings, or claim a physical pump was started autonomously.
-- If the user asks to navigate AND check something, you may call both relevant tools.
+- For "Run AI Check", "Run Interactive Demo", "Run Impact Meter Tour", or "Refresh", ALWAYS invoke `trigger_ui_action` so the frontend UI executes the real button handler.
 - Keep your final spoken reply concise, natural, and accurate based strictly on tool results.
 """
 
@@ -156,6 +200,24 @@ def _should_fallback_voice_model(exc: Exception) -> bool:
             "UNSUPPORTED",
         )
     )
+
+
+def resolve_ui_action(raw_action: str) -> str:
+    """Normalize a spoken or model-supplied UI action name to a canonical AquaLoop UI action."""
+    normalized = raw_action.strip().upper().replace("-", "_").replace(" ", "_")
+    while "__" in normalized:
+        normalized = normalized.replace("__", "_")
+    if normalized in _UI_ACTION_ALIASES:
+        return _UI_ACTION_ALIASES[normalized]
+    if "DEMO" in normalized:
+        return "RUN_INTERACTIVE_DEMO"
+    if "TOUR" in normalized or "IMPACT" in normalized:
+        return "RUN_IMPACT_TOUR"
+    if "AI" in normalized or "AGENT" in normalized:
+        return "RUN_AI_CHECK"
+    if "REFRESH" in normalized or "RELOAD" in normalized or "SYNC" in normalized:
+        return "REFRESH_DATA"
+    return normalized or "REFRESH_DATA"
 
 
 def resolve_frontend_route(raw_route: str, *, current_route: str | None = None) -> str:
@@ -373,13 +435,52 @@ async def process_voice_command(
     nav_route: str | None = None
     tool_calls: list[VoiceToolCallRecord] = []
 
+    def trigger_ui_action(action: str, route: str | None = None) -> dict[str, Any]:
+        """Trigger an in-page AquaLoop frontend action (RUN_AI_CHECK, RUN_INTERACTIVE_DEMO, RUN_IMPACT_TOUR, or REFRESH_DATA)."""
+        nonlocal ui_action, nav_route
+        canonical_action = resolve_ui_action(action)
+        if canonical_action not in CANONICAL_UI_ACTIONS:
+            canonical_action = "REFRESH_DATA"
+
+        default_route = CANONICAL_UI_ACTIONS[canonical_action]
+        explicit_route = route.strip() if isinstance(route, str) and route.strip() else None
+        target_route = explicit_route if explicit_route is not None else default_route
+        resolved_route = (
+            resolve_frontend_route(target_route, current_route=current_route)
+            if target_route is not None
+            else None
+        )
+
+        ui_action = canonical_action
+        nav_route = resolved_route
+        result = {"ui_action": canonical_action, "route": resolved_route}
+        sys_logger.info(
+            "[BACKEND] [TOOL] trigger_ui_action(action=%s, route=%s) -> action=%s route=%s",
+            sanitize_log_line(str(action), max_length=80),
+            sanitize_log_line(str(route or "default"), max_length=80),
+            canonical_action,
+            resolved_route or "CURRENT",
+        )
+        tool_calls.append(
+            VoiceToolCallRecord(
+                name="trigger_ui_action",
+                args={"action": canonical_action, "route": resolved_route},
+                result=result,
+            )
+        )
+        return result
+
     def trigger_ui_navigation(route: str) -> dict[str, Any]:
         """Navigate the AquaLoop frontend UI to a requested dashboard or screen route."""
         nonlocal ui_action, nav_route
         resolved = resolve_frontend_route(route, current_route=current_route)
         result = {"ui_action": "NAVIGATE", "route": resolved}
-        ui_action = "NAVIGATE"
-        nav_route = resolved
+        # Do not downgrade a specific in-page UI action (e.g. RUN_AI_CHECK) to generic NAVIGATE.
+        if ui_action is None:
+            ui_action = "NAVIGATE"
+            nav_route = resolved
+        elif nav_route is None and ui_action != "REFRESH_DATA":
+            nav_route = resolved
         sys_logger.info(
             "[BACKEND] [TOOL] trigger_ui_navigation(route=%s) -> %s",
             sanitize_log_line(str(route), max_length=80),
@@ -491,6 +592,7 @@ async def process_voice_command(
         return result
 
     tool_registry: dict[str, Callable[..., dict[str, Any]]] = {
+        "trigger_ui_action": trigger_ui_action,
         "trigger_ui_navigation": trigger_ui_navigation,
         "check_aqualoop_status": check_aqualoop_status,
         "run_aqualoop_task": run_aqualoop_task,
@@ -520,7 +622,12 @@ async def process_voice_command(
         audio_part = types.Part.from_bytes(data=audio_bytes, mime_type=clean_mime_type)
         config = types.GenerateContentConfig(
             system_instruction=VOICE_SYSTEM_INSTRUCTION,
-            tools=[trigger_ui_navigation, check_aqualoop_status, run_aqualoop_task],
+            tools=[
+                trigger_ui_action,
+                trigger_ui_navigation,
+                check_aqualoop_status,
+                run_aqualoop_task,
+            ],
             temperature=0.2,
         )
         try:
@@ -597,7 +704,9 @@ async def process_voice_command(
 
     reply_text = (getattr(response, "text", None) or "").strip()
     if not reply_text:
-        if ui_action == "NAVIGATE" and nav_route:
+        if ui_action in _UI_ACTION_DEFAULT_REPLIES:
+            reply_text = _UI_ACTION_DEFAULT_REPLIES[ui_action]
+        elif ui_action == "NAVIGATE" and nav_route:
             label = CANONICAL_ROUTES.get(nav_route, nav_route)
             reply_text = f"Opening {label}."
         elif tool_calls:
