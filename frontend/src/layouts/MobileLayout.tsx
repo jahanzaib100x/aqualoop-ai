@@ -144,14 +144,14 @@ export default function MobileLayout() {
                 onClick={handleSwitchToManagerConsole}
                 className="px-sm py-0.5 rounded-full text-ink-secondary hover:text-ink-primary font-label text-label-md transition-colors cursor-pointer"
               >
-                Control · manager
+                Control · Operations Manager
               </button>
               <button
                 type="button"
                 className="px-sm py-0.5 rounded-full bg-nav-active text-ink-primary font-label text-label-md"
                 aria-current="true"
               >
-                Home · resident
+                Home · Household User
               </button>
             </div>
           </>
@@ -162,7 +162,7 @@ export default function MobileLayout() {
       <div className="w-full sm:max-w-[480px] md:max-w-[560px] flex-1 bg-shell-bg sm:rounded-xl sm:border sm:border-card-border flex flex-col min-h-[calc(100vh-44px)] sm:min-h-[840px]">
         <MobileHeader />
 
-        <main className="flex-1 p-md flex flex-col">
+        <main className="flex-1 p-md flex flex-col overflow-x-hidden">
           <div key={location.pathname} className="page-enter flex flex-col gap-md flex-1">
             <Outlet />
           </div>

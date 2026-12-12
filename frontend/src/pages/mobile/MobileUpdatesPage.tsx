@@ -45,7 +45,7 @@ export default function MobileUpdatesPage() {
     <>
       {/* Page Context & Timestamp */}
       <div className="flex items-center justify-between gap-sm px-xs">
-        <h1 className="font-headline text-headline-sm text-ink-primary">Resident Updates</h1>
+        <h1 className="font-headline text-headline-sm text-ink-primary">Household Updates</h1>
         <span className="font-mono text-[12px] text-ink-secondary tabular-nums">
           {site.mode === 'simulation' ? 'Latest 09:53' : 'Latest 14:59 PKT'}
         </span>

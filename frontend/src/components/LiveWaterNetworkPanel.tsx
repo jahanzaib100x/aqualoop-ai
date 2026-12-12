@@ -84,7 +84,7 @@ export function LiveWaterNetworkPanel() {
             />
             <StatusBadge
               status={isManager ? 'info' : 'muted'}
-              label={isManager ? 'Manager' : 'Resident (Read-Only)'}
+              label={isManager ? 'Operations Manager' : 'Household User (Read-Only)'}
             />
           </div>
           <p className="mt-1 text-xs text-slate-500">

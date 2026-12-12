@@ -141,8 +141,8 @@ export default function DesktopLayout() {
                   {!activeSite
                     ? 'Loading role'
                     : effectiveRole === 'manager'
-                      ? 'Manager'
-                      : 'Resident · Read-Only'}
+                      ? 'Operations Manager'
+                      : 'Household User · Read-Only'}
                 </span>
                 {user?.email ? ` · ${user.email.split('@')[0]}` : ''}
               </span>
@@ -208,7 +208,7 @@ export default function DesktopLayout() {
                       : 'text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
-                  Manager
+                  Operations Manager
                 </button>
                 <button
                   type="button"
@@ -219,7 +219,7 @@ export default function DesktopLayout() {
                       : 'text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
-                  Resident (Read-Only)
+                  Household User (Read-Only)
                 </button>
               </div>
 
@@ -269,7 +269,7 @@ export default function DesktopLayout() {
               <div className="flex items-center gap-sm">
                 <MaterialIcon name="visibility" className="text-[16px] text-status-cyan" />
                 <span className="font-body text-body-md text-cta-surface">
-                  Resident read-only access active — manager approvals, incident mutations, supplier management, AI operations, and device diagnostics are restricted.
+                  Household User read-only access active — operations manager approvals, incident mutations, supplier management, AI operations, and device diagnostics are restricted.
                 </span>
               </div>
               <span className="px-2.5 py-0.5 rounded-full bg-card-elevated border border-card-border/80 font-sans text-xs font-medium tracking-normal text-status-cyan">
@@ -279,7 +279,7 @@ export default function DesktopLayout() {
           )}
 
           {/* Dashboard Content */}
-          <main className="w-full flex-1 p-lg flex flex-col">
+          <main className="w-full flex-1 p-lg flex flex-col overflow-x-hidden">
             <div key={location.pathname} className="page-enter flex flex-col gap-lg flex-1">
               <Outlet />
             </div>

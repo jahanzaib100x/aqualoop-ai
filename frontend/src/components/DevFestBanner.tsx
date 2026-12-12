@@ -19,7 +19,7 @@ export function DevFestBanner({ compact = false }: DevFestBannerProps) {
   return (
     <aside
       aria-label="DevFest Islamabad 2026 Promotion"
-      className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14] text-white shadow-md"
+      className="relative w-full overflow-hidden rounded-xl border border-indigo-400/20 bg-gradient-to-r from-[#0f172a] via-[#131d3a] to-[#0f172a] text-white shadow-md"
     >
       {/* 4-Color Google Top Accent Bar */}
       <div className="grid h-1 w-full grid-cols-4" aria-hidden="true">
@@ -139,7 +139,7 @@ export function DevFestBanner({ compact = false }: DevFestBannerProps) {
             href={DEVFEST_ISB_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FBBC05] px-5 py-2 font-sans text-xs sm:text-sm font-bold text-[#0b0d14] shadow-sm shadow-[#FBBC05]/25 transition-all duration-150 hover:bg-[#fcd34d] hover:shadow-md hover:shadow-[#FBBC05]/35 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#FBBC05]/70"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FBBC05] px-5 py-2 font-sans text-xs sm:text-sm font-bold text-[#0f172a] shadow-sm shadow-[#FBBC05]/25 transition-all duration-150 hover:bg-[#fcd34d] hover:shadow-md hover:shadow-[#FBBC05]/35 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#FBBC05]/70"
           >
             <span>Apply Now</span>
             <span aria-hidden="true">→</span>

@@ -24,7 +24,7 @@ export function LiveSettingsPanel() {
     return (
       <ManagerAccessOnlyCard
         sectionName="Settings"
-        description="Hostel managers control facility thresholds, device configurations, and site settings. Resident accounts have read-only access to water availability, recovery updates, incidents, and reports."
+        description="Operations Managers control facility thresholds, device configurations, and site settings. Household User accounts have read-only access to water availability, recovery updates, incidents, and reports."
       />
     )
   }
@@ -44,11 +44,11 @@ export function LiveSettingsPanel() {
               status={isSim ? 'simulated' : 'normal'}
               label={isSim ? 'Simulation Site' : 'Real Site'}
             />
-            <StatusBadge status="info" label="Manager" />
+            <StatusBadge status="info" label="Operations Manager" />
           </div>
           <p className="mt-1 text-xs text-slate-500">
             Live site configuration · Signed in as{' '}
-            <span className="font-medium text-slate-700">{user?.email ?? 'Manager'}</span>
+            <span className="font-medium text-slate-700">{user?.email ?? 'Operations Manager'}</span>
           </p>
         </div>
         <AppButton variant="secondary" onClick={retry}>

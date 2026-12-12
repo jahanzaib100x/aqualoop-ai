@@ -149,7 +149,7 @@ export default function DesktopSidebar() {
 
       <div className="hidden lg:flex flex-col gap-xs px-sm pt-md border-t border-card-border/50">
         <span className="font-sans text-xs font-medium tracking-normal text-ink-secondary">
-          {effectiveRole === 'manager' ? 'Manager Workspace' : 'Resident Read-Only'}
+          {effectiveRole === 'manager' ? 'Operations Manager Workspace' : 'Household User · Read-Only'}
         </span>
         <p className="font-body text-body-sm text-ink-muted">
           {isLive

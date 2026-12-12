@@ -58,7 +58,7 @@ export function LiveAgentRunsPanel() {
     return (
       <ManagerAccessOnlyCard
         sectionName="AI Operations"
-        description="Hostel managers run and review AI operational checks, forecasts, and procurement drafts here. Resident accounts have read-only access to water availability, tank levels, circular recovery, incidents, and reports."
+        description="Operations Managers run and review AI operational checks, forecasts, and procurement drafts here. Household User accounts have read-only access to water availability, tank levels, circular recovery, incidents, and reports."
       />
     )
   }

@@ -161,14 +161,14 @@ export default function SettingsPage() {
         <SurfaceCard variant="elevated">
           <div className="flex items-center justify-between gap-sm">
             <span className="font-mono text-mono-sm text-ink-secondary uppercase">
-              MANAGER CONFIGURATION &amp; DIAGNOSTICS RESTRICTED
+              OPERATIONS MANAGER CONFIGURATION &amp; DIAGNOSTICS RESTRICTED
             </span>
-            <StatusBadge label="Read-only resident" status="cyan" />
+            <StatusBadge label="Household User · Read-Only" status="cyan" />
           </div>
           <p className="font-body text-body-md text-cta-surface">
             Membership management (`GET /memberships`), device diagnostics (`GET /devices`),
             monitoring threshold updates (`PATCH /settings`), and audit logs are restricted to
-            building managers.
+            operations managers.
           </p>
         </SurfaceCard>
       ) : (
@@ -196,10 +196,10 @@ export default function SettingsPage() {
                   <li className="py-sm first:pt-xs flex flex-wrap items-start justify-between gap-sm">
                     <div className="flex flex-col gap-xs">
                       <span className="font-title text-title-md text-ink-primary">
-                        Building Manager (Example #01)
+                        Operations Manager (Example #01)
                       </span>
                       <span className="font-body text-sm text-cta-surface">
-                        Role: Building manager · Access: Authorized management &amp; approval
+                        Role: Operations Manager · Access: Authorized management &amp; approval
                         functions
                       </span>
                     </div>
@@ -208,11 +208,11 @@ export default function SettingsPage() {
                   <li className="py-sm flex flex-wrap items-start justify-between gap-sm">
                     <div className="flex flex-col gap-xs">
                       <span className="font-title text-title-md text-ink-primary">
-                        North Residence Group (Example #02)
+                        Household Users Group (Example #02)
                       </span>
                       <span className="font-body text-sm text-cta-surface">
-                        Role: Residents · Access: Read-only overview, forecast, schedule, high-level
-                        reports &amp; public incidents
+                        Role: Household Users · Access: Read-only overview, forecast, schedule,
+                        high-level reports &amp; public incidents
                       </span>
                     </div>
                     <StatusBadge label="Read-only" status="info" />

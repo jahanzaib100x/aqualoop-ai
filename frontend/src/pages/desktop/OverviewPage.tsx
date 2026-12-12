@@ -417,7 +417,7 @@ export default function OverviewPage() {
                 </AppButton>
               ) : (
                 <div className="rounded-md bg-shell-bg border border-card-border px-md py-sm font-body text-body-sm text-cta-surface">
-                  Resident read-only view — only authorized building managers can review or record procurement intent.
+                  Household User read-only view — only authorized operations managers can review or record procurement intent.
                 </div>
               )}
               <span className="font-body text-body-sm text-ink-secondary">

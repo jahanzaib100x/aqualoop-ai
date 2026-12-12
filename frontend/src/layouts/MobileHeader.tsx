@@ -30,7 +30,7 @@ export default function MobileHeader() {
 
         <div className="flex items-center gap-xs shrink-0">
           <span className="px-2.5 py-0.5 rounded-full bg-card-bg/90 border border-card-border/80 font-sans text-xs font-medium tracking-normal text-ink-primary shrink-0">
-            {displayRole === 'resident' ? 'Read-Only' : 'Manager'}
+            {displayRole === 'resident' ? 'Household · Read-Only' : 'Operations Manager'}
           </span>
         </div>
       </div>

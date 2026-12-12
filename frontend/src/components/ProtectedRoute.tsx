@@ -12,7 +12,7 @@ function resolveSectionName(pathname: string): string {
   if (pathname.startsWith('/ai-operations')) return 'AI Operations'
   if (pathname.startsWith('/settings')) return 'Settings'
   if (pathname.startsWith('/supply')) return 'Supply & Tankers'
-  return 'Manager Controls'
+  return 'Operations Manager Controls'
 }
 
 export default function ProtectedRoute({ children, managerOnly = false }: ProtectedRouteProps) {
@@ -50,7 +50,7 @@ export default function ProtectedRoute({ children, managerOnly = false }: Protec
     return (
       <ManagerAccessOnlyCard
         sectionName={sectionName}
-        description={`Hostel managers control ${sectionName}. Your account currently has resident read-only access for monitoring water availability, tank levels, circular recovery, incidents, and reports.`}
+        description={`Operations Managers control ${sectionName}. Your account currently has Household User read-only access for monitoring water availability, tank levels, circular recovery, incidents, and reports.`}
       />
     )
   }

@@ -73,7 +73,7 @@ export function LiveReportsPanel() {
             />
             <StatusBadge
               status={activeSite.role === 'manager' ? 'info' : 'muted'}
-              label={activeSite.role === 'manager' ? 'Manager' : 'Resident · Read-Only'}
+              label={activeSite.role === 'manager' ? 'Operations Manager' : 'Household User · Read-Only'}
               className={
                 activeSite.role === 'manager'
                   ? 'bg-indigo-50/90 border-indigo-200/80 text-indigo-700'

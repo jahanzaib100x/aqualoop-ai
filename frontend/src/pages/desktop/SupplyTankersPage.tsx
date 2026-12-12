@@ -440,7 +440,7 @@ export default function SupplyTankersPage() {
                 </>
               ) : (
                 <div className="rounded-md bg-shell-bg border border-card-border p-sm font-body text-body-sm text-cta-surface">
-                  Read-only resident mode — approval controls are hidden for residents.
+                  Household User read-only mode — approval controls are hidden for household users.
                 </div>
               )}
 

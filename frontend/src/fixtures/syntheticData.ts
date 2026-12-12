@@ -817,7 +817,7 @@ export const HOSTEL_BENCH_SYNTHETIC_REAL_PREVIEW: SyntheticSiteDataset = {
   synthetic_fixture: true,
   data_notice: 'SYNTHETIC MOCK DATA — NOT LIVE TELEMETRY',
   siteId: 'real-preview-hostel-bench-01',
-  siteName: 'Hostel Demo Bench',
+  siteName: 'Commercial Site Demo Bench',
   siteType: 'Smart V1 Bench Demo (bench_demo)',
   location: 'Islamabad, Pakistan',
   mode: 'real',

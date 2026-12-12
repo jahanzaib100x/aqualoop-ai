@@ -68,7 +68,7 @@ export function LiveProcurementsPanel() {
     return (
       <ManagerAccessOnlyCard
         sectionName="Supply & Tankers"
-        description="Hostel managers compare water tanker suppliers and approve or reject tanker purchase requests here. Resident accounts can check water availability and recovery updates on Overview."
+        description="Operations Managers compare water tanker suppliers and approve or reject tanker purchase requests here. Household User accounts can check water availability and recovery updates on Overview."
       />
     )
   }
@@ -129,7 +129,7 @@ export function LiveProcurementsPanel() {
           <p className="mt-1 text-xs text-slate-500">
             {activeSite?.mode === 'simulation'
               ? DIGITAL_TWIN_SUBTITLE
-              : 'Manager approvals record purchase intent only (no automatic external ordering) · Asia/Karachi (PKT)'}
+              : 'Operations Manager approvals record purchase intent only (no automatic external ordering) · Asia/Karachi (PKT)'}
           </p>
         </div>
 
@@ -220,7 +220,7 @@ export function LiveProcurementsPanel() {
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 {statusFilter === 'all'
-                  ? 'When water reserves drop below threshold, AI Operations can draft a supplier request for manager approval.'
+                  ? 'When water reserves drop below threshold, AI Operations can draft a supplier request for operations manager approval.'
                   : 'Switch to another status tab above to view requests in other states.'}
               </p>
             </div>
@@ -306,7 +306,7 @@ export function LiveProcurementsPanel() {
 
                   {selectedProcurement.decision_note && (
                     <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-700">
-                      <span className="font-semibold text-slate-900">Manager Note: </span>
+                      <span className="font-semibold text-slate-900">Operations Manager Note: </span>
                       {selectedProcurement.decision_note}
                     </div>
                   )}
@@ -325,7 +325,7 @@ export function LiveProcurementsPanel() {
                   {selectedProcurement.status === 'draft' && (
                     <div className="border-t border-slate-200 pt-4">
                       <label className="block text-sm font-semibold text-slate-800">
-                        Manager Decision Note (Optional)
+                        Operations Manager Decision Note (Optional)
                         <textarea
                           rows={2}
                           value={decisionNote}

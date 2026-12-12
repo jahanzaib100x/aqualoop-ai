@@ -23,7 +23,7 @@ export function ManagerAccessOnlyCard({
 
   return (
     <div
-      aria-label={`${sectionName} — Manager Access Only`}
+      aria-label={`${sectionName} — Operations Manager Access Only`}
       className="w-full col-span-full flex justify-center items-center py-12 px-4"
     >
       <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-7 sm:p-8 text-center shadow-sm">
@@ -35,11 +35,11 @@ export function ManagerAccessOnlyCard({
           {sectionName}
         </p>
         <h2 className="mt-1.5 text-xl font-bold text-slate-900">
-          Manager Access Only
+          Operations Manager Access Only
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-600">
           {description ??
-            `Hostel managers control ${sectionName}. Resident accounts have read-only access to water availability, tank levels, circular recovery status, incident updates, and reports.`}
+            `Operations Managers control ${sectionName} across commercial and institutional sites. Household User accounts have read-only access to water availability, tank levels, circular recovery status, incident updates, and reports.`}
         </p>
 
         {activeSite && (
@@ -48,7 +48,7 @@ export function ManagerAccessOnlyCard({
               {getSiteDisplayLabel(activeSite)}
             </span>
             <span className="text-slate-400">·</span>
-            <span>Resident (Read-Only)</span>
+            <span>Household User (Read-Only)</span>
           </div>
         )}
 

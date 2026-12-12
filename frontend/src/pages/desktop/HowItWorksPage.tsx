@@ -90,7 +90,7 @@ const APP_WALKTHROUGH_STEPS = [
     title: 'Overview',
     path: '/',
     icon: 'dashboard',
-    audience: 'Manager & Resident',
+    audience: 'Operations & Household',
     summary:
       'Check live water reserves, hours until safety threshold, bold water & PKR savings, animated tank levels, and the Circular V2 flow loop at a glance.',
     checks: [
@@ -103,11 +103,11 @@ const APP_WALKTHROUGH_STEPS = [
     title: 'Impact Meter',
     path: '/impact-meter',
     icon: 'eco',
-    audience: 'Manager & Resident',
+    audience: 'Operations & Household',
     summary:
       'Explore scientifically grounded community impact: WHO basic water equivalence, diesel tanker CO₂ avoided, aquifer relief, and PKR savings across scale presets.',
     checks: [
-      'Slide between 1 Day, 1 Month, 1 Year, and 10 Hostels / 1 Year',
+      'Slide between 1 Day, 1 Month, 1 Year, and 10 Sites / 1 Year',
       'Review Pakistan urban groundwater & tanker crisis context',
     ],
   },
@@ -116,9 +116,9 @@ const APP_WALKTHROUGH_STEPS = [
     title: 'Circular Recovery',
     path: '/circular-recovery',
     icon: 'recycling',
-    audience: 'Manager & Resident',
+    audience: 'Operations & Household',
     summary:
-      'Track greywater-to-recovered non-potable water cycles. On the Digital Twin, managers can run 1-click scenarios and full pump recovery tests safely.',
+      'Track greywater-to-recovered non-potable water cycles. On the Digital Twin, operations managers can run 1-click scenarios and full pump recovery tests safely.',
     checks: [
       'Watch Greywater and Recovered tank levels animate in real time',
       'Every recovery run requires post-settlement volume verification',
@@ -129,7 +129,7 @@ const APP_WALKTHROUGH_STEPS = [
     title: 'AI Operations',
     path: '/ai-operations',
     icon: 'auto_awesome',
-    audience: 'Manager Only',
+    audience: 'Operations Manager Only',
     summary:
       'Invoke Vertex AI + Gemini to audit tank reserves, check recovery eligibility, verify completed transfers, and draft tanker requests when shortages loom.',
     checks: [
@@ -142,12 +142,12 @@ const APP_WALKTHROUGH_STEPS = [
     title: 'Supply & Tankers',
     path: '/supply',
     icon: 'local_shipping',
-    audience: 'Manager Only',
+    audience: 'Operations Manager Only',
     summary:
-      'Compare ranked tanker suppliers by arrival time and total PKR cost, filter requests by status, and record manager approval or rejection intent.',
+      'Compare ranked tanker suppliers by arrival time and total PKR cost, filter requests by status, and record operations manager approval or rejection intent.',
     checks: [
       'Filter cleanly across Pending Approval, Approved, Rejected, and Replaced',
-      'Human manager sign-off is always required before any tanker plan proceeds',
+      'Human operations manager sign-off is always required before any tanker plan proceeds',
     ],
   },
   {
@@ -155,7 +155,7 @@ const APP_WALKTHROUGH_STEPS = [
     title: 'Incidents & Reports',
     path: '/incidents',
     icon: 'warning',
-    audience: 'Manager & Resident',
+    audience: 'Operations & Household',
     summary:
       'Read clear plain-English incident explanations for leaks, pump locks, or outdated sensors, and view Past, Current, and Future water projection charts in Reports.',
     checks: [
@@ -176,7 +176,7 @@ const PROVENANCE_GUIDE_ITEMS = [
     badge: 'Manual · Dipstick',
     status: 'info' as const,
     detail:
-      'Recorded manually by an authorized hostel manager. Automatically flagged as outdated once older than the configured freshness window.',
+      'Recorded manually by an authorized operations manager. Automatically flagged as outdated once older than the configured freshness window.',
   },
   {
     badge: 'Lab-Tested Simulation',
@@ -206,7 +206,7 @@ const PROVENANCE_GUIDE_ITEMS = [
     badge: 'Demo Supplier · Intent Only',
     status: 'warning' as const,
     detail:
-      'Tanker suppliers and PKR cost rankings demonstrate planning decisions. Manager approval records intent only — no external order or payment occurs.',
+      'Tanker suppliers and PKR cost rankings demonstrate planning decisions. Operations Manager approval records intent only — no external order or payment occurs.',
   },
 ]
 
@@ -1039,7 +1039,8 @@ export default function HowItWorksPage() {
                     Live Savings Growth Projection
                   </h3>
                   <p className="text-xs text-slate-300">
-                    Demo cycle savings vs. projected 30-day hostel savings (PKR 2.50/L tanker rate)
+                    Demo cycle savings vs. projected 30-day commercial site savings (PKR 2.50/L
+                    tanker rate)
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 font-sans text-xs font-medium text-emerald-200">
@@ -1057,7 +1058,7 @@ export default function HowItWorksPage() {
                   viewBox={`0 0 ${chartW} ${chartH}`}
                   className="w-full h-auto"
                   role="img"
-                  aria-label="Animated savings growth chart comparing demo cycle savings against projected 30-day hostel savings"
+                  aria-label="Animated savings growth chart comparing demo cycle savings against projected 30-day commercial site savings"
                 >
                   <defs>
                     <linearGradient id="savings-area-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1178,7 +1179,7 @@ export default function HowItWorksPage() {
                     />
                   </div>
                   <p className="mt-1.5 text-[11px] text-slate-400">
-                    Hostel scale: 20 cycles/day × 30 days
+                    Commercial site scale: 20 cycles/day × 30 days
                   </p>
                 </div>
               </div>
@@ -1271,8 +1272,9 @@ export default function HowItWorksPage() {
           </span>
           <h2 className="mt-2 text-xl font-bold text-slate-900">How to Use AquaLoop</h2>
           <p className="mt-1 text-sm text-slate-600">
-            A quick visual guide to every section of the console — designed for both hostel
-            managers and residents.
+            A quick visual guide to every section of the console — designed for both operations
+            managers (hotels, offices, universities, mosques, schools, apartments) and household
+            users.
           </p>
         </div>
 
@@ -1296,10 +1298,10 @@ export default function HowItWorksPage() {
                     </div>
                   </div>
                   <StatusBadge
-                    status={item.audience === 'Manager Only' ? 'warning' : 'normal'}
+                    status={item.audience === 'Operations Manager Only' ? 'warning' : 'normal'}
                     label={item.audience}
                     className={
-                      item.audience === 'Manager Only'
+                      item.audience === 'Operations Manager Only'
                         ? 'bg-amber-50 border-amber-200/90 text-amber-800'
                         : 'bg-emerald-50 border-emerald-200/90 text-emerald-700'
                     }

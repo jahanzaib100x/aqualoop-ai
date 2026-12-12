@@ -95,7 +95,7 @@ export function LiveIncidentsPanel() {
           </div>
           <p className="mt-1 text-xs text-slate-500">
             Operational alerts &amp; safety locks · Asia/Karachi (PKT) ·{' '}
-            {isManager ? 'Manager' : 'Resident (Read-Only)'}
+            {isManager ? 'Operations Manager' : 'Household User (Read-Only)'}
           </p>
         </div>
 
@@ -261,7 +261,7 @@ export function LiveIncidentsPanel() {
                 {isManagerIncident(selectedIncident) && selectedIncident.resolution_note && (
                   <div className="sm:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
-                      Manager Resolution Note
+                      Operations Manager Resolution Note
                     </p>
                     <p className="mt-1 text-sm text-emerald-950">
                       {selectedIncident.resolution_note}

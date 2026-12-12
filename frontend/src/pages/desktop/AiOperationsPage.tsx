@@ -31,13 +31,13 @@ export default function AiOperationsPage() {
           eyebrow="FACILITY / AI OPERATIONS · RESTRICTED"
           title={
             <>
-              Manager-only operational view.
+              Operations Manager operational view.
               <br />
-              Resident access restricted.
+              Household User access restricted.
             </>
           }
-          subtitle={`${site.siteName} · Resident role is read-only and restricted from detailed agent audit logs, tool calls, and procurement queues per API contract.`}
-          badgeLabel="Manager Access Only"
+          subtitle={`${site.siteName} · Household User role is read-only and restricted from detailed agent audit logs, tool calls, and procurement queues per API contract.`}
+          badgeLabel="Operations Manager Access Only"
           badgeIcon="lock"
           badgeTone="warning"
         />
@@ -45,15 +45,15 @@ export default function AiOperationsPage() {
           <div className="flex items-start justify-between gap-md">
             <div className="flex flex-col gap-xs">
               <span className="font-mono text-mono-sm text-ink-secondary uppercase">
-                MANAGER ACCESS ONLY
+                OPERATIONS MANAGER ACCESS ONLY
               </span>
               <h2 className="font-headline text-headline-sm text-ink-primary">
-                Hostel managers control AI Operations
+                Operations Managers control AI Operations
               </h2>
               <p className="font-body text-body-md text-cta-surface max-w-prose">
-                Residents can view building water availability, tank levels, circular recovery
-                status, incident updates, and reports. Switch back to Manager access to run or
-                inspect AI Operations.
+                Household Users can view water availability, tank levels, circular recovery
+                status, incident updates, and reports. Switch back to Operations Manager access to
+                run or inspect AI Operations.
               </p>
             </div>
             <MaterialIcon name="lock" className="text-[20px] text-status-amber shrink-0" />

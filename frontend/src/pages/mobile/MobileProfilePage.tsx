@@ -35,7 +35,7 @@ export default function MobileProfilePage() {
     <>
       {/* Page Context */}
       <div className="flex items-center justify-between gap-sm px-xs">
-        <h1 className="font-headline text-headline-sm text-ink-primary">Resident Profile</h1>
+        <h1 className="font-headline text-headline-sm text-ink-primary">Household User Profile</h1>
         <span className="font-mono text-[12px] text-ink-secondary uppercase">EXAMPLE ACCOUNT</span>
       </div>
 
@@ -47,9 +47,11 @@ export default function MobileProfilePage() {
           </div>
           <div className="flex flex-col gap-xs min-w-0">
             <span className="font-headline text-headline-sm text-ink-primary">
-              Example Resident
+              Example Household User
             </span>
-            <span className="font-body text-sm text-cta-surface">{site.siteName} · Resident</span>
+            <span className="font-body text-sm text-cta-surface">
+              {site.siteName} · Household User
+            </span>
           </div>
         </div>
 
@@ -63,7 +65,7 @@ export default function MobileProfilePage() {
         </div>
 
         <span className="font-mono text-[11px] text-cta-surface">
-          SYNTHETIC EXAMPLE — Fictional profile for resident preview only.
+          SYNTHETIC EXAMPLE — Fictional profile for household user preview only.
         </span>
       </section>
 
@@ -213,7 +215,7 @@ export default function MobileProfilePage() {
               PRIVACY &amp; ACCESS
             </span>
             <h2 className="font-headline text-headline-sm text-ink-primary">
-              Resident permissions
+              Household User permissions
             </h2>
           </div>
           <span className="px-sm py-xs rounded-full bg-card-elevated/80 border border-status-cyan/40 font-mono text-[11px] text-status-cyan uppercase shrink-0">
@@ -222,7 +224,9 @@ export default function MobileProfilePage() {
         </header>
 
         <div className="flex flex-col gap-xs">
-          <span className="font-mono text-[11px] text-status-cyan uppercase">Residents can</span>
+          <span className="font-mono text-[11px] text-status-cyan uppercase">
+            Household Users can
+          </span>
           <ul className="flex flex-col gap-xs font-body text-body-sm text-ink-primary">
             {RESIDENTS_CAN.map((line) => (
               <li key={line} className="flex items-center gap-xs">
@@ -237,7 +241,9 @@ export default function MobileProfilePage() {
         </div>
 
         <div className="flex flex-col gap-xs pt-xs border-t border-card-border">
-          <span className="font-mono text-[11px] text-status-rose uppercase">Residents cannot</span>
+          <span className="font-mono text-[11px] text-status-rose uppercase">
+            Household Users cannot
+          </span>
           <ul className="flex flex-col gap-xs font-body text-body-sm text-cta-surface">
             {RESIDENTS_CANNOT.map((line) => (
               <li key={line} className="flex items-center gap-xs">
@@ -256,7 +262,9 @@ export default function MobileProfilePage() {
             <span className="font-mono text-mono-sm text-ink-secondary uppercase">
               HELP &amp; SUPPORT
             </span>
-            <h2 className="font-headline text-headline-sm text-ink-primary">Resident resources</h2>
+            <h2 className="font-headline text-headline-sm text-ink-primary">
+              Household resources
+            </h2>
           </div>
           <MaterialIcon name="help" className="text-[18px] text-status-cyan" />
         </header>

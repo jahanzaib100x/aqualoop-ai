@@ -238,7 +238,7 @@ export default function MobileHomePage() {
             <MaterialIcon name="person" className="text-[20px] text-status-cyan" />
           </div>
           <div className="flex flex-col">
-            <span className="font-title text-title-md text-ink-primary">Resident Account</span>
+            <span className="font-title text-title-md text-ink-primary">Household User Account</span>
             <span className="font-body text-sm text-cta-surface">
               {site.siteName} · Read-only access
             </span>
@@ -255,8 +255,8 @@ export default function MobileHomePage() {
 
       {/* Prototype Disclaimer */}
       <p className="font-body text-body-sm text-ink-muted text-center px-sm">
-        SYNTHETIC EXAMPLE · NOT LIVE · Read-only resident preview. No live equipment or deliveries
-        are connected.
+        SYNTHETIC EXAMPLE · NOT LIVE · Read-only household user preview. No live equipment or
+        deliveries are connected.
       </p>
     </>
   )

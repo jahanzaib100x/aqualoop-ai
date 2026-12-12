@@ -442,13 +442,13 @@ export default function IncidentsPage() {
             <SurfaceCard variant="elevated">
               <div className="flex items-center justify-between gap-sm">
                 <span className="font-mono text-mono-sm text-ink-secondary uppercase">
-                  RESIDENT PUBLIC INCIDENT VIEW
+                  HOUSEHOLD USER PUBLIC INCIDENT VIEW
                 </span>
                 <StatusBadge label="Read-only" status="cyan" />
               </div>
               <p className="font-body text-body-md text-cta-surface">
-                Residents have read-only access to sanitized building incident summaries. Incident
-                investigation updates and resolution notes require manager permissions.
+                Household Users have read-only access to sanitized site incident summaries. Incident
+                investigation updates and resolution notes require Operations Manager permissions.
               </p>
             </SurfaceCard>
           )}

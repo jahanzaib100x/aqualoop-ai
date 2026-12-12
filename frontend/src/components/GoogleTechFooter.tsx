@@ -2,6 +2,38 @@ interface GoogleTechFooterProps {
   compact?: boolean
 }
 
+function GoogleAdkLogo() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="adk-core-grad" x1="4" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#4285F4" />
+          <stop offset="55%" stopColor="#7AD3FF" />
+          <stop offset="100%" stopColor="#34A853" />
+        </linearGradient>
+      </defs>
+      {/* Agent orchestration links */}
+      <path
+        d="M12 6.5V9.2M12 14.8V17.5M6.5 12H9.2M14.8 12H17.5"
+        stroke="#7AD3FF"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeOpacity="0.85"
+      />
+      {/* Outer agent nodes in Google colors */}
+      <circle cx="12" cy="4.5" r="2" fill="#4285F4" />
+      <circle cx="19.5" cy="12" r="2" fill="#FBBC05" />
+      <circle cx="12" cy="19.5" r="2" fill="#34A853" />
+      <circle cx="4.5" cy="12" r="2" fill="#EA4335" />
+      {/* Central agentic spark hub */}
+      <path
+        d="M12 8.2C12.45 10.3 13.7 11.55 15.8 12C13.7 12.45 12.45 13.7 12 15.8C11.55 13.7 10.3 12.45 8.2 12C10.3 11.55 11.55 10.3 12 8.2Z"
+        fill="url(#adk-core-grad)"
+      />
+    </svg>
+  )
+}
+
 function GeminiLogo() {
   return (
     <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -137,11 +169,37 @@ function InstagramIcon() {
 }
 
 const GOOGLE_TECH_ITEMS = [
-  { name: 'Gemini', href: 'https://gemini.google.com/', Icon: GeminiLogo },
-  { name: 'Vertex AI', href: 'https://cloud.google.com/vertex-ai', Icon: VertexAiLogo },
-  { name: 'Google Cloud', href: 'https://cloud.google.com/', Icon: GoogleCloudLogo },
-  { name: 'Google Stitch', href: 'https://stitch.withgoogle.com/', Icon: GoogleStitchLogo },
-  { name: 'Antigravity IDE', href: 'https://antigravity.google/', Icon: AntigravityIdeLogo },
+  {
+    name: 'Google ADK',
+    href: 'https://google.github.io/adk-docs/',
+    Icon: GoogleAdkLogo,
+    featured: true,
+  },
+  { name: 'Gemini', href: 'https://gemini.google.com/', Icon: GeminiLogo, featured: false },
+  {
+    name: 'Vertex AI',
+    href: 'https://cloud.google.com/vertex-ai',
+    Icon: VertexAiLogo,
+    featured: false,
+  },
+  {
+    name: 'Google Cloud',
+    href: 'https://cloud.google.com/',
+    Icon: GoogleCloudLogo,
+    featured: false,
+  },
+  {
+    name: 'Google Stitch',
+    href: 'https://stitch.withgoogle.com/',
+    Icon: GoogleStitchLogo,
+    featured: false,
+  },
+  {
+    name: 'Antigravity IDE',
+    href: 'https://antigravity.google/',
+    Icon: AntigravityIdeLogo,
+    featured: false,
+  },
 ]
 
 const GDGOC_IST_URL =
@@ -159,34 +217,45 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
     >
       <div
         className={`flex flex-col gap-3 ${
-          compact ? 'items-center text-center' : 'lg:flex-row lg:items-center lg:justify-between'
+          compact
+            ? 'items-center text-center'
+            : 'xl:flex-row xl:items-center xl:justify-between xl:gap-4'
         }`}
       >
         <div
-          className={`flex flex-wrap items-center gap-2 ${
+          className={`flex flex-wrap items-center gap-1.5 sm:gap-2 ${
             compact ? 'justify-center' : 'justify-start'
           }`}
         >
           <span className="font-sans text-xs font-medium tracking-normal text-ink-muted mr-1">
             Built with Google Technologies
           </span>
-          {GOOGLE_TECH_ITEMS.map(({ name, href, Icon }) => (
+          {GOOGLE_TECH_ITEMS.map(({ name, href, Icon, featured }) => (
             <a
               key={name}
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-card-border bg-card-bg/90 px-2.5 py-1 text-xs font-medium text-ink-primary transition-all duration-150 hover:border-status-cyan/55 hover:bg-card-elevated hover:text-white focus:outline-none focus:ring-1 focus:ring-status-cyan/60"
+              className={
+                featured
+                  ? 'inline-flex items-center gap-1.5 rounded-full border border-sky-400/45 bg-gradient-to-r from-[#1c2a6b] to-[#1a225c] px-2.5 py-1 text-xs font-semibold text-white shadow-2xs shadow-sky-500/15 transition-all duration-150 hover:border-sky-300/80 hover:from-[#243685] hover:to-[#212c73] focus:outline-none focus:ring-1 focus:ring-status-cyan/70'
+                  : 'inline-flex items-center gap-1.5 rounded-full border border-card-border bg-card-bg/90 px-2.5 py-1 text-xs font-medium text-ink-primary transition-all duration-150 hover:border-status-cyan/55 hover:bg-card-elevated hover:text-white focus:outline-none focus:ring-1 focus:ring-status-cyan/60'
+              }
             >
               <Icon />
               <span>{name}</span>
             </a>
           ))}
+          <span className="inline-flex items-center rounded-full border border-card-border/60 bg-card-bg/45 px-2.5 py-1 font-sans text-xs font-medium text-slate-400">
+            &amp; more
+          </span>
         </div>
 
         <div
           className={`flex flex-wrap items-center gap-2 text-xs text-ink-secondary ${
-            compact ? 'justify-center border-t border-card-border/70 pt-2.5 w-full' : 'shrink-0'
+            compact
+              ? 'justify-center border-t border-card-border/70 pt-2.5 w-full'
+              : 'shrink-0 border-t border-card-border/60 pt-2.5 xl:border-t-0 xl:pt-0'
           }`}
         >
           <a

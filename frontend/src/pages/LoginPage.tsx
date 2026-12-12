@@ -113,13 +113,17 @@ export default function LoginPage() {
           <span className="font-mono text-mono-sm text-ink-primary uppercase">
             1-Click Demo Access
           </span>
+          <p className="font-body text-body-sm text-ink-secondary">
+            Operations Manager for commercial &amp; institutional buildings (hotels, offices,
+            universities, mosques, schools, apartments) · Household User for residential homes.
+          </p>
           <AppButton
             variant="cta"
             className="w-full"
             disabled={authLoading || !isConfigured || !managerReady}
             onClick={() => void handleDemo(demoManager)}
           >
-            Enter as Hostel Manager (Full Control)
+            Enter as Operations Manager (Full Control)
           </AppButton>
           <AppButton
             variant="secondary"
@@ -127,7 +131,7 @@ export default function LoginPage() {
             disabled={authLoading || !isConfigured || !residentReady}
             onClick={() => void handleDemo(demoResident)}
           >
-            Enter as Resident (Read-Only View)
+            Enter as Household User (Read-Only View)
           </AppButton>
           {(!managerReady || !residentReady) && (
             <p className="font-body text-body-sm text-ink-muted">
