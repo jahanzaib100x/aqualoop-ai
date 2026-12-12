@@ -1326,34 +1326,54 @@ def test_post_agent_runs_auth_idempotency_debounce_overlap_and_audit_history(
         assert r_overlap.json()["error"]["code"] == "AGENT_RUN_IN_PROGRESS"
 
 
-def test_vertex_ai_model_builder_isolates_adc_from_retained_developer_api_key(
+def test_vertex_ai_model_builder_routes_via_api_key_or_adc_cleanly(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Verify retained GOOGLE_API_KEY cannot override Vertex AI project/location/ADC auth."""
+    """Verify Vertex AI uses GOOGLE_API_KEY when configured, ADC when unset, and Developer API when false."""
+    monkeypatch.setenv("GOOGLE_GENAI_USE_VERTEXAI", "TRUE")
     monkeypatch.setenv("GOOGLE_API_KEY", TEST_FAKE_API_KEY)
-    monkeypatch.setenv("GEMINI_API_KEY", TEST_FAKE_API_KEY)
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "aqualoop-ai")
+    monkeypatch.setenv("GOOGLE_CLOUD_LOCATION", "global")
 
-    vertex_settings = Settings(
+    # 1. GOOGLE_GENAI_USE_VERTEXAI=TRUE + GOOGLE_API_KEY -> Vertex AI via API key
+    vertex_key_settings = Settings(_env_file=None, gemini_model="gemini-3.1-flash-lite")
+    assert vertex_key_settings.google_genai_use_vertexai is True
+    key_cfg = AgentBoundary(vertex_key_settings).require_runtime_config()
+    assert key_cfg.vertex_auth_mode == "api_key"
+    key_model, key_provider = build_adk_gemini_model(vertex_key_settings, key_cfg)
+    assert key_provider == "vertex_ai"
+    assert key_model.model == "gemini-3.1-flash-lite"
+
+    key_api_client = key_model.api_client._api_client
+    assert key_api_client.vertexai is True
+    assert key_api_client.api_key == TEST_FAKE_API_KEY
+    assert key_api_client.project is None
+    assert key_api_client.location is None
+    assert key_api_client._http_options.base_url == "https://aiplatform.googleapis.com/"
+
+    # 2. GOOGLE_GENAI_USE_VERTEXAI=TRUE without GOOGLE_API_KEY -> Vertex AI via ADC
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    vertex_adc_settings = Settings(
         _env_file=None,
         google_genai_use_vertexai=True,
         google_cloud_project="aqualoop-ai",
         google_cloud_location="global",
         gemini_model="gemini-3.1-flash-lite",
-        google_api_key=TEST_FAKE_API_KEY,
+        google_api_key=None,
     )
-    runtime_cfg = AgentBoundary(vertex_settings).require_runtime_config()
-    model, provider = build_adk_gemini_model(vertex_settings, runtime_cfg)
-    assert provider == "vertex_ai"
-    assert model.model == "gemini-3.1-flash-lite"
+    adc_cfg = AgentBoundary(vertex_adc_settings).require_runtime_config()
+    assert adc_cfg.vertex_auth_mode == "adc"
+    adc_model, adc_provider = build_adk_gemini_model(vertex_adc_settings, adc_cfg)
+    assert adc_provider == "vertex_ai"
+    adc_api_client = adc_model.api_client._api_client
+    assert adc_api_client.vertexai is True
+    assert adc_api_client.project == "aqualoop-ai"
+    assert adc_api_client.location == "global"
+    assert adc_api_client.api_key is None
+    assert adc_api_client._http_options.base_url == "https://aiplatform.googleapis.com/"
 
-    api_client = model.api_client._api_client
-    assert api_client.vertexai is True
-    assert api_client.project == "aqualoop-ai"
-    assert api_client.location == "global"
-    assert api_client.api_key is None
-    assert api_client._http_options.base_url == "https://aiplatform.googleapis.com/"
-
-    # Confirm Developer API fallback remains functional when GOOGLE_GENAI_USE_VERTEXAI=false
+    # 3. Confirm Developer API fallback remains functional when GOOGLE_GENAI_USE_VERTEXAI=false
     dev_settings = Settings(
         _env_file=None,
         google_genai_use_vertexai=False,
@@ -1365,7 +1385,7 @@ def test_vertex_ai_model_builder_isolates_adc_from_retained_developer_api_key(
     assert dev_provider == "gemini_developer_api"
     dev_api_client = dev_model.api_client._api_client
     assert dev_api_client.vertexai is False
-    assert dev_api_client.api_key is not None
+    assert dev_api_client.api_key == TEST_FAKE_API_KEY
 
 
 # ============================================================================

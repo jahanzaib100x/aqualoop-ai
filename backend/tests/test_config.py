@@ -142,3 +142,21 @@ def test_credentials_are_never_disclosed_in_serialization_summary_or_logs() -> N
     assert "PlainPass99" not in scrubbed
     assert "sb_secret_abc123456789" not in scrubbed
     assert "AIzaSyPatternSecret0123456789abcdefg" not in scrubbed
+
+
+def test_vertex_env_vars_read_uppercase_true_and_api_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GOOGLE_GENAI_USE_VERTEXAI", "TRUE")
+    monkeypatch.setenv("GOOGLE_API_KEY", "AQ.FakeVertexExpressKey0123456789")
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+    monkeypatch.delenv("GOOGLE_CLOUD_LOCATION", raising=False)
+
+    settings = Settings(_env_file=None)
+    assert settings.google_genai_use_vertexai is True
+    assert settings.is_agent_configured() is True
+    cfg = settings.require_agent_config()
+    assert cfg.use_vertexai is True
+    assert cfg.vertex_auth_mode == "api_key"
+    assert settings.safe_summary()["vertex_auth_mode"] == "api_key"
+    assert "AQ.FakeVertexExpressKey0123456789" not in json.dumps(settings.safe_summary())

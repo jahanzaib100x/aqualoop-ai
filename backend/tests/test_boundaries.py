@@ -65,7 +65,7 @@ def test_agent_boundary_fails_closed_for_missing_developer_api_or_vertex_config(
         agent_dev.require_runtime_config()
     assert exc_info.value.details == {"service": "agent", "missing": ["GOOGLE_API_KEY"]}
 
-    # Placeholder GOOGLE_API_KEY also fails closed
+    # Placeholder GOOGLE_API_KEY also fails closed (both Developer API and Vertex AI templates)
     dev_placeholder = Settings(
         _env_file=None,
         google_genai_use_vertexai=False,
@@ -73,10 +73,20 @@ def test_agent_boundary_fails_closed_for_missing_developer_api_or_vertex_config(
     )
     assert AgentBoundary(dev_placeholder).is_configured is False
 
-    # Vertex AI mode missing project and location fails closed without enabling billing
+    vertex_placeholder = Settings(
+        _env_file=None,
+        google_genai_use_vertexai=True,
+        google_api_key="your-vertex-api-key",
+        google_cloud_project=None,
+        google_cloud_location=None,
+    )
+    assert AgentBoundary(vertex_placeholder).is_configured is False
+
+    # Vertex AI mode missing both API key and ADC project/location fails closed
     vertex_missing = Settings(
         _env_file=None,
         google_genai_use_vertexai=True,
+        google_api_key=None,
         google_cloud_project=None,
         google_cloud_location=None,
     )
@@ -84,8 +94,35 @@ def test_agent_boundary_fails_closed_for_missing_developer_api_or_vertex_config(
         AgentBoundary(vertex_missing).require_runtime_config()
     assert vertex_exc.value.details == {
         "service": "agent",
-        "missing": ["GOOGLE_CLOUD_PROJECT", "GOOGLE_CLOUD_LOCATION"],
+        "missing": ["GOOGLE_API_KEY"],
     }
+
+    # Vertex AI mode with API key (without project/location) is valid and selects api_key mode
+    vertex_api_key_ready = Settings(
+        _env_file=None,
+        google_genai_use_vertexai=True,
+        google_api_key="AQ.ValidLookingVertexExpressKey0123456789",
+        google_cloud_project=None,
+        google_cloud_location=None,
+        gemini_model="gemini-3.1-flash-lite",
+    )
+    vertex_key_cfg = AgentBoundary(vertex_api_key_ready).require_runtime_config()
+    assert vertex_key_cfg.use_vertexai is True
+    assert vertex_key_cfg.vertex_auth_mode == "api_key"
+    assert vertex_key_cfg.gemini_model == "gemini-3.1-flash-lite"
+
+    # Vertex AI mode with ADC project + location (no API key) remains valid
+    vertex_adc_ready = Settings(
+        _env_file=None,
+        google_genai_use_vertexai=True,
+        google_api_key=None,
+        google_cloud_project="aqualoop-ai",
+        google_cloud_location="global",
+        gemini_model="gemini-3.1-flash-lite",
+    )
+    vertex_adc_cfg = AgentBoundary(vertex_adc_ready).require_runtime_config()
+    assert vertex_adc_cfg.use_vertexai is True
+    assert vertex_adc_cfg.vertex_auth_mode == "adc"
 
     # Valid Developer API config returns non-secret runtime view
     dev_ready = Settings(
@@ -96,6 +133,7 @@ def test_agent_boundary_fails_closed_for_missing_developer_api_or_vertex_config(
     )
     runtime_cfg = AgentBoundary(dev_ready).require_runtime_config()
     assert runtime_cfg.use_vertexai is False
+    assert runtime_cfg.vertex_auth_mode is None
     assert runtime_cfg.gemini_model == "gemini-3.1-flash-lite"
 
 

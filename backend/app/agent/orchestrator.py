@@ -272,13 +272,33 @@ def build_adk_gemini_model(
 ) -> tuple[Gemini, AgentProvider]:
     """Construct an explicit ADK `Gemini` model with isolated provider credentials.
 
-    - When `GOOGLE_GENAI_USE_VERTEXAI=true`: binds `vertexai=True`, `project`, and
-      `location` explicitly (ADC only; retained `GOOGLE_API_KEY` cannot override
-      Vertex AI auth and is never deleted or logged).
+    - When `GOOGLE_GENAI_USE_VERTEXAI=true` and `GOOGLE_API_KEY` is configured:
+      binds `vertexai=True` and `api_key` explicitly (Vertex AI Express / API key mode)
+      so requests route cleanly to Vertex AI (`aiplatform.googleapis.com`) using the API key.
+    - When `GOOGLE_GENAI_USE_VERTEXAI=true` without a configured `GOOGLE_API_KEY`:
+      binds `vertexai=True`, `project`, and `location` explicitly for GCP ADC auth.
     - When `GOOGLE_GENAI_USE_VERTEXAI=false`: binds `vertexai=False` and `api_key`
       explicitly for Gemini Developer API fallback.
     """
+    raw_key = (
+        settings.google_api_key.get_secret_value().strip()
+        if settings.google_api_key is not None
+        else None
+    )
     if runtime_cfg.use_vertexai:
+        use_vertex_api_key = runtime_cfg.vertex_auth_mode == "api_key" or (
+            runtime_cfg.vertex_auth_mode is None and bool(raw_key)
+        )
+        if use_vertex_api_key and raw_key:
+            model = Gemini(
+                model=runtime_cfg.gemini_model,
+                client_kwargs={
+                    "vertexai": True,
+                    "api_key": raw_key,
+                },
+            )
+            return model, "vertex_ai"
+
         model = Gemini(
             model=runtime_cfg.gemini_model,
             client_kwargs={
@@ -289,11 +309,6 @@ def build_adk_gemini_model(
         )
         return model, "vertex_ai"
 
-    raw_key = (
-        settings.google_api_key.get_secret_value().strip()
-        if settings.google_api_key is not None
-        else None
-    )
     model = Gemini(
         model=runtime_cfg.gemini_model,
         client_kwargs={

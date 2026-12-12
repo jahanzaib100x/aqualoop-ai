@@ -26,6 +26,7 @@ _PLACEHOLDER_MARKERS = (
     "replace-runtime-password",
     "replace-migration-password",
     "your-project-ref",
+    "your-vertex-api-key",
     "sb_secret_replace_me",
     "sb_publishable_replace_me",
 )
@@ -58,6 +59,7 @@ class AgentRuntimeConfig:
     gemini_model: str
     google_cloud_project: str | None = None
     google_cloud_location: str | None = None
+    vertex_auth_mode: Literal["api_key", "adc"] | None = None
 
 
 @dataclass(frozen=True)
@@ -220,8 +222,9 @@ class Settings(BaseSettings):
         if not _is_configured_value(self.gemini_model):
             return False
         if self.google_genai_use_vertexai:
-            return _is_configured_value(self.google_cloud_project) and _is_configured_value(
-                self.google_cloud_location
+            return _is_configured_secret(self.google_api_key) or (
+                _is_configured_value(self.google_cloud_project)
+                and _is_configured_value(self.google_cloud_location)
             )
         return _is_configured_secret(self.google_api_key)
 
@@ -229,11 +232,24 @@ class Settings(BaseSettings):
         missing: list[str] = []
         if not _is_configured_value(self.gemini_model):
             missing.append("GEMINI_MODEL")
+
+        vertex_auth_mode: Literal["api_key", "adc"] | None = None
         if self.google_genai_use_vertexai:
-            if not _is_configured_value(self.google_cloud_project):
-                missing.append("GOOGLE_CLOUD_PROJECT")
-            if not _is_configured_value(self.google_cloud_location):
-                missing.append("GOOGLE_CLOUD_LOCATION")
+            if _is_configured_secret(self.google_api_key):
+                vertex_auth_mode = "api_key"
+            elif _is_configured_value(self.google_cloud_project) and _is_configured_value(
+                self.google_cloud_location
+            ):
+                vertex_auth_mode = "adc"
+            else:
+                has_project = _is_configured_value(self.google_cloud_project)
+                has_location = _is_configured_value(self.google_cloud_location)
+                if has_project and not has_location:
+                    missing.append("GOOGLE_CLOUD_LOCATION")
+                elif has_location and not has_project:
+                    missing.append("GOOGLE_CLOUD_PROJECT")
+                else:
+                    missing.append("GOOGLE_API_KEY")
         else:
             if not _is_configured_secret(self.google_api_key):
                 missing.append("GOOGLE_API_KEY")
@@ -250,6 +266,7 @@ class Settings(BaseSettings):
             gemini_model=self.gemini_model,
             google_cloud_project=self.google_cloud_project,
             google_cloud_location=self.google_cloud_location,
+            vertex_auth_mode=vertex_auth_mode,
         )
 
     def is_auth_configured(self) -> bool:
@@ -313,11 +330,17 @@ class Settings(BaseSettings):
         if not _is_configured_secret(self.scheduler_shared_secret):
             missing.append("SCHEDULER_SHARED_SECRET")
         if not self.is_agent_configured():
+            if not _is_configured_value(self.gemini_model):
+                missing.append("GEMINI_MODEL")
             if self.google_genai_use_vertexai:
-                if not _is_configured_value(self.google_cloud_project):
-                    missing.append("GOOGLE_CLOUD_PROJECT")
-                if not _is_configured_value(self.google_cloud_location):
+                has_project = _is_configured_value(self.google_cloud_project)
+                has_location = _is_configured_value(self.google_cloud_location)
+                if has_project and not has_location:
                     missing.append("GOOGLE_CLOUD_LOCATION")
+                elif has_location and not has_project:
+                    missing.append("GOOGLE_CLOUD_PROJECT")
+                else:
+                    missing.append("GOOGLE_API_KEY")
             elif not _is_configured_secret(self.google_api_key):
                 missing.append("GOOGLE_API_KEY")
         return missing
@@ -350,6 +373,14 @@ class Settings(BaseSettings):
 
     def safe_summary(self) -> dict[str, Any]:
         """Return a strictly non-sensitive summary suitable for startup logs."""
+        vertex_auth_mode: str | None = None
+        if self.google_genai_use_vertexai:
+            if _is_configured_secret(self.google_api_key):
+                vertex_auth_mode = "api_key"
+            elif _is_configured_value(self.google_cloud_project) and _is_configured_value(
+                self.google_cloud_location
+            ):
+                vertex_auth_mode = "adc"
         return {
             "app_env": self.app_env,
             "log_level": self.log_level,
@@ -359,6 +390,7 @@ class Settings(BaseSettings):
             "device_auth_configured": self.is_device_auth_configured(),
             "agent_configured": self.is_agent_configured(),
             "use_vertexai": self.google_genai_use_vertexai,
+            "vertex_auth_mode": vertex_auth_mode,
             "gemini_model": self.gemini_model,
         }
 
