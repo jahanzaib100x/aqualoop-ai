@@ -33,7 +33,11 @@ from app.db.repositories import (
     TelemetryRepository,
 )
 from app.errors import ConfigurationError, ServiceUnavailableError
-from app.logging_config import get_system_execution_logger, sanitize_log_line
+from app.logging_config import (
+    get_system_execution_logger,
+    redact_sensitive_text,
+    sanitize_log_line,
+)
 
 VOICE_MODEL_NAME = "gemini-2.5-flash"
 
@@ -126,13 +130,32 @@ Rules:
 
 
 def normalize_audio_mime_type(content_type: str | None) -> str:
-    """Normalize uploaded browser audio Content-Type for Vertex AI / Gemini."""
+    """Normalize uploaded browser audio Content-Type by stripping codec parameters."""
     if not content_type:
         return "audio/webm"
-    base = content_type.split(";", 1)[0].strip().lower()
+    base = content_type.split(";")[0].strip().lower()
     if not base or base == "application/octet-stream":
         return "audio/webm"
     return base
+
+
+def _should_fallback_voice_model(exc: Exception) -> bool:
+    """Return True if an upstream Vertex AI error is a 400/404 model/request mismatch."""
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    if code in (400, 404):
+        return True
+    msg_upper = str(exc).upper()
+    return any(
+        token in msg_upper
+        for token in (
+            "404",
+            "400",
+            "NOT_FOUND",
+            "NOT FOUND",
+            "INVALID_ARGUMENT",
+            "UNSUPPORTED",
+        )
+    )
 
 
 def resolve_frontend_route(raw_route: str, *, current_route: str | None = None) -> str:
@@ -480,20 +503,57 @@ async def process_voice_command(
         "then reply concisely for voice playback."
     )
 
+    used_model = VOICE_MODEL_NAME
+    secret_values = settings.secret_values()
+
+    def _safe_exc_message(exc: Exception) -> str:
+        return sanitize_log_line(
+            redact_sensitive_text(str(exc), secret_values),
+            max_length=600,
+        )
+
     def _invoke_gemini() -> Any:
+        nonlocal used_model, ui_action, nav_route
         factory = client_factory or build_voice_genai_client
         client = factory(settings)
-        audio_part = types.Part.from_bytes(data=audio_bytes, mime_type=mime_type)
+        clean_mime_type = mime_type.split(";")[0].strip() or "audio/webm"
+        audio_part = types.Part.from_bytes(data=audio_bytes, mime_type=clean_mime_type)
         config = types.GenerateContentConfig(
             system_instruction=VOICE_SYSTEM_INSTRUCTION,
             tools=[trigger_ui_navigation, check_aqualoop_status, run_aqualoop_task],
             temperature=0.2,
         )
-        return client.models.generate_content(
-            model=VOICE_MODEL_NAME,
-            contents=[audio_part, prompt_context],
-            config=config,
-        )
+        try:
+            used_model = VOICE_MODEL_NAME
+            return client.models.generate_content(
+                model=VOICE_MODEL_NAME,
+                contents=[audio_part, prompt_context],
+                config=config,
+            )
+        except Exception as primary_exc:
+            fallback_model = (settings.gemini_model or "").strip()
+            if (
+                fallback_model
+                and fallback_model != VOICE_MODEL_NAME
+                and _should_fallback_voice_model(primary_exc)
+            ):
+                sys_logger.warning(
+                    "[BACKEND] [WARNING] Voice model %s failed (%s: %s); falling back to %s",
+                    VOICE_MODEL_NAME,
+                    type(primary_exc).__name__,
+                    _safe_exc_message(primary_exc),
+                    fallback_model,
+                )
+                tool_calls.clear()
+                ui_action = None
+                nav_route = None
+                used_model = fallback_model
+                return client.models.generate_content(
+                    model=fallback_model,
+                    contents=[audio_part, prompt_context],
+                    config=config,
+                )
+            raise
 
     try:
         response = await anyio.to_thread.run_sync(_invoke_gemini)
@@ -507,8 +567,10 @@ async def process_voice_command(
     except Exception as exc:
         latency_ms = int(round((time.perf_counter() - started) * 1000))
         sys_logger.error(
-            "[BACKEND] [ERROR] Voice assistant Vertex AI call failed (%s, latency_ms=%d)",
+            "[BACKEND] [ERROR] Voice assistant Vertex AI call failed (model=%s, error_type=%s, message=%s, latency_ms=%d)",
+            used_model,
             type(exc).__name__,
+            _safe_exc_message(exc),
             latency_ms,
         )
         raise ServiceUnavailableError(
@@ -550,7 +612,7 @@ async def process_voice_command(
     latency_ms = int(round((time.perf_counter() - started) * 1000))
     sys_logger.info(
         "[BACKEND] [INFO] Voice assistant completed (model=%s, tool_calls=%d, ui_action=%s, route=%s, latency_ms=%d)",
-        VOICE_MODEL_NAME,
+        used_model,
         len(tool_calls),
         ui_action or "NONE",
         nav_route or "NONE",

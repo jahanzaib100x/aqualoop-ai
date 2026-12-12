@@ -288,3 +288,107 @@ def test_resolve_frontend_route_maps_desktop_and_mobile_routes() -> None:
     assert voice_svc.resolve_frontend_route("how it works") == "/how-it-works"
     assert voice_svc.resolve_frontend_route("impact meter", current_route="/home") == "/home/impact-meter"
     assert voice_svc.resolve_frontend_route("water network", current_route="/home") == "/home/water"
+
+
+def test_voice_assistant_falls_back_to_settings_gemini_model_on_404_or_400(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+) -> None:
+    fake_vertex_key = "AQ.VertexFallbackModelTestKey987654321"
+    settings = _minimal_settings(
+        google_genai_use_vertexai=True,
+        google_api_key=fake_vertex_key,
+        gemini_model="gemini-3.1-flash-lite",
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    attempted_models: list[str] = []
+
+    class _VertexNotFoundError(RuntimeError):
+        code = 404
+
+    class _FakeModels:
+        def generate_content(self, **kwargs: Any) -> Any:
+            model = kwargs["model"]
+            attempted_models.append(model)
+            if model == "gemini-2.5-flash":
+                raise _VertexNotFoundError(
+                    f"404 NOT_FOUND: Publisher Model gemini-2.5-flash unavailable with key {fake_vertex_key}"
+                )
+            return SimpleNamespace(
+                text="Fallback model succeeded.",
+                function_calls=[],
+            )
+
+    class _FakeGenAIClient:
+        def __init__(self, **kwargs: Any) -> None:
+            self.models = _FakeModels()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeGenAIClient)
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("voice.webm", b"webm-audio-data", "audio/webm; codecs=opus")},
+        )
+
+    assert resp.status_code == 200
+    assert resp.json()["reply"] == "Fallback model succeeded."
+    assert attempted_models == ["gemini-2.5-flash", "gemini-3.1-flash-lite"]
+
+    log_text = isolated_exec_log.read_text(encoding="utf-8")
+    assert fake_vertex_key not in log_text
+    assert "_VertexNotFoundError" in log_text
+    assert "falling back to gemini-3.1-flash-lite" in log_text
+    assert "model=gemini-3.1-flash-lite" in log_text
+
+
+def test_voice_assistant_logs_redacted_exception_type_and_message_on_failure(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+) -> None:
+    fake_vertex_key = "AQ.VertexFailureTestKey0123456789"
+    settings = _minimal_settings(
+        google_genai_use_vertexai=True,
+        google_api_key=fake_vertex_key,
+        gemini_model="gemini-3.1-flash-lite",
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    class _FakeUpstreamError(RuntimeError):
+        code = 503
+
+    class _FakeModels:
+        def generate_content(self, **kwargs: Any) -> Any:
+            raise _FakeUpstreamError(
+                f"503 UNAVAILABLE: upstream vertex timeout for api_key={fake_vertex_key}"
+            )
+
+    class _FakeGenAIClient:
+        def __init__(self, **kwargs: Any) -> None:
+            self.models = _FakeModels()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeGenAIClient)
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("voice.webm", b"webm-audio-data", "audio/webm;codecs=opus")},
+        )
+
+    assert resp.status_code == 503
+    log_text = isolated_exec_log.read_text(encoding="utf-8")
+    assert fake_vertex_key not in log_text
+    assert "[BACKEND] [ERROR]" in log_text
+    assert "error_type=_FakeUpstreamError" in log_text
+    assert "503 UNAVAILABLE: upstream vertex timeout" in log_text
+    assert "[REDACTED]" in log_text
+
