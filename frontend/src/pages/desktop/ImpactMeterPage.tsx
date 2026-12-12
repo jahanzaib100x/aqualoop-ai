@@ -389,6 +389,9 @@ export default function ImpactMeterPage() {
   const [refreshTick, setRefreshTick] = useState(0)
   const [wasaModalOpen, setWasaModalOpen] = useState(false)
   const [highlightedCard, setHighlightedCard] = useState<'wasa' | 'pledge' | null>(null)
+  const [voiceSelectedPartner, setVoiceSelectedPartner] = useState<'alkhidmat' | 'paani' | null>(
+    null,
+  )
 
   const tourTimersRef = useRef<number[]>([])
   const highlightTimerRef = useRef<number | null>(null)
@@ -451,22 +454,38 @@ export default function ImpactMeterPage() {
     RUN_IMPACT_TOUR: () => {
       startImpactTour()
     },
+    SET_IMPACT_SCALE: (params) => {
+      const rawScale = (params?.scale ?? params?.horizon ?? params?.option ?? '').trim()
+      const validIds: ScalePresetId[] = ['1d', '1m', '1y', '10h_1y']
+      if (validIds.includes(rawScale as ScalePresetId)) {
+        stopImpactTour()
+        setSelectedScale(rawScale as ScalePresetId)
+      }
+    },
     REFRESH_DATA: () => {
       setRefreshTick((prev) => prev + 1)
     },
     OPEN_WASA_REPORT: () => {
-      wasaSectionRef.current?.scrollIntoView({
-        behavior: reducedMotion ? 'auto' : 'smooth',
-        block: 'center',
+      window.requestAnimationFrame(() => {
+        wasaSectionRef.current?.scrollIntoView({
+          behavior: reducedMotion ? 'auto' : 'smooth',
+          block: 'center',
+        })
       })
       flashHighlight('wasa')
       setWasaModalOpen(true)
     },
-    OPEN_CIVIC_PLEDGE: () => {
+    OPEN_CIVIC_PLEDGE: (params) => {
       setWasaModalOpen(false)
-      civicPledgeSectionRef.current?.scrollIntoView({
-        behavior: reducedMotion ? 'auto' : 'smooth',
-        block: 'center',
+      const rawPartner = (params?.partner ?? params?.option ?? '').trim()
+      if (rawPartner === 'alkhidmat' || rawPartner === 'paani') {
+        setVoiceSelectedPartner(rawPartner)
+      }
+      window.requestAnimationFrame(() => {
+        civicPledgeSectionRef.current?.scrollIntoView({
+          behavior: reducedMotion ? 'auto' : 'smooth',
+          block: 'center',
+        })
       })
       flashHighlight('pledge')
     },
@@ -970,6 +989,7 @@ export default function ImpactMeterPage() {
         wasaModalOpen={wasaModalOpen}
         setWasaModalOpen={setWasaModalOpen}
         highlightedCard={highlightedCard}
+        voiceSelectedPartner={voiceSelectedPartner}
       />
 
       {/* LOWER HALF: Why AquaLoop Matters (Pakistan Crisis First + Global Context with Documentary Photography) */}

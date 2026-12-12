@@ -11,8 +11,10 @@ import {
 } from '../services/voiceApi'
 import {
   dispatchVoiceUiAction,
+  isSectionTargetedVoiceAction,
   isVoiceUiAction,
   queuePendingVoiceAction,
+  scrollPageToTop,
 } from '../utils/voiceActions'
 import MaterialIcon from './MaterialIcon'
 
@@ -21,6 +23,130 @@ type VoiceAssistantStatus = 'idle' | 'listening' | 'processing'
 interface FloatingVoiceAssistantProps {
   /** Extra Tailwind bottom/right positioning override (e.g. above mobile bottom nav). */
   positionClassName?: string
+}
+
+const PREFERRED_FEMALE_VOICE_PATTERNS = [
+  'google uk english female',
+  'google us english',
+  'microsoft aria',
+  'microsoft jenny',
+  'microsoft zira',
+  'samantha',
+  'microsoft sonia',
+  'microsoft libby',
+  'microsoft natasha',
+  'microsoft hazel',
+  'microsoft susan',
+  'karen',
+  'moira',
+  'tessa',
+  'victoria',
+  'fiona',
+  'serena',
+  'female',
+]
+
+const FEMALE_NAME_HINTS = [
+  'female',
+  'zira',
+  'aria',
+  'jenny',
+  'samantha',
+  'ava',
+  'sonia',
+  'libby',
+  'natasha',
+  'hazel',
+  'susan',
+  'catherine',
+  'emma',
+  'olivia',
+  'joanna',
+  'salli',
+  'kendra',
+  'kimberly',
+  'amy',
+  'karen',
+  'moira',
+  'tessa',
+  'victoria',
+]
+
+const MALE_VOICE_EXCLUSIONS = [
+  'male',
+  'david',
+  'mark',
+  'george',
+  'daniel',
+  'guy',
+  'ryan',
+  'christopher',
+  'eric',
+  'steffan',
+  'roger',
+  'andrew',
+  'brian',
+  'liam',
+  'sean',
+  'arthur',
+  'alex',
+]
+
+function isExcludedMaleVoice(nameLower: string): boolean {
+  return MALE_VOICE_EXCLUSIONS.some((token) => {
+    if (token === 'male') {
+      return /\bmale\b/i.test(nameLower) && !/\bfemale\b/i.test(nameLower)
+    }
+    return nameLower.includes(token)
+  })
+}
+
+function selectPreferredVoice(
+  voices: SpeechSynthesisVoice[],
+  language: string,
+): SpeechSynthesisVoice | null {
+  if (!voices.length) return null
+
+  if (language === 'ur') {
+    const urduFemale = voices.find(
+      (v) =>
+        v.lang.toLowerCase().startsWith('ur') &&
+        !isExcludedMaleVoice(v.name.toLowerCase()),
+    )
+    if (urduFemale) return urduFemale
+    const anyUrdu = voices.find((v) => v.lang.toLowerCase().startsWith('ur'))
+    if (anyUrdu) return anyUrdu
+  }
+
+  const englishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'))
+  const candidatePool = englishVoices.length > 0 ? englishVoices : voices
+
+  // 1. Exact priority order for natural female English voices across Chrome/Edge/Windows/macOS/iOS/Android
+  for (const pattern of PREFERRED_FEMALE_VOICE_PATTERNS) {
+    const match = candidatePool.find((v) => {
+      const lower = v.name.toLowerCase()
+      return lower.includes(pattern) && !isExcludedMaleVoice(lower)
+    })
+    if (match) return match
+  }
+
+  // 2. Any English voice with a recognized female name hint
+  const hintedFemale = candidatePool.find((v) => {
+    const lower = v.name.toLowerCase()
+    return (
+      !isExcludedMaleVoice(lower) &&
+      FEMALE_NAME_HINTS.some((hint) => lower.includes(hint))
+    )
+  })
+  if (hintedFemale) return hintedFemale
+
+  // 3. Any English voice that is not a known male voice (never defaults to David / Mark)
+  const nonMaleEnglish = candidatePool.find(
+    (v) => !isExcludedMaleVoice(v.name.toLowerCase()),
+  )
+  if (nonMaleEnglish) return nonMaleEnglish
+
+  return candidatePool[0] ?? null
 }
 
 function selectSupportedMimeType(): string | undefined {
@@ -64,10 +190,45 @@ export function FloatingVoiceAssistant({
   const chunksRef = useRef<Blob[]>([])
   const dismissTimerRef = useRef<number | null>(null)
   const actionTimerRef = useRef<number | null>(null)
+  const scrollTimerRef = useRef<number | null>(null)
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([])
   const isHoldingRef = useRef(false)
   const isStartingRef = useRef(false)
   const micModeRef = useRef(micMode)
   micModeRef.current = micMode
+
+  const refreshVoices = useCallback(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    try {
+      const loaded = window.speechSynthesis.getVoices()
+      if (loaded.length > 0) {
+        voicesRef.current = loaded
+      }
+    } catch {
+      // Ignore restricted speechSynthesis voice loading errors
+    }
+  }, [])
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    const synth = window.speechSynthesis
+    refreshVoices()
+    const handleVoicesChanged = () => {
+      refreshVoices()
+    }
+    if (typeof synth.addEventListener === 'function') {
+      synth.addEventListener('voiceschanged', handleVoicesChanged)
+    } else {
+      synth.onvoiceschanged = handleVoicesChanged
+    }
+    return () => {
+      if (typeof synth.removeEventListener === 'function') {
+        synth.removeEventListener('voiceschanged', handleVoicesChanged)
+      } else if (synth.onvoiceschanged === handleVoicesChanged) {
+        synth.onvoiceschanged = null
+      }
+    }
+  }, [refreshVoices])
 
   const clearDismissTimer = useCallback(() => {
     if (dismissTimerRef.current !== null) {
@@ -80,6 +241,13 @@ export function FloatingVoiceAssistant({
     if (actionTimerRef.current !== null) {
       window.clearTimeout(actionTimerRef.current)
       actionTimerRef.current = null
+    }
+  }, [])
+
+  const clearScrollTimer = useCallback(() => {
+    if (scrollTimerRef.current !== null) {
+      window.clearTimeout(scrollTimerRef.current)
+      scrollTimerRef.current = null
     }
   }, [])
 
@@ -102,6 +270,7 @@ export function FloatingVoiceAssistant({
     }
     try {
       const synth = window.speechSynthesis
+      refreshVoices()
       synth.cancel()
       if (synth.paused) {
         synth.resume()
@@ -109,12 +278,21 @@ export function FloatingVoiceAssistant({
       const silent = new SpeechSynthesisUtterance(' ')
       silent.volume = 0
       silent.rate = 10
-      silent.lang = language === 'ur' ? 'ur-PK' : 'en-US'
+      const preferredVoice = selectPreferredVoice(
+        synth.getVoices().length > 0 ? synth.getVoices() : voicesRef.current,
+        language,
+      )
+      if (preferredVoice) {
+        silent.voice = preferredVoice
+        silent.lang = preferredVoice.lang
+      } else {
+        silent.lang = language === 'ur' ? 'ur-PK' : 'en-US'
+      }
       synth.speak(silent)
     } catch {
       // Gracefully ignore speech synthesis restrictions
     }
-  }, [language])
+  }, [language, refreshVoices])
 
   const speakReply = useCallback(
     (text: string) => {
@@ -123,13 +301,25 @@ export function FloatingVoiceAssistant({
       }
       try {
         const synth = window.speechSynthesis
+        const availableVoices = synth.getVoices()
+        if (availableVoices.length > 0) {
+          voicesRef.current = availableVoices
+        }
+        const preferredVoice = selectPreferredVoice(voicesRef.current, language)
+
         synth.cancel()
         if (synth.paused) {
           synth.resume()
         }
         const utterance = new SpeechSynthesisUtterance(text)
-        utterance.rate = 1.05
-        utterance.lang = language === 'ur' ? 'ur-PK' : 'en-US'
+        utterance.rate = 1.03
+        utterance.pitch = 1.04
+        if (preferredVoice) {
+          utterance.voice = preferredVoice
+          utterance.lang = preferredVoice.lang
+        } else {
+          utterance.lang = language === 'ur' ? 'ur-PK' : 'en-US'
+        }
         synth.speak(utterance)
       } catch {
         // Gracefully ignore speech synthesis errors on restricted browsers
@@ -146,6 +336,15 @@ export function FloatingVoiceAssistant({
 
       const targetRoute = data.route || null
       const didNavigate = Boolean(targetRoute && targetRoute !== location.pathname)
+      const actionParams = data.ui_action_params && Object.keys(data.ui_action_params).length > 0
+        ? data.ui_action_params
+        : undefined
+      const targetsInPageSection = isSectionTargetedVoiceAction(data.ui_action)
+
+      // Queue pending action BEFORE navigating so App.tsx route-change scroll knows if a section target is active.
+      if (isVoiceUiAction(data.ui_action)) {
+        queuePendingVoiceAction(data.ui_action, actionParams)
+      }
 
       if (didNavigate && targetRoute) {
         void recordFrontendExecutionLog({
@@ -157,18 +356,26 @@ export function FloatingVoiceAssistant({
         navigate(targetRoute)
       }
 
+      if ((didNavigate || data.ui_action === 'NAVIGATE') && !targetsInPageSection) {
+        clearScrollTimer()
+        scrollPageToTop()
+        scrollTimerRef.current = window.setTimeout(() => {
+          scrollTimerRef.current = null
+          scrollPageToTop()
+        }, 80)
+      }
+
       if (isVoiceUiAction(data.ui_action)) {
         const uiAction = data.ui_action
         const effectiveRoute = targetRoute || location.pathname
         clearActionTimer()
-        queuePendingVoiceAction(uiAction)
 
         const fireAction = () => {
-          dispatchVoiceUiAction(uiAction)
+          dispatchVoiceUiAction(uiAction, actionParams)
           void recordFrontendExecutionLog({
             event: 'voice_ui_action_dispatched',
             route: effectiveRoute,
-            details: `action=${uiAction} navigated=${didNavigate}`,
+            details: `action=${uiAction} navigated=${didNavigate}${actionParams ? ` option=${actionParams.option ?? ''}` : ''}`,
             level: 'INFO',
           })
         }
@@ -177,7 +384,7 @@ export function FloatingVoiceAssistant({
           actionTimerRef.current = window.setTimeout(() => {
             actionTimerRef.current = null
             fireAction()
-          }, 150)
+          }, 180)
         } else {
           fireAction()
         }
@@ -198,7 +405,7 @@ export function FloatingVoiceAssistant({
         setLastLatencyMs(null)
       }, 9000)
     },
-    [clearActionTimer, clearDismissTimer, location.pathname, navigate, speakReply],
+    [clearActionTimer, clearDismissTimer, clearScrollTimer, location.pathname, navigate, speakReply],
   )
 
   const startRecording = useCallback(async () => {
@@ -455,6 +662,7 @@ export function FloatingVoiceAssistant({
     return () => {
       clearDismissTimer()
       clearActionTimer()
+      clearScrollTimer()
       isHoldingRef.current = false
       try {
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
@@ -465,7 +673,7 @@ export function FloatingVoiceAssistant({
       }
       stopMediaTracks()
     }
-  }, [clearActionTimer, clearDismissTimer, stopMediaTracks])
+  }, [clearActionTimer, clearDismissTimer, clearScrollTimer, stopMediaTracks])
 
   const isListening = status === 'listening'
   const isProcessing = status === 'processing'
@@ -524,7 +732,7 @@ export function FloatingVoiceAssistant({
                 <p className="font-normal text-ink-primary break-words">{replyText}</p>
                 {lastLatencyMs !== null && (
                   <span className="text-[10px] text-ink-muted font-mono">
-                    Gemini 2.5 Flash · {lastLatencyMs} ms
+                    Gemini 3.1 Flash-Lite · {lastLatencyMs} ms
                   </span>
                 )}
               </div>

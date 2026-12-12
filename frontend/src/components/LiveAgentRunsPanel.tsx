@@ -55,9 +55,16 @@ export function LiveAgentRunsPanel() {
 
   useVoiceActionListener(
     {
-      RUN_AI_CHECK: () => {
+      RUN_AI_CHECK: (params) => {
+        const rawOption = (params?.trigger ?? params?.option ?? params?.mode ?? '').trim()
+        const resolvedTrigger: AgentTrigger = TRIGGERS.includes(rawOption as AgentTrigger)
+          ? (rawOption as AgentTrigger)
+          : selectedTrigger
+        if (resolvedTrigger !== selectedTrigger) {
+          setSelectedTrigger(resolvedTrigger)
+        }
         if (!creating && activeSite) {
-          void triggerRun(selectedTrigger)
+          void triggerRun(resolvedTrigger)
         }
       },
       REFRESH_DATA: () => {

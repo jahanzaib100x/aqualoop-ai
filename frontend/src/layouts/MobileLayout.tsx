@@ -3,6 +3,7 @@ import { DevFestBanner } from '../components/DevFestBanner'
 import { FloatingVoiceAssistant } from '../components/FloatingVoiceAssistant'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import { useAuth } from '../hooks/useAuthContext'
+import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
 import MobileBottomNav from './MobileBottomNav'
 import MobileHeader from './MobileHeader'
@@ -12,6 +13,8 @@ export default function MobileLayout() {
   const navigate = useNavigate()
   const {
     session,
+    sites,
+    setActiveSiteId,
     syntheticPreviewMode,
     signOut,
   } = useAuth()
@@ -22,6 +25,21 @@ export default function MobileLayout() {
   } = useWorkspace()
 
   const isLive = !syntheticPreviewMode && Boolean(session)
+
+  useVoiceActionListener({
+    SWITCH_SITE_MODE: (params) => {
+      const targetMode = (params?.mode ?? params?.option ?? '').trim()
+      if (targetMode !== 'real' && targetMode !== 'simulation') return
+      if (isLive) {
+        const matchingSite = sites.find((s) => s.mode === targetMode)
+        if (matchingSite) {
+          setActiveSiteId(matchingSite.id)
+        }
+      } else {
+        setEnvironmentSlot(targetMode === 'real' ? 'real_fixture' : 'simulation')
+      }
+    },
+  })
 
   const handleSwitchToManagerConsole = () => {
     setRole('manager')

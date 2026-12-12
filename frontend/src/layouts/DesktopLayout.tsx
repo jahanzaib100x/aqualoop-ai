@@ -5,6 +5,7 @@ import { FloatingVoiceAssistant } from '../components/FloatingVoiceAssistant'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import MaterialIcon from '../components/MaterialIcon'
 import { useAuth } from '../hooks/useAuthContext'
+import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
 import { humanizeLabel } from '../utils/humanize'
 import { DIGITAL_TWIN_SUBTITLE, getSiteDisplayLabel } from '../utils/siteSelection'
@@ -31,6 +32,21 @@ export default function DesktopLayout() {
   } = useWorkspace()
 
   const isLive = !syntheticPreviewMode && Boolean(session)
+
+  useVoiceActionListener({
+    SWITCH_SITE_MODE: (params) => {
+      const targetMode = (params?.mode ?? params?.option ?? '').trim()
+      if (targetMode !== 'real' && targetMode !== 'simulation') return
+      if (isLive) {
+        const matchingSite = sites.find((s) => s.mode === targetMode)
+        if (matchingSite) {
+          setActiveSiteId(matchingSite.id)
+        }
+      } else {
+        setEnvironmentSlot(targetMode === 'real' ? 'real_fixture' : 'simulation')
+      }
+    },
+  })
   const effectiveRole = isLive ? (activeSite?.role ?? 'resident') : role
   const effectiveSiteName = isLive ? getSiteDisplayLabel(activeSite) : site.siteName
   const effectiveMode = isLive ? (activeSite?.mode ?? 'simulation') : site.mode

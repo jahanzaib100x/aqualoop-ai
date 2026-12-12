@@ -4,10 +4,12 @@ import {
   markPendingVoiceActionHandled,
   VOICE_ACTION_EVENT,
   type VoiceActionEventDetail,
+  type VoiceActionParams,
   type VoiceUiAction,
 } from '../utils/voiceActions'
 
-type VoiceActionHandlers = Partial<Record<VoiceUiAction, () => void>>
+type VoiceActionHandler = (params?: VoiceActionParams) => void
+type VoiceActionHandlers = Partial<Record<VoiceUiAction, VoiceActionHandler>>
 
 /**
  * Subscribe a mounted page or live data panel to `aqualoop:voice-action` events.
@@ -31,7 +33,7 @@ export function useVoiceActionListener(
       const fn = handlersRef.current[action]
       if (fn) {
         markPendingVoiceActionHandled(action)
-        fn()
+        fn(customEvent.detail?.params)
       }
     }
 
@@ -42,9 +44,9 @@ export function useVoiceActionListener(
     if (supportedActions.length > 0) {
       const pending = consumePendingVoiceAction(supportedActions)
       if (pending) {
-        const fn = handlersRef.current[pending]
+        const fn = handlersRef.current[pending.action]
         if (fn) {
-          fn()
+          fn(pending.params)
         }
       }
     }

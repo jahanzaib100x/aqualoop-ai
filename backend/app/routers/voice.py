@@ -26,6 +26,7 @@ class VoiceToolCallOut(BaseModel):
 class VoiceAssistantResponse(BaseModel):
     reply: str
     ui_action: str | None = None
+    ui_action_params: dict[str, Any] = Field(default_factory=dict)
     route: str | None = None
     tool_calls: list[VoiceToolCallOut] = Field(default_factory=list)
     latency_ms: int
@@ -98,6 +99,7 @@ async def _handle_voice_assistant(
     return VoiceAssistantResponse(
         reply=outcome.reply,
         ui_action=outcome.ui_action,
+        ui_action_params=outcome.ui_action_params,
         route=outcome.route,
         tool_calls=[
             VoiceToolCallOut(name=tc.name, args=tc.args, result=tc.result)
@@ -117,7 +119,7 @@ async def voice_assistant(
     language: str | None = Form(default=None),
     authorization: str | None = Header(default=None),
 ) -> VoiceAssistantResponse:
-    """Process recorded audio via Gemini 2.5 Flash on Vertex AI with AquaLoop function calling."""
+    """Process recorded audio via Gemini 3.1 Flash-Lite on Vertex AI with AquaLoop function calling."""
     return await _handle_voice_assistant(
         request=request,
         response=response,

@@ -1,42 +1,13 @@
+import type { ComponentType } from 'react'
+import MaterialIcon from './MaterialIcon'
+
 interface GoogleTechFooterProps {
   compact?: boolean
 }
 
-function GoogleAdkLogo() {
-  return (
-    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="adk-core-grad" x1="4" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#4285F4" />
-          <stop offset="55%" stopColor="#7AD3FF" />
-          <stop offset="100%" stopColor="#34A853" />
-        </linearGradient>
-      </defs>
-      {/* Agent orchestration links */}
-      <path
-        d="M12 6.5V9.2M12 14.8V17.5M6.5 12H9.2M14.8 12H17.5"
-        stroke="#7AD3FF"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeOpacity="0.85"
-      />
-      {/* Outer agent nodes in Google colors */}
-      <circle cx="12" cy="4.5" r="2" fill="#4285F4" />
-      <circle cx="19.5" cy="12" r="2" fill="#FBBC05" />
-      <circle cx="12" cy="19.5" r="2" fill="#34A853" />
-      <circle cx="4.5" cy="12" r="2" fill="#EA4335" />
-      {/* Central agentic spark hub */}
-      <path
-        d="M12 8.2C12.45 10.3 13.7 11.55 15.8 12C13.7 12.45 12.45 13.7 12 15.8C11.55 13.7 10.3 12.45 8.2 12C10.3 11.55 11.55 10.3 12 8.2Z"
-        fill="url(#adk-core-grad)"
-      />
-    </svg>
-  )
-}
-
 function GeminiLogo() {
   return (
-    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="gemini-sparkle-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#4285F4" />
@@ -54,7 +25,7 @@ function GeminiLogo() {
 
 function VertexAiLogo() {
   return (
-    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M12 3L4.5 18.5H9.2L12 12.4L14.8 18.5H19.5L12 3Z" fill="#4285F4" />
       <circle cx="12" cy="18.5" r="2.2" fill="#7AD3FF" />
       <circle cx="12" cy="4.2" r="1.8" fill="#A8C7FA" />
@@ -64,7 +35,7 @@ function VertexAiLogo() {
 
 function GoogleCloudLogo() {
   return (
-    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M16.5 9.2A5.5 5.5 0 0 0 6.2 7.8"
         stroke="#EA4335"
@@ -93,46 +64,52 @@ function GoogleCloudLogo() {
   )
 }
 
-function GoogleStitchLogo() {
+function GmailWorkspaceLogo() {
   return (
-    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="3" y="4" width="7.5" height="7.5" rx="2" fill="#4285F4" />
-      <rect x="13.5" y="4" width="7.5" height="7.5" rx="2" fill="#FBBC05" />
-      <rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="#34A853" />
+    <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
-        d="M14 17.25H20.5M17.25 14V20.5"
+        d="M3.5 7.5V17.5C3.5 18.3 4.2 19 5 19H7V11.3L12 15L17 11.3V19H19C19.8 19 20.5 18.3 20.5 17.5V7.5"
+        stroke="#4285F4"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M3.5 7.5C3.5 6.4 4.8 5.8 5.7 6.5L12 11.2L18.3 6.5C19.2 5.8 20.5 6.4 20.5 7.5"
         stroke="#EA4335"
         strokeWidth="2.2"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
+      <path d="M17 11.3V19" stroke="#34A853" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M20.5 7.5V11" stroke="#FBBC05" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   )
 }
 
-function AntigravityIdeLogo() {
+function WebSpeechVoiceLogo() {
   return (
-    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="agy-orbit-grad" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#7AD3FF" />
-          <stop offset="55%" stopColor="#4B5CFA" />
-          <stop offset="100%" stopColor="#C084FC" />
-        </linearGradient>
-      </defs>
+    <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="9" y="3.5" width="6" height="10.5" rx="3" fill="#4285F4" />
       <path
-        d="M12 3.5L5.2 19.5H8.6L10.1 15.8H13.9L15.4 19.5H18.8L12 3.5ZM11.1 13.1L12 10.6L12.9 13.1H11.1Z"
-        fill="url(#agy-orbit-grad)"
+        d="M6 11.5A6 6 0 0 0 18 11.5"
+        stroke="#34A853"
+        strokeWidth="2"
+        strokeLinecap="round"
       />
-      <ellipse
-        cx="12"
-        cy="13.5"
-        rx="9.5"
-        ry="3.2"
-        transform="rotate(-14 12 13.5)"
-        stroke="#7AD3FF"
-        strokeWidth="1.2"
-        strokeOpacity="0.85"
-      />
+      <path d="M12 17.5V20.5M9 20.5H15" stroke="#FBBC05" strokeWidth="2" strokeLinecap="round" />
+      <path d="M4.2 8.5V12.5M19.8 8.5V12.5" stroke="#EA4335" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function PwaLogo() {
+  return (
+    <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="4.5" width="13" height="10.5" rx="2" stroke="#4285F4" strokeWidth="2" />
+      <rect x="13.5" y="9.5" width="7.5" height="10.5" rx="1.8" fill="#0f172a" stroke="#34A853" strokeWidth="2" />
+      <path d="M6.5 18H11" stroke="#FBBC05" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="17.25" cy="17.5" r="1" fill="#7AD3FF" />
     </svg>
   )
 }
@@ -140,10 +117,8 @@ function AntigravityIdeLogo() {
 function GdgBracketLogo() {
   return (
     <svg className="h-4 w-7 shrink-0" viewBox="0 0 36 20" fill="none" aria-hidden="true">
-      {/* Left bracket < : Blue top arm, Red bottom arm */}
       <path d="M13 3L5 10" stroke="#4285F4" strokeWidth="3.2" strokeLinecap="round" />
       <path d="M5 10L13 17" stroke="#EA4335" strokeWidth="3.2" strokeLinecap="round" />
-      {/* Right bracket > : Yellow top arm, Green bottom arm */}
       <path d="M23 3L31 10" stroke="#FBBC05" strokeWidth="3.2" strokeLinecap="round" />
       <path d="M31 10L23 17" stroke="#34A853" strokeWidth="3.2" strokeLinecap="round" />
     </svg>
@@ -168,37 +143,56 @@ function InstagramIcon() {
   )
 }
 
-const GOOGLE_TECH_ITEMS = [
+interface GoogleTechShowcaseItem {
+  name: string
+  description: string
+  href: string
+  Icon: ComponentType
+  accentClass: string
+}
+
+const GOOGLE_TECH_ITEMS: readonly GoogleTechShowcaseItem[] = [
   {
-    name: 'Google ADK',
-    href: 'https://google.github.io/adk-docs/',
-    Icon: GoogleAdkLogo,
-    featured: true,
+    name: 'Gemini 3.1 Flash-Lite',
+    description: 'Multimodal voice-to-action reasoning & real-time tool calling',
+    href: 'https://ai.google.dev',
+    Icon: GeminiLogo,
+    accentClass: 'hover:border-sky-400/60 hover:bg-sky-500/[0.07]',
   },
-  { name: 'Gemini', href: 'https://gemini.google.com/', Icon: GeminiLogo, featured: false },
   {
     name: 'Vertex AI',
+    description: 'Enterprise generative AI model hosting & low-latency inference',
     href: 'https://cloud.google.com/vertex-ai',
     Icon: VertexAiLogo,
-    featured: false,
+    accentClass: 'hover:border-indigo-400/60 hover:bg-indigo-500/[0.07]',
   },
   {
-    name: 'Google Cloud',
-    href: 'https://cloud.google.com/',
+    name: 'Google Cloud Platform (GCP)',
+    description: 'Scalable cloud architecture, container runtime & deployment infrastructure',
+    href: 'https://cloud.google.com',
     Icon: GoogleCloudLogo,
-    featured: false,
+    accentClass: 'hover:border-emerald-400/60 hover:bg-emerald-500/[0.07]',
   },
   {
-    name: 'Google Stitch',
-    href: 'https://stitch.withgoogle.com/',
-    Icon: GoogleStitchLogo,
-    featured: false,
+    name: 'Google Gmail & Workspace',
+    description: 'Automated WASA conservation reporting & NGO partner outreach',
+    href: 'https://workspace.google.com/products/gmail',
+    Icon: GmailWorkspaceLogo,
+    accentClass: 'hover:border-rose-400/60 hover:bg-rose-500/[0.07]',
   },
   {
-    name: 'Antigravity IDE',
-    href: 'https://antigravity.google/',
-    Icon: AntigravityIdeLogo,
-    featured: false,
+    name: 'Google Web Speech & Voice AI',
+    description: 'Hands-free voice capture & spoken operational telemetry',
+    href: 'https://developer.chrome.com/docs/capabilities/web-apis',
+    Icon: WebSpeechVoiceLogo,
+    accentClass: 'hover:border-amber-400/60 hover:bg-amber-500/[0.07]',
+  },
+  {
+    name: 'Google Progressive Web App (PWA)',
+    description: 'Installable cross-device mobile & desktop field experience',
+    href: 'https://web.dev/explore/progressive-web-apps',
+    Icon: PwaLogo,
+    accentClass: 'hover:border-cyan-400/60 hover:bg-cyan-500/[0.07]',
   },
 ]
 
@@ -209,51 +203,65 @@ const GDGOC_IST_INSTAGRAM_URL = 'https://www.instagram.com/gdgoc_ist?gwpx=c2dxem
 
 export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
   return (
-    <div
+    <section
       aria-label="Built with Google Technologies"
-      className={`w-full rounded-xl border border-card-border bg-shell-bg/80 ${
-        compact ? 'px-3.5 py-3 sm:px-4 sm:py-3.5' : 'px-3.5 py-3.5 sm:px-5 sm:py-4'
+      className={`w-full rounded-xl border border-card-border bg-shell-bg/85 ${
+        compact ? 'p-3.5 sm:p-4' : 'p-4 sm:p-5'
       }`}
     >
-      <div
-        className={`flex flex-col gap-3 ${
-          compact
-            ? 'items-center text-center'
-            : 'xl:flex-row xl:items-center xl:justify-between xl:gap-4'
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
-          <span className="w-full text-center sm:w-auto font-sans text-xs font-medium tracking-normal text-ink-muted sm:mr-1">
-            Built with Google Technologies
+      <div className="flex flex-col gap-4">
+        {/* Header Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-card-border/70 pb-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex h-2 w-2 rounded-full bg-[#4285F4]" aria-hidden="true" />
+            <h2 className="font-headline text-sm sm:text-base font-bold text-ink-primary">
+              Built with Google Technologies
+            </h2>
+          </div>
+          <span className="font-mono text-[11px] text-ink-muted">
+            6 Core Google Stack Pillars
           </span>
-          {GOOGLE_TECH_ITEMS.map(({ name, href, Icon, featured }) => (
+        </div>
+
+        {/* Balanced 6-Item Symmetric Grid (3x2 desktop, 2x3 tablet, 1x6 mobile) */}
+        <div
+          className={`grid gap-2.5 sm:gap-3 ${
+            compact
+              ? 'grid-cols-1 sm:grid-cols-2'
+              : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+          }`}
+        >
+          {GOOGLE_TECH_ITEMS.map(({ name, description, href, Icon, accentClass }) => (
             <a
               key={name}
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className={
-                featured
-                  ? 'inline-flex items-center gap-1.5 rounded-full border border-sky-400/45 bg-gradient-to-r from-[#1c2a6b] to-[#1a225c] px-2.5 py-1 text-xs font-semibold text-white shadow-2xs shadow-sky-500/15 transition-all duration-150 hover:border-sky-300/80 hover:from-[#243685] hover:to-[#212c73] focus:outline-none focus:ring-1 focus:ring-status-cyan/70'
-                  : 'inline-flex items-center gap-1.5 rounded-full border border-card-border bg-card-bg/90 px-2.5 py-1 text-xs font-medium text-ink-primary transition-all duration-150 hover:border-status-cyan/55 hover:bg-card-elevated hover:text-white focus:outline-none focus:ring-1 focus:ring-status-cyan/60'
-              }
+              className={`group flex items-start gap-3 rounded-xl border border-card-border bg-card-bg/85 p-3 sm:p-3.5 text-left transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-status-cyan/60 ${accentClass}`}
             >
-              <Icon />
-              <span>{name}</span>
+              <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-card-border/90 bg-shell-bg/90 shadow-inner">
+                <Icon />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="font-title text-xs sm:text-sm font-semibold text-ink-primary group-hover:text-white leading-snug">
+                    {name}
+                  </span>
+                  <MaterialIcon
+                    name="open_in_new"
+                    className="text-[14px] text-ink-muted shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-status-cyan"
+                  />
+                </div>
+                <p className="mt-1 font-body text-[11px] sm:text-xs leading-relaxed text-ink-secondary">
+                  {description}
+                </p>
+              </div>
             </a>
           ))}
-          <span className="inline-flex items-center rounded-full border border-card-border/60 bg-card-bg/45 px-2.5 py-1 font-sans text-xs font-medium text-slate-400">
-            &amp; more
-          </span>
         </div>
 
-        <div
-          className={`flex flex-wrap items-center justify-center gap-2 text-xs text-ink-secondary ${
-            compact
-              ? 'border-t border-card-border/70 pt-2.5 w-full'
-              : 'shrink-0 border-t border-card-border/60 pt-2.5 xl:justify-end xl:border-t-0 xl:pt-0'
-          }`}
-        >
+        {/* Community Attribution Strip */}
+        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2.5 border-t border-card-border/70 pt-3 text-xs text-ink-secondary">
           <a
             href={GDGOC_IST_URL}
             target="_blank"
@@ -269,7 +277,7 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
             </span>
           </a>
 
-          <div className="inline-flex items-center gap-1.5 ml-0.5">
+          <div className="inline-flex items-center gap-1.5">
             <a
               href={GDGOC_IST_LINKEDIN_URL}
               target="_blank"
@@ -293,6 +301,6 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
           </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }

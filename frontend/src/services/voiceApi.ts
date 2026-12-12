@@ -10,6 +10,7 @@ export interface VoiceToolCall {
 export interface VoiceAssistantResponse {
   reply: string
   ui_action: string | null
+  ui_action_params?: Record<string, string>
   route: string | null
   tool_calls: VoiceToolCall[]
   latency_ms: number

@@ -1,11 +1,12 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './hooks/useAuthContext'
 import { LanguageProvider } from './hooks/useLanguageContext'
 import { WorkspaceProvider } from './hooks/useWorkspaceContext'
 import DesktopLayout from './layouts/DesktopLayout'
 import MobileLayout from './layouts/MobileLayout'
+import { hasPendingSectionVoiceAction, scrollPageToTop } from './utils/voiceActions'
 
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 
@@ -27,6 +28,19 @@ const MobileWaterPage = lazy(() => import('./pages/mobile/MobileWaterPage'))
 const MobileUpdatesPage = lazy(() => import('./pages/mobile/MobileUpdatesPage'))
 const MobileProfilePage = lazy(() => import('./pages/mobile/MobileProfilePage'))
 
+function ScrollToTopOnRouteChange() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    if (hasPendingSectionVoiceAction()) {
+      return
+    }
+    scrollPageToTop()
+  }, [pathname])
+
+  return null
+}
+
 function RouteFallback() {
   return (
     <div className="rounded-xl bg-card-bg border border-card-border p-lg font-sans text-sm font-medium tracking-normal text-ink-secondary">
@@ -41,6 +55,7 @@ export default function App() {
       <AuthProvider>
         <WorkspaceProvider>
         <BrowserRouter>
+          <ScrollToTopOnRouteChange />
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />

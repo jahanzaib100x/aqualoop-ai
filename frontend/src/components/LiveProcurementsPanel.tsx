@@ -63,6 +63,16 @@ export function LiveProcurementsPanel() {
 
   useVoiceActionListener(
     {
+      FILTER_SUPPLY_STATUS: (params) => {
+        const rawStatus = (params?.status ?? params?.option ?? '').trim() as ProcurementStatusFilter
+        const validStatuses = STATUS_TABS.map((t) => t.key)
+        if (validStatuses.includes(rawStatus)) {
+          setStatusFilter(rawStatus)
+          setSelectedId(null)
+          setPendingDecision(null)
+          clearFeedback()
+        }
+      },
       REFRESH_DATA: () => {
         retry()
       },

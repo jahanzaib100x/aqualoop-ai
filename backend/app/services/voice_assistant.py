@@ -119,6 +119,9 @@ CANONICAL_UI_ACTIONS: dict[str, str | None] = {
     "RUN_AI_CHECK": "/ai-operations",
     "RUN_INTERACTIVE_DEMO": "/how-it-works",
     "RUN_IMPACT_TOUR": "/impact-meter",
+    "SET_IMPACT_SCALE": "/impact-meter",
+    "FILTER_SUPPLY_STATUS": "/supply",
+    "SWITCH_SITE_MODE": None,
     "REFRESH_DATA": None,
     "OPEN_WASA_REPORT": "/impact-meter",
     "OPEN_CIVIC_PLEDGE": "/impact-meter",
@@ -130,6 +133,8 @@ _UI_ACTION_ALIASES: dict[str, str] = {
     "TRIGGER_AI_CHECK": "RUN_AI_CHECK",
     "START_AI_CHECK": "RUN_AI_CHECK",
     "RUN_AGENT_CHECK": "RUN_AI_CHECK",
+    "VERIFY_SUPPLY": "RUN_AI_CHECK",
+    "VERIFY_RECOVERY": "RUN_AI_CHECK",
     "RUN_INTERACTIVE_DEMO": "RUN_INTERACTIVE_DEMO",
     "INTERACTIVE_DEMO": "RUN_INTERACTIVE_DEMO",
     "START_INTERACTIVE_DEMO": "RUN_INTERACTIVE_DEMO",
@@ -141,6 +146,20 @@ _UI_ACTION_ALIASES: dict[str, str] = {
     "START_IMPACT_TOUR": "RUN_IMPACT_TOUR",
     "START_IMPACT_METER_TOUR": "RUN_IMPACT_TOUR",
     "IMPACT_METER_TOUR": "RUN_IMPACT_TOUR",
+    "SET_IMPACT_SCALE": "SET_IMPACT_SCALE",
+    "IMPACT_SCALE": "SET_IMPACT_SCALE",
+    "SET_IMPACT_HORIZON": "SET_IMPACT_SCALE",
+    "SET_HORIZON": "SET_IMPACT_SCALE",
+    "SET_SCALE": "SET_IMPACT_SCALE",
+    "IMPACT_HORIZON": "SET_IMPACT_SCALE",
+    "FILTER_SUPPLY_STATUS": "FILTER_SUPPLY_STATUS",
+    "SUPPLY_FILTER": "FILTER_SUPPLY_STATUS",
+    "FILTER_PROCUREMENTS": "FILTER_SUPPLY_STATUS",
+    "FILTER_TANKERS": "FILTER_SUPPLY_STATUS",
+    "SWITCH_SITE_MODE": "SWITCH_SITE_MODE",
+    "SWITCH_SITE": "SWITCH_SITE_MODE",
+    "SELECT_SITE": "SWITCH_SITE_MODE",
+    "SET_SITE_MODE": "SWITCH_SITE_MODE",
     "REFRESH_DATA": "REFRESH_DATA",
     "REFRESH": "REFRESH_DATA",
     "RELOAD": "REFRESH_DATA",
@@ -163,10 +182,123 @@ _UI_ACTION_ALIASES: dict[str, str] = {
     "PAANI_PLEDGE": "OPEN_CIVIC_PLEDGE",
 }
 
+CANONICAL_AI_CHECK_TRIGGERS: dict[str, str] = {
+    "manual_review": "Manual Review",
+    "low_reserve": "Low Water Reserve",
+    "supply_delay": "Supply Delay",
+    "leak": "Leak Detected",
+    "recovery_opportunity": "Recovery Opportunity",
+    "verify_recovery": "Verify Water Recovery",
+    "scheduled_check": "Scheduled Check",
+}
+
+_AI_CHECK_TRIGGER_ALIASES: dict[str, str] = {
+    "manual_review": "manual_review",
+    "manual": "manual_review",
+    "general": "manual_review",
+    "default": "manual_review",
+    "review": "manual_review",
+    "low_reserve": "low_reserve",
+    "low_water_reserve": "low_reserve",
+    "low_water": "low_reserve",
+    "reserve": "low_reserve",
+    "shortage": "low_reserve",
+    "supply_delay": "supply_delay",
+    "verify_supply": "supply_delay",
+    "supply_check": "supply_delay",
+    "supply": "supply_delay",
+    "tanker": "supply_delay",
+    "tanker_supply": "supply_delay",
+    "delivery_delay": "supply_delay",
+    "leak": "leak",
+    "leak_detected": "leak",
+    "leak_check": "leak",
+    "check_leak": "leak",
+    "recovery_opportunity": "recovery_opportunity",
+    "recovery_check": "recovery_opportunity",
+    "greywater_recovery": "recovery_opportunity",
+    "greywater": "recovery_opportunity",
+    "verify_recovery": "verify_recovery",
+    "verify_water_recovery": "verify_recovery",
+    "recovery_verification": "verify_recovery",
+    "verify": "verify_recovery",
+    "scheduled_check": "scheduled_check",
+    "scheduled": "scheduled_check",
+    "routine": "scheduled_check",
+    "routine_check": "scheduled_check",
+}
+
+CANONICAL_IMPACT_SCALES: dict[str, str] = {
+    "1d": "1 Day",
+    "1m": "1 Month",
+    "1y": "1 Year",
+    "10h_1y": "10 Sites / 1 Year",
+}
+
+_IMPACT_SCALE_ALIASES: dict[str, str] = {
+    "1d": "1d",
+    "1_day": "1d",
+    "day": "1d",
+    "daily": "1d",
+    "24h": "1d",
+    "24_hours": "1d",
+    "today": "1d",
+    "1m": "1m",
+    "1_month": "1m",
+    "month": "1m",
+    "monthly": "1m",
+    "30d": "1m",
+    "30_days": "1m",
+    "1y": "1y",
+    "1_year": "1y",
+    "year": "1y",
+    "yearly": "1y",
+    "annual": "1y",
+    "365d": "1y",
+    "365_days": "1y",
+    "10h_1y": "10h_1y",
+    "10_sites": "10h_1y",
+    "10_sites_1_year": "10h_1y",
+    "10_sites_1y": "10h_1y",
+    "10_homes": "10h_1y",
+    "district": "10h_1y",
+    "portfolio": "10h_1y",
+    "max": "10h_1y",
+    "maximum": "10h_1y",
+}
+
+CANONICAL_SUPPLY_STATUSES: dict[str, str] = {
+    "all": "All",
+    "draft": "Pending Approval",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "superseded": "Replaced",
+}
+
+_SUPPLY_STATUS_ALIASES: dict[str, str] = {
+    "all": "all",
+    "draft": "draft",
+    "pending": "draft",
+    "pending_approval": "draft",
+    "awaiting_approval": "draft",
+    "approved": "approved",
+    "rejected": "rejected",
+    "superseded": "superseded",
+    "replaced": "superseded",
+}
+
+CANONICAL_NGO_PARTNERS: dict[str, str] = {
+    "alkhidmat": "Alkhidmat Foundation",
+    "paani": "Paani Project",
+}
+
 _UI_ACTION_DEFAULT_REPLIES: dict[str, str] = {
     "RUN_AI_CHECK": "Opening AI Operations and running an AI check now.",
     "RUN_INTERACTIVE_DEMO": "Opening How It Works and starting the interactive demo.",
     "RUN_IMPACT_TOUR": "Opening the Impact Meter and starting the guided tour.",
+    "SET_IMPACT_SCALE": "Opening the Impact Meter and updating the time horizon now.",
+    "FILTER_SUPPLY_STATUS": "Opening Supply and Tankers and applying that status filter now.",
+    "SWITCH_SITE_MODE": "Switching the active site environment now.",
     "REFRESH_DATA": "Refreshing the live data on this screen now.",
     "OPEN_WASA_REPORT": "Opening the Impact Meter and displaying your WASA Water Conservation Compliance Report.",
     "OPEN_CIVIC_PLEDGE": "Opening the Impact Meter and scrolling to the Tanker-Savings Civic Pledge and Pakistani NGO partners.",
@@ -174,27 +306,51 @@ _UI_ACTION_DEFAULT_REPLIES: dict[str, str] = {
 
 VOICE_SYSTEM_INSTRUCTION = """You are the AquaLoop AI Voice Assistant for smart circular water management.
 
-Listen to the user's spoken audio request and respond concisely (1-3 clear spoken sentences suitable for text-to-speech).
+Listen carefully to the user's spoken audio request and respond naturally and articulately for text-to-speech:
+- For quick UI actions or screen navigation: 1–2 clear spoken sentences.
+- For informational questions about AquaLoop, water impact, DevFest Islamabad, or GDGoC IST: give a helpful, warm, articulate 2–4 sentence spoken answer directly (do not force an unwanted screen navigation unless the user asks to open a page).
 
 You have 4 tools:
-1. `trigger_ui_action(action, route?)` — ALWAYS use this tool when the user asks to perform an in-page UI action:
-   - `"RUN_AI_CHECK"` (default route: `/ai-operations`) — when the user asks to "run AI check", "trigger AI check", "run the agent", or "run water intelligence check".
+1. `trigger_ui_action(action, route?, mode?, option?, horizon?)` — ALWAYS use this tool when the user asks to perform an in-page UI action or change a dropdown/selector:
+   - `"RUN_AI_CHECK"` (default route: `/ai-operations`) — when the user asks to run an AI check, verify supply, check leaks, verify recovery, or check low reserves.
+     ALWAYS pass the matching `mode` / `option` from the AI Operations dropdown instead of defaulting blindly to `manual_review`:
+       * `"manual_review"` — Manual Review (general check)
+       * `"low_reserve"` — Low Water Reserve check / water shortage check
+       * `"supply_delay"` — Supply Delay / Verify Supply / tanker supply check
+       * `"leak"` — Leak Detected / leak check
+       * `"recovery_opportunity"` — Recovery Opportunity / greywater recovery check
+       * `"verify_recovery"` — Verify Water Recovery check
+       * `"scheduled_check"` — Scheduled Check / routine check
+   - `"SET_IMPACT_SCALE"` (default route: `/impact-meter` or `/home/impact-meter`) — when the user asks to set the Impact Meter time horizon or scale selector.
+     Pass `horizon` / `option` as one of:
+       * `"1d"` — 1 Day (24 hours / daily)
+       * `"1m"` — 1 Month (30 days / monthly)
+       * `"1y"` — 1 Year (365 days / annual)
+       * `"10h_1y"` — 10 Sites / 1 Year (district / portfolio scale)
+   - `"FILTER_SUPPLY_STATUS"` (default route: `/supply`) — when the user asks to filter Supply & Tankers requests by status tab.
+     Pass `option` as one of: `"all"`, `"draft"` (Pending Approval), `"approved"`, `"rejected"`, or `"superseded"` (Replaced).
+   - `"SWITCH_SITE_MODE"` (route: null — stays on current screen) — when the user asks to switch the global site dropdown between `"real"` (Live Physical Prototype / hardware) and `"simulation"` (Lab-Tested Simulation / Digital Twin). Pass `mode` as `"real"` or `"simulation"`.
    - `"RUN_INTERACTIVE_DEMO"` (default route: `/how-it-works`) — when the user asks to "run interactive demo", "start demo", or "play the circular demo".
    - `"RUN_IMPACT_TOUR"` (default route: `/impact-meter`) — when the user asks to "run impact meter tour", "start impact tour", or "play the impact tour".
    - `"OPEN_WASA_REPORT"` (default route: `/impact-meter` or `/home/impact-meter`) — when the user asks to "open WASA report", "show WASA compliance report", "preview compliance summary", or "check WASA aquifer relief".
-   - `"OPEN_CIVIC_PLEDGE"` (default route: `/impact-meter` or `/home/impact-meter`) — when the user asks to "open civic pledge", "show NGO pledge", "pledge tanker savings", "donate to Alkhidmat", or "open Paani Project pledge".
+   - `"OPEN_CIVIC_PLEDGE"` (default route: `/impact-meter` or `/home/impact-meter`) — when the user asks to "open civic pledge", "show NGO pledge", "pledge tanker savings", "donate to Alkhidmat", or "open Paani Project pledge". If they name a partner, pass `option="alkhidmat"` or `option="paani"` so the NGO partner dropdown updates automatically.
    - `"REFRESH_DATA"` (route: null — refreshes the currently active screen) — when the user asks to "refresh", "reload", or "update data".
-   IMPORTANT: When the user requests any of these actions, call `trigger_ui_action` directly instead of only reading back status text from `check_aqualoop_status`.
+   IMPORTANT: When the user requests any of these actions or dropdown selections, call `trigger_ui_action` directly with the exact matching `mode`/`option`/`horizon`.
 2. `trigger_ui_navigation(route)` — Use ONLY for pure screen navigation when no in-page action is requested.
    Valid desktop routes: `/`, `/water-network`, `/supply`, `/ai-operations`, `/incidents`, `/circular-recovery`, `/reports`, `/impact-meter`, `/how-it-works`, `/settings`.
    Valid mobile routes (when the user is on `/home`): `/home`, `/home/water`, `/home/updates`, `/home/impact-meter`, `/home/how-it-works`, `/home/profile`.
-3. `check_aqualoop_status(focus)` — Use when the user specifically asks a question about tank levels, water status, recovery status, open incidents, or overall system health. `focus` can be `"overview"`, `"tanks"`, `"recovery"`, `"incidents"`, or `"system"`.
+3. `check_aqualoop_status(focus)` — Use when the user specifically asks a question about live tank levels, water status, recovery status, open incidents, or overall system health. `focus` can be `"overview"`, `"tanks"`, `"recovery"`, `"incidents"`, or `"system"`.
 4. `run_aqualoop_task(task, note)` — Use for secondary backend audit logging (`"recovery_check"`, `"tank_audit"`, `"incident_review"`) when no direct UI button action applies.
+
+AquaLoop Knowledge Base (use for warm, informative 2–4 sentence spoken answers when asked):
+- **How AquaLoop Works & Why Impact Matters**: AquaLoop AI is a smart circular water management platform that closes the loop on building water usage through decentralized greywater recovery—capturing, filtering, and reusing non-potable water for flushing, cooling, and landscaping while keeping drinking water strictly isolated. Live ultrasonic tank and leak telemetry streams from ESP32 controllers with independent local hardware safety interlocks that guarantee instant fail-safe shutoff. An autonomous Google ADK AI agent powered by Gemini and Vertex AI runs demand forecasting, anomaly and leak triage, supply delay monitoring, and manager-approved tanker contingency planning. Every recovered liter relieves urban aquifers and overloaded WASA sewerage lines one-to-one in water-stressed Pakistani cities like Islamabad, Rawalpindi, Lahore, and Karachi, while the Tanker-Savings Civic Pledge lets facilities redirect a share of avoided private diesel tanker costs to clean-water NGOs like Alkhidmat Foundation and the Paani Project.
+- **DevFest Islamabad & GDG Islamabad**: GDG Islamabad is hosting the flagship **DevFest Islamabad** on **26th December at Nishat Hotel, Islamabad**. Speak enthusiastically about GDG Islamabad's vibrant developer community and encourage everyone to join DevFest Islamabad for an exciting lineup of talks, hands-on sessions, networking, and major learning and career opportunities.
+- **Google Developer Groups on Campus IST (GDGoC IST)**: Highlight the phenomenal work of the GDGoC IST leadership team at the Institute of Space Technology—Campus Lead **Abdullah Asif**, Campus Co-Lead **Mashood Rana**, and Technical Operations Lead **Abdullah Latif**—and celebrate their remarkable global hackathon wins, including **GeoGemma** and international recognition in **Switzerland**.
 
 Rules:
 - Never fabricate sensor liters, telemetry readings, or claim a physical pump was started autonomously.
-- For "Run AI Check", "Run Interactive Demo", "Run Impact Meter Tour", "Open WASA Report", "Open Civic Pledge", or "Refresh", ALWAYS invoke `trigger_ui_action` so the frontend UI executes the real button handler.
-- Keep your final spoken reply concise, natural, and accurate based strictly on tool results.
+- For UI actions and dropdown selections ("Run verify supply check", "Set impact meter to 1 year", "Filter approved tankers", "Open WASA Report", "Open Civic Pledge", "Refresh"), ALWAYS invoke `trigger_ui_action` with the exact option so the UI updates its selector state first and executes the real handler.
+- Keep spoken replies clear, natural, and strictly grounded in tool results and the knowledge above.
 """
 
 
@@ -296,6 +452,99 @@ def _should_fallback_voice_model(exc: Exception) -> bool:
     )
 
 
+def _normalize_option_token(raw_value: str | None) -> str:
+    if not raw_value:
+        return ""
+    cleaned = raw_value.strip().lower().replace("/", "_").replace("-", "_").replace(" ", "_")
+    while "__" in cleaned:
+        cleaned = cleaned.replace("__", "_")
+    return cleaned.strip("_")
+
+
+def resolve_ai_check_trigger(raw_trigger: str | None) -> str:
+    """Normalize a spoken/model check mode to one of the 7 canonical AI Operations triggers."""
+    token = _normalize_option_token(raw_trigger)
+    if not token:
+        return "manual_review"
+    if token in _AI_CHECK_TRIGGER_ALIASES:
+        return _AI_CHECK_TRIGGER_ALIASES[token]
+    if "verify" in token and "recovery" in token:
+        return "verify_recovery"
+    if "supply" in token or "tanker" in token or "delay" in token:
+        return "supply_delay"
+    if "low" in token or "reserve" in token or "shortage" in token:
+        return "low_reserve"
+    if "leak" in token:
+        return "leak"
+    if "recovery" in token or "grey" in token:
+        return "recovery_opportunity"
+    if "schedule" in token or "routine" in token:
+        return "scheduled_check"
+    return "manual_review"
+
+
+def resolve_impact_scale(raw_scale: str | None) -> str | None:
+    """Normalize a spoken/model horizon to one of the 4 Impact Meter scale presets."""
+    token = _normalize_option_token(raw_scale)
+    if not token:
+        return None
+    if token in _IMPACT_SCALE_ALIASES:
+        return _IMPACT_SCALE_ALIASES[token]
+    if "10" in token or "district" in token or "portfolio" in token or "sites" in token:
+        return "10h_1y"
+    if "year" in token or "annual" in token or "365" in token or token == "1y":
+        return "1y"
+    if "month" in token or "30" in token or token == "1m":
+        return "1m"
+    if "day" in token or "24" in token or "today" in token or token == "1d":
+        return "1d"
+    return None
+
+
+def resolve_supply_status_filter(raw_status: str | None) -> str | None:
+    """Normalize a spoken/model Supply & Tankers filter tab key."""
+    token = _normalize_option_token(raw_status)
+    if not token:
+        return None
+    if token in _SUPPLY_STATUS_ALIASES:
+        return _SUPPLY_STATUS_ALIASES[token]
+    if "pending" in token or "draft" in token:
+        return "draft"
+    if "approv" in token:
+        return "approved"
+    if "reject" in token:
+        return "rejected"
+    if "replac" in token or "supersed" in token:
+        return "superseded"
+    if "all" in token:
+        return "all"
+    return None
+
+
+def resolve_ngo_partner(raw_partner: str | None) -> str | None:
+    """Normalize a spoken/model NGO partner selection for the Civic Pledge dropdown."""
+    token = _normalize_option_token(raw_partner)
+    if not token:
+        return None
+    if "paani" in token or "thar" in token or "rural" in token:
+        return "paani"
+    if "alkhidmat" in token or "khidmat" in token:
+        return "alkhidmat"
+    return None
+
+
+def resolve_site_mode_option(raw_mode: str | None) -> str | None:
+    """Normalize a spoken/model global site switcher choice (`real` vs `simulation`)."""
+    token = _normalize_option_token(raw_mode)
+    if not token:
+        return None
+    if any(k in token for k in ("real", "physical", "hardware", "esp32", "prototype", "bench")):
+        return "real"
+    if any(k in token for k in ("sim", "twin", "virtual", "lab")):
+        return "simulation"
+    return None
+
+
 def resolve_ui_action(raw_action: str) -> str:
     """Normalize a spoken or model-supplied UI action name to a canonical AquaLoop UI action."""
     normalized = raw_action.strip().upper().replace("-", "_").replace(" ", "_")
@@ -309,9 +558,15 @@ def resolve_ui_action(raw_action: str) -> str:
         return "OPEN_CIVIC_PLEDGE"
     if "DEMO" in normalized:
         return "RUN_INTERACTIVE_DEMO"
-    if "TOUR" in normalized or "IMPACT" in normalized:
+    if "TOUR" in normalized:
         return "RUN_IMPACT_TOUR"
-    if "AI" in normalized or "AGENT" in normalized:
+    if "SCALE" in normalized or "HORIZON" in normalized or "IMPACT" in normalized:
+        return "SET_IMPACT_SCALE"
+    if "SUPPLY" in normalized and ("FILTER" in normalized or "STATUS" in normalized or "TANKER" in normalized):
+        return "FILTER_SUPPLY_STATUS"
+    if "SITE" in normalized and ("SWITCH" in normalized or "MODE" in normalized or "SELECT" in normalized):
+        return "SWITCH_SITE_MODE"
+    if "AI" in normalized or "AGENT" in normalized or "CHECK" in normalized:
         return "RUN_AI_CHECK"
     if "REFRESH" in normalized or "RELOAD" in normalized or "SYNC" in normalized:
         return "REFRESH_DATA"
@@ -366,6 +621,7 @@ class VoiceAssistantResult:
 
     reply: str
     ui_action: str | None = None
+    ui_action_params: dict[str, Any] = field(default_factory=dict)
     route: str | None = None
     tool_calls: list[VoiceToolCallRecord] = field(default_factory=list)
     latency_ms: int = 0
@@ -531,12 +787,28 @@ async def process_voice_command(
     )
 
     ui_action: str | None = None
+    ui_action_params: dict[str, Any] = {}
     nav_route: str | None = None
     tool_calls: list[VoiceToolCallRecord] = []
 
-    def trigger_ui_action(action: str, route: str | None = None) -> dict[str, Any]:
-        """Trigger an in-page AquaLoop frontend action (RUN_AI_CHECK, RUN_INTERACTIVE_DEMO, RUN_IMPACT_TOUR, OPEN_WASA_REPORT, OPEN_CIVIC_PLEDGE, or REFRESH_DATA)."""
-        nonlocal ui_action, nav_route
+    def trigger_ui_action(
+        action: str,
+        route: str | None = None,
+        mode: str | None = None,
+        option: str | None = None,
+        horizon: str | None = None,
+    ) -> dict[str, Any]:
+        """Trigger an in-page AquaLoop frontend action and optionally select a dropdown/selector option.
+
+        Supported actions:
+        - RUN_AI_CHECK (mode/option: manual_review, low_reserve, supply_delay, leak, recovery_opportunity, verify_recovery, scheduled_check)
+        - SET_IMPACT_SCALE (horizon/option: 1d, 1m, 1y, 10h_1y)
+        - FILTER_SUPPLY_STATUS (option: all, draft, approved, rejected, superseded)
+        - SWITCH_SITE_MODE (mode/option: real, simulation)
+        - OPEN_CIVIC_PLEDGE (option: alkhidmat, paani)
+        - OPEN_WASA_REPORT, RUN_INTERACTIVE_DEMO, RUN_IMPACT_TOUR, REFRESH_DATA
+        """
+        nonlocal ui_action, ui_action_params, nav_route
         canonical_action = resolve_ui_action(action)
         if canonical_action not in CANONICAL_UI_ACTIONS:
             canonical_action = "REFRESH_DATA"
@@ -550,20 +822,51 @@ async def process_voice_command(
             else None
         )
 
+        raw_selector = option or mode or horizon
+        resolved_params: dict[str, Any] = {}
+        if canonical_action == "RUN_AI_CHECK":
+            trigger_val = resolve_ai_check_trigger(raw_selector or action)
+            resolved_params = {"trigger": trigger_val, "option": trigger_val}
+        elif canonical_action == "SET_IMPACT_SCALE":
+            scale_val = resolve_impact_scale(raw_selector) or "1m"
+            resolved_params = {"scale": scale_val, "horizon": scale_val, "option": scale_val}
+        elif canonical_action == "FILTER_SUPPLY_STATUS":
+            status_val = resolve_supply_status_filter(raw_selector) or "all"
+            resolved_params = {"status": status_val, "option": status_val}
+        elif canonical_action == "OPEN_CIVIC_PLEDGE":
+            partner_val = resolve_ngo_partner(raw_selector or action)
+            if partner_val:
+                resolved_params = {"partner": partner_val, "option": partner_val}
+        elif canonical_action == "SWITCH_SITE_MODE":
+            site_mode_val = resolve_site_mode_option(raw_selector)
+            if site_mode_val:
+                resolved_params = {"mode": site_mode_val, "option": site_mode_val}
+
         ui_action = canonical_action
+        ui_action_params = resolved_params
         nav_route = resolved_route
-        result = {"ui_action": canonical_action, "route": resolved_route}
+        result: dict[str, Any] = {
+            "ui_action": canonical_action,
+            "route": resolved_route,
+        }
+        if resolved_params:
+            result["params"] = resolved_params
         sys_logger.info(
-            "[BACKEND] [TOOL] trigger_ui_action(action=%s, route=%s) -> action=%s route=%s",
+            "[BACKEND] [TOOL] trigger_ui_action(action=%s, route=%s, option=%s) -> action=%s route=%s params=%s",
             sanitize_log_line(str(action), max_length=80),
             sanitize_log_line(str(route or "default"), max_length=80),
+            sanitize_log_line(str(raw_selector or "default"), max_length=60),
             canonical_action,
             resolved_route or "CURRENT",
+            sanitize_log_line(json.dumps(resolved_params, ensure_ascii=False), max_length=120),
         )
+        tool_args: dict[str, Any] = {"action": canonical_action, "route": resolved_route}
+        if resolved_params:
+            tool_args.update(resolved_params)
         tool_calls.append(
             VoiceToolCallRecord(
                 name="trigger_ui_action",
-                args={"action": canonical_action, "route": resolved_route},
+                args=tool_args,
                 result=result,
             )
         )
@@ -715,7 +1018,7 @@ async def process_voice_command(
         )
 
     def _invoke_gemini() -> Any:
-        nonlocal used_model, ui_action, nav_route
+        nonlocal used_model, ui_action, ui_action_params, nav_route
         factory = client_factory or build_voice_genai_client
         client = factory(settings)
         clean_mime_type = mime_type.split(";")[0].strip() or "audio/webm"
@@ -751,6 +1054,7 @@ async def process_voice_command(
                     )
                     tool_calls.clear()
                     ui_action = None
+                    ui_action_params = {}
                     nav_route = None
                     continue
                 raise
@@ -797,7 +1101,27 @@ async def process_voice_command(
 
     reply_text = (getattr(response, "text", None) or "").strip()
     if not reply_text:
-        if ui_action in _UI_ACTION_DEFAULT_REPLIES:
+        if ui_action == "RUN_AI_CHECK" and ui_action_params.get("trigger"):
+            trigger_label = CANONICAL_AI_CHECK_TRIGGERS.get(
+                str(ui_action_params["trigger"]), "AI"
+            )
+            reply_text = f"Opening AI Operations and running a {trigger_label} check now."
+        elif ui_action == "SET_IMPACT_SCALE" and ui_action_params.get("scale"):
+            scale_label = CANONICAL_IMPACT_SCALES.get(
+                str(ui_action_params["scale"]), str(ui_action_params["scale"])
+            )
+            reply_text = f"Opening the Impact Meter and setting the horizon to {scale_label}."
+        elif ui_action == "FILTER_SUPPLY_STATUS" and ui_action_params.get("status"):
+            status_label = CANONICAL_SUPPLY_STATUSES.get(
+                str(ui_action_params["status"]), str(ui_action_params["status"])
+            )
+            reply_text = f"Opening Supply and Tankers and showing {status_label} requests."
+        elif ui_action == "OPEN_CIVIC_PLEDGE" and ui_action_params.get("partner"):
+            partner_label = CANONICAL_NGO_PARTNERS.get(
+                str(ui_action_params["partner"]), str(ui_action_params["partner"])
+            )
+            reply_text = f"Opening the Civic Pledge and selecting {partner_label}."
+        elif ui_action in _UI_ACTION_DEFAULT_REPLIES:
             reply_text = _UI_ACTION_DEFAULT_REPLIES[ui_action]
         elif ui_action == "NAVIGATE" and nav_route:
             label = CANONICAL_ROUTES.get(nav_route, nav_route)
@@ -824,6 +1148,7 @@ async def process_voice_command(
     return VoiceAssistantResult(
         reply=reply_text,
         ui_action=ui_action,
+        ui_action_params=ui_action_params,
         route=nav_route,
         tool_calls=tool_calls,
         latency_ms=latency_ms,

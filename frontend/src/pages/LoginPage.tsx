@@ -198,9 +198,9 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="w-full max-w-[680px] flex flex-col gap-sm">
+      <div className="w-full max-w-[960px] flex flex-col gap-sm">
         <DevFestBanner compact />
-        <GoogleTechFooter compact />
+        <GoogleTechFooter />
       </div>
     </div>
   )

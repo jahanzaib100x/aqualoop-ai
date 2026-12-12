@@ -479,10 +479,8 @@ def test_voice_assistant_trigger_ui_action_canonical_actions_and_logging(
             tools_by_name = {fn.__name__: fn for fn in kwargs["config"].tools}
             assert "trigger_ui_action" in tools_by_name
             action_res = tools_by_name["trigger_ui_action"](action=requested_action)
-            assert action_res == {
-                "ui_action": expected_action,
-                "route": expected_route,
-            }
+            assert action_res["ui_action"] == expected_action
+            assert action_res["route"] == expected_route
             # Ensure a subsequent navigation call does not downgrade a specific UI action.
             if expected_route is not None:
                 tools_by_name["trigger_ui_navigation"](route=expected_route)
@@ -607,6 +605,145 @@ def test_voice_assistant_accepts_all_mobile_audio_mime_types(
     assert resp.status_code == 200
     assert captured_mime == [expected_mime]
     assert resp.json()["reply"] == "Audio processed."
+
+
+@pytest.mark.parametrize(
+    ("tool_kwargs", "current_route", "expected_action", "expected_route", "expected_params"),
+    [
+        (
+            {"action": "RUN_AI_CHECK", "mode": "verify supply"},
+            "/",
+            "RUN_AI_CHECK",
+            "/ai-operations",
+            {"trigger": "supply_delay", "option": "supply_delay"},
+        ),
+        (
+            {"action": "RUN_AI_CHECK", "option": "verify recovery"},
+            "/",
+            "RUN_AI_CHECK",
+            "/ai-operations",
+            {"trigger": "verify_recovery", "option": "verify_recovery"},
+        ),
+        (
+            {"action": "RUN_AI_CHECK", "mode": "low water reserve"},
+            "/",
+            "RUN_AI_CHECK",
+            "/ai-operations",
+            {"trigger": "low_reserve", "option": "low_reserve"},
+        ),
+        (
+            {"action": "RUN_AI_CHECK", "option": "leak check"},
+            "/",
+            "RUN_AI_CHECK",
+            "/ai-operations",
+            {"trigger": "leak", "option": "leak"},
+        ),
+        (
+            {"action": "SET_IMPACT_SCALE", "horizon": "1 year"},
+            "/",
+            "SET_IMPACT_SCALE",
+            "/impact-meter",
+            {"scale": "1y", "horizon": "1y", "option": "1y"},
+        ),
+        (
+            {"action": "SET_IMPACT_SCALE", "horizon": "10 sites"},
+            "/home",
+            "SET_IMPACT_SCALE",
+            "/home/impact-meter",
+            {"scale": "10h_1y", "horizon": "10h_1y", "option": "10h_1y"},
+        ),
+        (
+            {"action": "FILTER_SUPPLY_STATUS", "option": "pending approval"},
+            "/",
+            "FILTER_SUPPLY_STATUS",
+            "/supply",
+            {"status": "draft", "option": "draft"},
+        ),
+        (
+            {"action": "OPEN_CIVIC_PLEDGE", "option": "paani"},
+            "/",
+            "OPEN_CIVIC_PLEDGE",
+            "/impact-meter",
+            {"partner": "paani", "option": "paani"},
+        ),
+        (
+            {"action": "SWITCH_SITE_MODE", "mode": "digital twin"},
+            "/reports",
+            "SWITCH_SITE_MODE",
+            None,
+            {"mode": "simulation", "option": "simulation"},
+        ),
+    ],
+)
+def test_voice_assistant_trigger_ui_action_dropdown_options(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+    tool_kwargs: dict[str, str],
+    current_route: str,
+    expected_action: str,
+    expected_route: str | None,
+    expected_params: dict[str, str],
+) -> None:
+    settings = _minimal_settings(
+        google_genai_use_vertexai=True,
+        google_api_key="AQ.DropdownOptionTestKey0123456789",
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    class _FakeModels:
+        def generate_content(self, **kwargs: Any) -> Any:
+            tools_by_name = {fn.__name__: fn for fn in kwargs["config"].tools}
+            res = tools_by_name["trigger_ui_action"](**tool_kwargs)
+            assert res["ui_action"] == expected_action
+            assert res["route"] == expected_route
+            assert res["params"] == expected_params
+            return SimpleNamespace(text="", function_calls=[])
+
+    class _FakeGenAIClient:
+        def __init__(self, **kwargs: Any) -> None:
+            self.models = _FakeModels()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeGenAIClient)
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("dropdown.webm", b"webm-dropdown-audio", "audio/webm")},
+            data={"current_route": current_route, "language": "en"},
+        )
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["ui_action"] == expected_action
+    assert body["route"] == expected_route
+    assert body["ui_action_params"] == expected_params
+    assert body["reply"]
+
+
+def test_voice_system_instruction_includes_aqualoop_devfest_and_gdgoc_ist_knowledge() -> None:
+    prompt = voice_svc.VOICE_SYSTEM_INSTRUCTION
+    for expected_phrase in (
+        "greywater recovery",
+        "WASA",
+        "Alkhidmat Foundation",
+        "Paani Project",
+        "DevFest Islamabad",
+        "GDG Islamabad",
+        "26th December",
+        "Nishat Hotel",
+        "GDGoC IST",
+        "Abdullah Asif",
+        "Mashood Rana",
+        "Abdullah Latif",
+        "GeoGemma",
+        "Switzerland",
+    ):
+        assert expected_phrase in prompt
+
 
 
 
