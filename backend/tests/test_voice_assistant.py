@@ -94,9 +94,11 @@ def test_voice_assistant_valid_audio_executes_vertex_tools_and_redacts_secrets(
 
     captured_client_kwargs: dict[str, Any] = {}
     captured_generate_kwargs: dict[str, Any] = {}
+    attempted_models: list[str] = []
 
     class _FakeModels:
         def generate_content(self, **kwargs: Any) -> Any:
+            attempted_models.append(kwargs["model"])
             captured_generate_kwargs.update(kwargs)
             config = kwargs["config"]
             # Simulate Gemini Automatic Function Calling invoking the bound Python tools.
@@ -143,7 +145,8 @@ def test_voice_assistant_valid_audio_executes_vertex_tools_and_redacts_secrets(
         "vertexai": True,
         "api_key": fake_vertex_key,
     }
-    assert captured_generate_kwargs["model"] == "gemini-2.5-flash"
+    assert attempted_models == ["gemini-3.1-flash-lite"]
+    assert captured_generate_kwargs["model"] == "gemini-3.1-flash-lite"
     audio_part = captured_generate_kwargs["contents"][0]
     assert audio_part.inline_data.data == sample_audio
     assert audio_part.inline_data.mime_type == "audio/webm"
@@ -298,7 +301,7 @@ def test_voice_assistant_falls_back_to_settings_gemini_model_on_404_or_400(
     settings = _minimal_settings(
         google_genai_use_vertexai=True,
         google_api_key=fake_vertex_key,
-        gemini_model="gemini-3.1-flash-lite",
+        gemini_model="gemini-2.5-flash",
     )
     app = create_app(settings)
     configure_system_execution_logger(
@@ -315,9 +318,9 @@ def test_voice_assistant_falls_back_to_settings_gemini_model_on_404_or_400(
         def generate_content(self, **kwargs: Any) -> Any:
             model = kwargs["model"]
             attempted_models.append(model)
-            if model == "gemini-2.5-flash":
+            if model == "gemini-3.1-flash-lite":
                 raise _VertexNotFoundError(
-                    f"404 NOT_FOUND: Publisher Model gemini-2.5-flash unavailable with key {fake_vertex_key}"
+                    f"404 NOT_FOUND: Publisher Model gemini-3.1-flash-lite unavailable with key {fake_vertex_key}"
                 )
             return SimpleNamespace(
                 text="Fallback model succeeded.",
@@ -338,13 +341,57 @@ def test_voice_assistant_falls_back_to_settings_gemini_model_on_404_or_400(
 
     assert resp.status_code == 200
     assert resp.json()["reply"] == "Fallback model succeeded."
-    assert attempted_models == ["gemini-2.5-flash", "gemini-3.1-flash-lite"]
+    assert attempted_models == ["gemini-3.1-flash-lite", "gemini-2.5-flash"]
 
     log_text = isolated_exec_log.read_text(encoding="utf-8")
     assert fake_vertex_key not in log_text
     assert "_VertexNotFoundError" in log_text
-    assert "falling back to gemini-3.1-flash-lite" in log_text
+    assert "falling back to gemini-2.5-flash" in log_text
+    assert "model=gemini-2.5-flash" in log_text
+
+
+def test_voice_assistant_uses_primary_model_without_unconfigured_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+) -> None:
+    fake_vertex_key = "AQ.VertexNoFallbackTestKey987654321"
+    settings = _minimal_settings(
+        google_genai_use_vertexai=True,
+        google_api_key=fake_vertex_key,
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    attempted_models: list[str] = []
+
+    class _VertexNotFoundError(RuntimeError):
+        code = 404
+
+    class _FakeModels:
+        def generate_content(self, **kwargs: Any) -> Any:
+            attempted_models.append(kwargs["model"])
+            raise _VertexNotFoundError("404 NOT_FOUND: model temporarily unavailable")
+
+    class _FakeGenAIClient:
+        def __init__(self, **kwargs: Any) -> None:
+            self.models = _FakeModels()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeGenAIClient)
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("voice.webm", b"webm-audio-data", "audio/webm;codecs=opus")},
+        )
+
+    assert resp.status_code == 503
+    assert attempted_models == ["gemini-3.1-flash-lite"]
+    log_text = isolated_exec_log.read_text(encoding="utf-8")
     assert "model=gemini-3.1-flash-lite" in log_text
+    assert "gemini-2.5-flash" not in log_text
 
 
 def test_voice_assistant_logs_redacted_exception_type_and_message_on_failure(

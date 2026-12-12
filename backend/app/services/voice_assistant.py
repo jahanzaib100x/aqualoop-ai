@@ -1,6 +1,6 @@
 """Gemini Vertex AI Voice-to-Action service for AquaLoop AI.
 
-Processes recorded audio via `google-genai` (`gemini-2.5-flash`) with real AquaLoop
+Processes recorded audio via `google-genai` (`gemini-3.1-flash-lite`) with real AquaLoop
 Python tools bound via Gemini Function Calling, and logs structured execution traces
 to the dedicated `system_execution` logger (`system_execution.log`) without ever
 exposing credentials or API keys.
@@ -39,7 +39,7 @@ from app.logging_config import (
     sanitize_log_line,
 )
 
-VOICE_MODEL_NAME = "gemini-2.5-flash"
+VOICE_MODEL_NAME = "gemini-3.1-flash-lite"
 
 # Canonical AquaLoop frontend routes (Desktop + Mobile)
 CANONICAL_ROUTES: dict[str, str] = {
@@ -259,6 +259,22 @@ def normalize_audio_mime_type(
                 return mapped_mime
 
     return "audio/webm"
+
+
+def _resolve_voice_model_candidates(settings: Settings) -> list[str]:
+    """Return ordered voice models with `VOICE_MODEL_NAME` as primary default.
+
+    Only appends `settings.gemini_model` as a fallback when explicitly configured
+    to a distinct non-placeholder model name.
+    """
+    candidates: list[str] = [VOICE_MODEL_NAME]
+    configured_fallback = (settings.gemini_model or "").strip()
+    if (
+        _is_configured_value(configured_fallback)
+        and configured_fallback not in candidates
+    ):
+        candidates.append(configured_fallback)
+    return candidates
 
 
 def _should_fallback_voice_model(exc: Exception) -> bool:
@@ -491,7 +507,7 @@ async def process_voice_command(
     filename: str | None = None,
     client_factory: Callable[[Settings], Any] | None = None,
 ) -> VoiceAssistantResult:
-    """Process an uploaded audio clip through Gemini 2.5 Flash with AquaLoop function calling."""
+    """Process an uploaded audio clip through Gemini 3.1 Flash-Lite with AquaLoop function calling."""
     sys_logger = get_system_execution_logger()
     started = time.perf_counter()
     mime_type = normalize_audio_mime_type(content_type, filename=filename)
@@ -688,7 +704,8 @@ async def process_voice_command(
         "then reply concisely for voice playback."
     )
 
-    used_model = VOICE_MODEL_NAME
+    model_candidates = _resolve_voice_model_candidates(settings)
+    used_model = model_candidates[0]
     secret_values = settings.secret_values()
 
     def _safe_exc_message(exc: Exception) -> str:
@@ -713,37 +730,30 @@ async def process_voice_command(
             ],
             temperature=0.2,
         )
-        try:
-            used_model = VOICE_MODEL_NAME
-            return client.models.generate_content(
-                model=VOICE_MODEL_NAME,
-                contents=[audio_part, prompt_context],
-                config=config,
-            )
-        except Exception as primary_exc:
-            fallback_model = (settings.gemini_model or "").strip()
-            if (
-                fallback_model
-                and fallback_model != VOICE_MODEL_NAME
-                and _should_fallback_voice_model(primary_exc)
-            ):
-                sys_logger.warning(
-                    "[BACKEND] [WARNING] Voice model %s failed (%s: %s); falling back to %s",
-                    VOICE_MODEL_NAME,
-                    type(primary_exc).__name__,
-                    _safe_exc_message(primary_exc),
-                    fallback_model,
-                )
-                tool_calls.clear()
-                ui_action = None
-                nav_route = None
-                used_model = fallback_model
+        for idx, candidate_model in enumerate(model_candidates):
+            used_model = candidate_model
+            try:
                 return client.models.generate_content(
-                    model=fallback_model,
+                    model=candidate_model,
                     contents=[audio_part, prompt_context],
                     config=config,
                 )
-            raise
+            except Exception as exc:
+                has_next = idx + 1 < len(model_candidates)
+                if has_next and _should_fallback_voice_model(exc):
+                    next_model = model_candidates[idx + 1]
+                    sys_logger.warning(
+                        "[BACKEND] [WARNING] Voice model %s failed (%s: %s); falling back to %s",
+                        candidate_model,
+                        type(exc).__name__,
+                        _safe_exc_message(exc),
+                        next_model,
+                    )
+                    tool_calls.clear()
+                    ui_action = None
+                    nav_route = None
+                    continue
+                raise
 
     try:
         response = await anyio.to_thread.run_sync(_invoke_gemini)
