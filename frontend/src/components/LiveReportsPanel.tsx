@@ -65,10 +65,20 @@ export function LiveReportsPanel() {
                   ? 'Live Physical Prototype'
                   : 'Lab-Tested Simulation'
               }
+              className={
+                activeSite.mode === 'real'
+                  ? 'bg-emerald-50 border-emerald-200/90 text-emerald-700'
+                  : 'bg-slate-100/90 border-slate-200/90 text-slate-700'
+              }
             />
             <StatusBadge
               status={activeSite.role === 'manager' ? 'info' : 'muted'}
-              label={activeSite.role === 'manager' ? 'Manager' : 'Resident (Read-Only)'}
+              label={activeSite.role === 'manager' ? 'Manager' : 'Resident · Read-Only'}
+              className={
+                activeSite.role === 'manager'
+                  ? 'bg-indigo-50/90 border-indigo-200/80 text-indigo-700'
+                  : 'bg-slate-100/90 border-slate-200/90 text-slate-600'
+              }
             />
           </div>
           <p className="mt-1 text-xs text-slate-500">

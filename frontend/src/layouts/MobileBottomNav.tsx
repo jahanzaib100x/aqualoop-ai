@@ -18,40 +18,60 @@ export interface MobileNavItem {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const MOBILE_NAVIGATION: MobileNavItem[] = [
+export const MOBILE_SHOWCASE_NAVIGATION: MobileNavItem[] = [
+  { label: 'Guide', path: '/home/how-it-works', icon: 'play_circle' },
+  { label: 'Impact', path: '/home/impact-meter', icon: 'eco' },
+]
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const MOBILE_OPERATIONS_NAVIGATION: MobileNavItem[] = [
   { label: 'Home', path: '/home', icon: 'home', end: true },
   { label: 'Water', path: '/home/water', icon: 'water_drop' },
   { label: 'Updates', path: '/home/updates', icon: 'notifications' },
-  { label: 'Guide', path: '/home/how-it-works', icon: 'play_circle' },
   { label: 'Profile', path: '/home/profile', icon: 'person' },
+]
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const MOBILE_NAVIGATION: MobileNavItem[] = [
+  ...MOBILE_SHOWCASE_NAVIGATION,
+  ...MOBILE_OPERATIONS_NAVIGATION,
 ]
 
 export default function MobileBottomNav() {
   const { t } = useLanguage()
+
+  const renderItem = (item: MobileNavItem) => (
+    <NavLink
+      key={item.path}
+      to={item.path}
+      end={item.end}
+      className={({ isActive }) =>
+        `flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md transition-colors duration-150 ease-out ${
+          isActive
+            ? 'bg-gradient-to-r from-nav-active to-hero-start text-ink-primary'
+            : 'text-ink-secondary hover:text-ink-primary hover:bg-card-bg/60'
+        }`
+      }
+    >
+      <MaterialIcon name={item.icon} className="text-[19px]" />
+      <span className="font-sans text-[11px] font-medium tracking-normal truncate">
+        {MOBILE_LABEL_KEYS[item.path] ? t(MOBILE_LABEL_KEYS[item.path]) : item.label}
+      </span>
+    </NavLink>
+  )
+
   return (
     <nav
-      className="sticky bottom-0 z-20 bg-sidebar-bg/95 backdrop-blur-xs border-t border-card-border px-xs py-xs grid grid-cols-5 gap-xs"
+      className="sticky bottom-0 z-20 bg-sidebar-bg/95 backdrop-blur-xs border-t border-card-border px-1.5 py-1.5 flex items-center gap-1"
       aria-label="Mobile navigation"
     >
-      {MOBILE_NAVIGATION.map((item) => (
-        <NavLink
-          key={item.path}
-          to={item.path}
-          end={item.end}
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center gap-xs py-xs rounded-md transition-colors duration-150 ease-out ${
-              isActive
-                ? 'bg-gradient-to-r from-nav-active to-hero-start text-ink-primary'
-                : 'text-ink-secondary hover:text-ink-primary hover:bg-card-bg/60'
-            }`
-          }
-        >
-          <MaterialIcon name={item.icon} className="text-[20px]" />
-          <span className="font-label text-label-md">
-            {MOBILE_LABEL_KEYS[item.path] ? t(MOBILE_LABEL_KEYS[item.path]) : item.label}
-          </span>
-        </NavLink>
-      ))}
+      <div className="flex items-center gap-1 flex-[2]">
+        {MOBILE_SHOWCASE_NAVIGATION.map(renderItem)}
+      </div>
+      <div aria-hidden="true" className="w-px h-7 bg-card-border/75 mx-0.5 shrink-0" />
+      <div className="flex items-center gap-1 flex-[4]">
+        {MOBILE_OPERATIONS_NAVIGATION.map(renderItem)}
+      </div>
     </nav>
   )
 }

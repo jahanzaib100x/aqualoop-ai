@@ -33,7 +33,7 @@ export default function ProtectedRoute({ children, managerOnly = false }: Protec
   if (authLoading) {
     return (
       <div className="min-h-screen w-full bg-canvas-bg flex items-center justify-center p-lg">
-        <div className="rounded-xl bg-card-bg border border-card-border p-lg font-mono text-mono-sm text-ink-secondary uppercase">
+        <div className="rounded-xl bg-card-bg border border-card-border p-lg font-sans text-sm font-medium tracking-normal text-ink-secondary">
           Restoring authenticated session…
         </div>
       </div>

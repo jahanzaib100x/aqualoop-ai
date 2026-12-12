@@ -102,6 +102,11 @@ export function SavingsSummaryCard({
         <StatusBadge
           status={isSimulated ? 'simulated' : 'normal'}
           label={isSimulated ? 'Lab-Tested Simulation' : 'Live Physical Prototype'}
+          className={
+            isSimulated
+              ? 'bg-slate-100/90 border-slate-200/90 text-slate-700'
+              : 'bg-emerald-50 border-emerald-200/90 text-emerald-700'
+          }
         />
       </div>
 
@@ -113,7 +118,7 @@ export function SavingsSummaryCard({
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-emerald-200/80 bg-white/95 p-4 shadow-2xs">
-          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+          <p className="font-sans text-xs font-medium tracking-normal text-emerald-700">
             Water Saved
           </p>
           <p className="mt-1.5 font-sans tabular-nums font-bold tracking-tight text-3xl sm:text-[34px] leading-tight text-emerald-950">
@@ -131,7 +136,7 @@ export function SavingsSummaryCard({
         </div>
 
         <div className="rounded-xl border border-sky-200/80 bg-white/95 p-4 shadow-2xs">
-          <p className="text-xs font-semibold uppercase tracking-wide text-sky-700">
+          <p className="font-sans text-xs font-medium tracking-normal text-sky-700">
             Estimated Savings
           </p>
           <p className="mt-1.5 font-sans tabular-nums font-bold tracking-tight text-3xl sm:text-[34px] leading-tight text-slate-900">

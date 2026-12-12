@@ -1,4 +1,4 @@
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import { VoiceCommandControl } from '../components/VoiceCommandControl'
 import { useAuth } from '../hooks/useAuthContext'
@@ -8,6 +8,7 @@ import MobileBottomNav from './MobileBottomNav'
 import MobileHeader from './MobileHeader'
 
 export default function MobileLayout() {
+  const location = useLocation()
   const navigate = useNavigate()
   const {
     session,
@@ -48,7 +49,7 @@ export default function MobileLayout() {
                 aria-label="Mobile site selector"
                 value={activeSite?.id ?? ''}
                 onChange={(e) => setActiveSiteId(e.target.value)}
-                className="max-w-[200px] rounded-full bg-card-bg border border-card-border px-sm py-0.5 font-mono text-[11px] text-ink-primary cursor-pointer"
+                className="max-w-[200px] rounded-full bg-card-bg border border-card-border/80 px-3 py-1 font-sans text-xs font-medium tracking-normal text-ink-primary cursor-pointer"
               >
                 {sites.map((s) => (
                   <option key={s.id} value={s.id} className="bg-shell-bg text-ink-primary">
@@ -82,9 +83,9 @@ export default function MobileLayout() {
               <button
                 type="button"
                 onClick={() => setEnvironmentSlot('simulation')}
-                className={`px-sm py-0.5 rounded-full font-mono text-[11px] uppercase transition-colors cursor-pointer ${
+                className={`px-2.5 py-0.5 rounded-full font-sans text-xs font-medium tracking-normal transition-colors cursor-pointer ${
                   environmentSlot === 'simulation'
-                    ? 'bg-card-elevated border border-card-border-strong text-status-cyan'
+                    ? 'bg-card-elevated border border-card-border-strong/80 text-ink-primary'
                     : 'text-ink-muted hover:text-ink-primary'
                 }`}
               >
@@ -93,9 +94,9 @@ export default function MobileLayout() {
               <button
                 type="button"
                 onClick={() => setEnvironmentSlot('real_fixture')}
-                className={`px-sm py-0.5 rounded-full font-mono text-[11px] uppercase transition-colors cursor-pointer ${
+                className={`px-2.5 py-0.5 rounded-full font-sans text-xs font-medium tracking-normal transition-colors cursor-pointer ${
                   environmentSlot === 'real_fixture'
-                    ? 'bg-pill-warning-bg border border-pill-warning-border text-pill-warning-ink'
+                    ? 'bg-pill-warning-bg border border-pill-warning-border/80 text-pill-warning-ink'
                     : 'text-ink-muted hover:text-ink-primary'
                 }`}
               >
@@ -131,8 +132,10 @@ export default function MobileLayout() {
       <div className="w-full sm:max-w-[480px] md:max-w-[560px] flex-1 bg-shell-bg sm:rounded-xl sm:border sm:border-card-border flex flex-col min-h-[calc(100vh-44px)] sm:min-h-[840px]">
         <MobileHeader />
 
-        <main className="flex-1 p-md flex flex-col gap-md">
-          <Outlet />
+        <main className="flex-1 p-md flex flex-col">
+          <div key={location.pathname} className="page-enter flex flex-col gap-md flex-1">
+            <Outlet />
+          </div>
         </main>
 
         <MobileBottomNav />

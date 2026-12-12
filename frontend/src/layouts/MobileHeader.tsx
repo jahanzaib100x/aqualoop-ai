@@ -23,31 +23,37 @@ export default function MobileHeader() {
             <span className="font-headline text-title-md text-ink-primary truncate">
               AquaLoop Home
             </span>
-            <span className="font-mono text-mono-sm text-ink-secondary uppercase truncate">
-              {displayName} · {displayRole.toUpperCase()}
+            <span className="font-sans text-xs font-medium tracking-normal text-ink-secondary truncate">
+              {displayName} · {displayRole === 'manager' ? 'Manager' : 'Resident'}
             </span>
           </div>
         </div>
 
         <div className="flex items-center gap-xs shrink-0">
-          <span className="px-sm py-xs rounded-full bg-card-bg border border-card-border font-mono text-mono-sm text-status-cyan uppercase shrink-0">
-            {displayRole === 'resident' ? 'READ-ONLY' : 'MANAGER'}
+          <span className="px-2.5 py-0.5 rounded-full bg-card-bg/90 border border-card-border/80 font-sans text-xs font-medium tracking-normal text-ink-primary shrink-0">
+            {displayRole === 'resident' ? 'Read-Only' : 'Manager'}
           </span>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-xs">
-        <span className="font-mono text-[11px] text-ink-secondary uppercase">
-          {isLive ? 'LIVE CLOUD RUN API' : site.headerNoticeBadge}
+        <span className="font-sans text-xs font-medium tracking-normal text-ink-muted">
+          {isLive ? 'Live Cloud Run API' : site.headerNoticeBadge}
         </span>
-        <span className="font-mono text-[11px] text-status-cyan uppercase">
+        <span className="inline-flex items-center gap-1.5 font-sans text-xs font-medium tracking-normal text-ink-secondary">
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              displayMode === 'real' ? 'bg-emerald-400' : 'bg-status-cyan'
+            }`}
+            aria-hidden="true"
+          />
           {isLive
             ? displayMode === 'real'
-              ? 'PHYSICAL PROTOTYPE'
-              : 'DIGITAL TWIN SIMULATION'
+              ? 'Physical Prototype'
+              : 'Digital Twin Simulation'
             : site.mode === 'simulation'
-              ? 'SIMULATION MODE'
-              : `BENCH FIXTURE (${site.demoScaleLabel})`}
+              ? 'Simulation Mode'
+              : `Bench Fixture (${site.demoScaleLabel})`}
         </span>
       </div>
     </header>

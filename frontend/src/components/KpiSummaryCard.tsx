@@ -32,10 +32,12 @@ export default function KpiSummaryCard({
   return (
     <SurfaceCard variant={variant} className={`justify-between gap-sm h-full ${className}`}>
       <header className="flex items-center justify-between gap-sm">
-        <span className={`font-mono text-mono-sm uppercase ${labelClassName}`}>{label}</span>
+        <span className={`font-sans text-xs font-medium tracking-normal ${labelClassName}`}>
+          {label}
+        </span>
         {badgeLabel && (
           <span
-            className={`px-sm py-xs rounded-full border font-mono text-mono-sm uppercase shrink-0 ${badgeClassName}`}
+            className={`px-2.5 py-0.5 rounded-full border font-sans text-xs font-medium tracking-normal shrink-0 ${badgeClassName}`}
           >
             {badgeLabel}
           </span>

@@ -6,6 +6,8 @@ import { useWorkspace } from '../hooks/useWorkspaceContext'
 import type { TranslationKey } from '../i18n/translations'
 
 const NAV_LABEL_KEYS: Record<string, TranslationKey> = {
+  '/how-it-works': 'navHowItWorks',
+  '/impact-meter': 'navImpactMeter',
   '/': 'navOverview',
   '/water-network': 'navWaterNetwork',
   '/supply': 'navSupplyTankers',
@@ -25,7 +27,13 @@ export interface DesktopNavItem {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const DESKTOP_NAVIGATION: DesktopNavItem[] = [
+export const SHOWCASE_NAVIGATION: DesktopNavItem[] = [
+  { label: 'How It Works', breadcrumb: 'How It Works', path: '/how-it-works', icon: 'play_circle' },
+  { label: 'Impact Meter', breadcrumb: 'Impact Meter', path: '/impact-meter', icon: 'eco' },
+]
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const OPERATIONS_NAVIGATION: DesktopNavItem[] = [
   { label: 'Overview', breadcrumb: 'Operations Brief', path: '/', icon: 'dashboard' },
   { label: 'Water Network', breadcrumb: 'Water Network', path: '/water-network', icon: 'waves' },
   {
@@ -50,7 +58,6 @@ export const DESKTOP_NAVIGATION: DesktopNavItem[] = [
     icon: 'recycling',
   },
   { label: 'Reports', breadcrumb: 'Reports', path: '/reports', icon: 'bar_chart' },
-  { label: 'How It Works', breadcrumb: 'How It Works', path: '/how-it-works', icon: 'hub' },
   {
     label: 'Settings',
     breadcrumb: 'Settings',
@@ -58,6 +65,12 @@ export const DESKTOP_NAVIGATION: DesktopNavItem[] = [
     icon: 'settings',
     managerOnly: true,
   },
+]
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const DESKTOP_NAVIGATION: DesktopNavItem[] = [
+  ...SHOWCASE_NAVIGATION,
+  ...OPERATIONS_NAVIGATION,
 ]
 
 export default function DesktopSidebar() {
@@ -68,6 +81,29 @@ export default function DesktopSidebar() {
   const isLive = !syntheticPreviewMode && Boolean(session)
   const effectiveRole = isLive ? (activeSite?.role ?? 'resident') : role
 
+  const renderNavLink = (item: DesktopNavItem) => (
+    <NavLink
+      key={item.path}
+      to={item.path}
+      end={item.path === '/'}
+      className={({ isActive }) =>
+        `flex items-center justify-between gap-sm px-md py-sm rounded-md font-label text-label-md transition-colors duration-150 ease-out shrink-0 ${
+          isActive
+            ? 'bg-gradient-to-r from-nav-active to-hero-start text-ink-primary'
+            : 'text-ink-secondary hover:text-ink-primary hover:bg-card-bg'
+        }`
+      }
+    >
+      <span className="flex items-center gap-sm">
+        <MaterialIcon name={item.icon} className="text-[18px]" />
+        <span>{NAV_LABEL_KEYS[item.path] ? t(NAV_LABEL_KEYS[item.path]) : item.label}</span>
+      </span>
+      {effectiveRole === 'resident' && item.managerOnly && (
+        <MaterialIcon name="lock" className="text-[14px] text-ink-muted" />
+      )}
+    </NavLink>
+  )
+
   return (
     <aside className="lg:w-56 shrink-0 bg-sidebar-bg border-b lg:border-b-0 lg:border-r border-card-border p-md flex flex-col justify-between gap-lg">
       <div className="flex flex-col gap-md">
@@ -77,50 +113,43 @@ export default function DesktopSidebar() {
           </div>
           <div className="flex flex-col">
             <span className="font-headline text-title-md text-ink-primary">AquaLoop</span>
-            <span className="font-mono text-mono-sm text-ink-muted uppercase">CONTROL</span>
+            <span className="font-sans text-xs font-medium tracking-normal text-ink-muted">
+              Control
+            </span>
           </div>
         </div>
 
-        <div className="flex flex-col gap-xs pt-sm">
-          <span className="font-mono text-mono-sm text-ink-muted uppercase px-sm pb-xs">
-            WORKSPACE
+        <nav
+          className="flex flex-row lg:flex-col gap-xs overflow-x-auto pb-xs lg:pb-0 pt-xs"
+          aria-label="Primary navigation"
+        >
+          {/* Top Showcase Group */}
+          <span className="hidden lg:block font-sans text-[11px] font-medium tracking-normal text-ink-muted px-sm pb-xs">
+            Explore
           </span>
-          <nav
-            className="flex flex-row lg:flex-col gap-xs overflow-x-auto pb-xs lg:pb-0"
-            aria-label="Primary navigation"
-          >
-            {DESKTOP_NAVIGATION.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.path === '/'}
-                className={({ isActive }) =>
-                  `flex items-center justify-between gap-sm px-md py-sm rounded-md font-label text-label-md transition-colors duration-150 ease-out shrink-0 ${
-                    isActive
-                      ? 'bg-gradient-to-r from-nav-active to-hero-start text-ink-primary'
-                      : 'text-ink-secondary hover:text-ink-primary hover:bg-card-bg'
-                  }`
-                }
-              >
-                <span className="flex items-center gap-sm">
-                  <MaterialIcon name={item.icon} className="text-[18px]" />
-                  <span>{NAV_LABEL_KEYS[item.path] ? t(NAV_LABEL_KEYS[item.path]) : item.label}</span>
-                </span>
-                {effectiveRole === 'resident' && item.managerOnly && (
-                  <MaterialIcon
-                    name="lock"
-                    className="text-[14px] text-ink-muted"
-                  />
-                )}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
+          {SHOWCASE_NAVIGATION.map(renderNavLink)}
+
+          {/* Subtle Visual Divider */}
+          <div
+            role="separator"
+            className="hidden lg:block my-2 border-t border-card-border/70"
+          />
+          <div
+            aria-hidden="true"
+            className="lg:hidden w-px self-stretch my-1 mx-0.5 bg-card-border/70 shrink-0"
+          />
+
+          {/* Main Operations Group */}
+          <span className="hidden lg:block font-sans text-[11px] font-medium tracking-normal text-ink-muted px-sm pb-xs">
+            Operations
+          </span>
+          {OPERATIONS_NAVIGATION.map(renderNavLink)}
+        </nav>
       </div>
 
-      <div className="hidden lg:flex flex-col gap-xs px-sm pt-md">
-        <span className="font-mono text-mono-sm text-ink-muted uppercase">
-          {effectiveRole === 'manager' ? 'MANAGER WORKSPACE' : 'RESIDENT READ-ONLY'}
+      <div className="hidden lg:flex flex-col gap-xs px-sm pt-md border-t border-card-border/50">
+        <span className="font-sans text-xs font-medium tracking-normal text-ink-secondary">
+          {effectiveRole === 'manager' ? 'Manager Workspace' : 'Resident Read-Only'}
         </span>
         <p className="font-body text-body-sm text-ink-muted">
           {isLive

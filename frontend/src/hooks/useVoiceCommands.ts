@@ -107,6 +107,8 @@ export function useVoiceCommands(): VoiceCommandsState {
 
       // Navigation
       const navMap: [string[], string, string][] = [
+        [['how it works', 'guide', 'کیسے کام'], '/how-it-works', 'How It Works'],
+        [['impact', 'meter', 'اثرات'], '/impact-meter', 'Impact Meter'],
         [['dashboard', 'overview', 'ڈیش بورڈ', 'جائزہ'], '/', 'Overview'],
         [['incident', 'واقعات', 'مسائل'], '/incidents', 'Incidents'],
         [['report', 'رپورٹ', 'رپورٹس'], '/reports', 'Reports'],

@@ -144,7 +144,7 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
             compact ? 'justify-center' : 'justify-start'
           }`}
         >
-          <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted mr-1">
+          <span className="font-sans text-xs font-medium tracking-normal text-ink-muted mr-1">
             Built with Google Technologies
           </span>
           {GOOGLE_TECH_ITEMS.map(({ name, Icon }) => (

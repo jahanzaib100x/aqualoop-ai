@@ -184,6 +184,11 @@ export function LiveRecoveryAndSimPanel() {
                     ? 'Live Physical Prototype'
                     : 'Lab-Tested Simulation'
                 }
+                className={
+                  activeSite.mode === 'real'
+                    ? 'bg-emerald-50 border-emerald-200/90 text-emerald-700'
+                    : 'bg-slate-100/90 border-slate-200/90 text-slate-700'
+                }
               />
             )}
           </div>
@@ -247,14 +252,18 @@ export function LiveRecoveryAndSimPanel() {
           <div className="rounded-xl border border-indigo-200/80 bg-white/90 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wide text-indigo-950">
+                <h4 className="font-sans text-xs font-semibold tracking-normal text-indigo-950">
                   Quick Demo Scenarios
                 </h4>
                 <p className="mt-0.5 text-xs text-slate-600">
                   One-click simulated presets strictly isolated to this Digital Twin site.
                 </p>
               </div>
-              <StatusBadge status="simulated" label="Simulated" />
+              <StatusBadge
+                status="simulated"
+                label="Simulated"
+                className="bg-slate-100/90 border-slate-200/90 text-slate-700"
+              />
             </div>
 
             <div className="mt-3 flex flex-wrap gap-2">
@@ -287,7 +296,11 @@ export function LiveRecoveryAndSimPanel() {
                 <span className="text-sm font-semibold">
                   Scenario Applied: {scenarioFeedback.label}
                 </span>
-                <StatusBadge status="simulated" label="Simulated" />
+                <StatusBadge
+                  status="simulated"
+                  label="Simulated"
+                  className="bg-white/90 border-emerald-200/90 text-emerald-800"
+                />
               </div>
               <p className="mt-1.5 text-sm text-emerald-900">{scenarioFeedback.summary}</p>
               <p className="mt-1 text-xs text-emerald-800/80">
@@ -430,7 +443,11 @@ export function LiveRecoveryAndSimPanel() {
                 <span className="text-sm font-semibold">
                   {humanizeLabel(simResult.type)} Recorded
                 </span>
-                <StatusBadge status="simulated" label="Simulated" />
+                <StatusBadge
+                  status="simulated"
+                  label="Simulated"
+                  className="bg-white/90 border-emerald-200/90 text-emerald-800"
+                />
               </div>
               <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
                 {lastSimTarget.tank && (

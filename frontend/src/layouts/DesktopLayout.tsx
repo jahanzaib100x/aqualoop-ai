@@ -41,7 +41,9 @@ export default function DesktopLayout() {
       item.path === '/'
         ? location.pathname === '/' || location.pathname === '/overview'
         : location.pathname.startsWith(item.path),
-    ) || DESKTOP_NAVIGATION[0]
+    ) ||
+    DESKTOP_NAVIGATION.find((item) => item.path === '/') ||
+    DESKTOP_NAVIGATION[0]
 
   const handleSignOut = async () => {
     navigate('/login', { replace: true, state: null })
@@ -61,8 +63,8 @@ export default function DesktopLayout() {
           </div>
           <div className="flex flex-col">
             <span className="font-headline text-title-md text-ink-primary">AquaLoop</span>
-            <span className="font-mono text-mono-sm text-ink-muted uppercase">
-              AI / WATER OPERATIONS
+            <span className="font-sans text-xs font-medium tracking-normal text-ink-muted">
+              AI · Water Operations
             </span>
           </div>
         </div>
@@ -73,16 +75,21 @@ export default function DesktopLayout() {
               {/* Live Connected Provenance Pill */}
               <span
                 role="status"
-                className={`inline-flex items-center gap-xs px-md py-xs rounded-full border font-mono text-mono-sm uppercase ${
+                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border font-sans text-xs font-medium tracking-normal ${
                   effectiveMode === 'real'
-                    ? 'bg-emerald-950/70 border-emerald-400/50 text-emerald-200'
-                    : 'bg-card-bg border-status-cyan/50 text-status-cyan'
+                    ? 'bg-emerald-950/60 border-emerald-500/30 text-emerald-200'
+                    : 'bg-card-bg/90 border-card-border text-ink-primary'
                 }`}
               >
-                <span className="w-2 h-2 rounded-full bg-current" aria-hidden="true" />
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    effectiveMode === 'real' ? 'bg-emerald-400' : 'bg-status-cyan'
+                  }`}
+                  aria-hidden="true"
+                />
                 {effectiveMode === 'real'
-                  ? 'LIVE · PHYSICAL PROTOTYPE'
-                  : 'DIGITAL TWIN · LAB-TESTED SIMULATION'}
+                  ? 'Live · Physical Prototype'
+                  : 'Digital Twin · Lab-Tested Simulation'}
               </span>
 
               {/* Single Global 2-Option Site Switcher (works across all screens) */}
@@ -91,7 +98,7 @@ export default function DesktopLayout() {
                   aria-label="Global site selector"
                   value={activeSite?.id ?? ''}
                   onChange={(e) => setActiveSiteId(e.target.value)}
-                  className="max-w-[300px] rounded-full bg-card-bg border border-card-border-strong px-md py-xs font-label text-label-md text-ink-primary focus:outline-none focus:border-status-cyan cursor-pointer"
+                  className="max-w-[300px] rounded-full bg-card-bg border border-card-border px-3.5 py-1 font-sans text-xs font-medium tracking-normal text-ink-primary focus:outline-none focus:border-card-border-strong cursor-pointer"
                 >
                   {sites.map((s) => (
                     <option key={s.id} value={s.id} className="bg-shell-bg text-ink-primary">
@@ -102,12 +109,14 @@ export default function DesktopLayout() {
               )}
 
               {/* Verified Role & Account Badge */}
-              <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-card-bg border border-card-border font-mono text-mono-sm text-ink-primary uppercase">
-                {!activeSite
-                  ? 'LOADING ROLE'
-                  : effectiveRole === 'manager'
-                    ? 'MANAGER'
-                    : 'RESIDENT · READ-ONLY'}
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-card-bg/90 border border-card-border/80 font-sans text-xs font-medium tracking-normal text-ink-secondary">
+                <span className="text-ink-primary">
+                  {!activeSite
+                    ? 'Loading role'
+                    : effectiveRole === 'manager'
+                      ? 'Manager'
+                      : 'Resident · Read-Only'}
+                </span>
                 {user?.email ? ` · ${user.email.split('@')[0]}` : ''}
               </span>
 
@@ -122,23 +131,23 @@ export default function DesktopLayout() {
               {/* Offline Synthetic Preview Provenance Pill */}
               <span
                 role="status"
-                className="inline-flex items-center px-md py-xs rounded-full bg-card-bg border border-card-border text-ink-secondary font-mono text-mono-sm uppercase"
+                className="inline-flex items-center px-3 py-1 rounded-full bg-card-bg/90 border border-card-border/80 text-ink-secondary font-sans text-xs font-medium tracking-normal"
               >
                 {site.headerNoticeBadge}
               </span>
 
               {/* Offline Synthetic Environment Switcher */}
               <div
-                className="inline-flex items-center rounded-full bg-card-bg border border-card-border p-xs gap-xs"
+                className="inline-flex items-center rounded-full bg-card-bg border border-card-border/80 p-xs gap-xs"
                 role="group"
                 aria-label="Isolated data environment"
               >
                 <button
                   type="button"
                   onClick={() => setEnvironmentSlot('simulation')}
-                  className={`px-sm py-xs rounded-full font-mono text-mono-sm uppercase transition-colors duration-150 cursor-pointer ${
+                  className={`px-3 py-1 rounded-full font-sans text-xs font-medium tracking-normal transition-colors duration-150 cursor-pointer ${
                     environmentSlot === 'simulation'
-                      ? 'bg-card-elevated border border-card-border-strong text-status-cyan'
+                      ? 'bg-card-elevated border border-card-border-strong/80 text-ink-primary'
                       : 'text-ink-muted hover:text-ink-primary'
                   }`}
                 >
@@ -147,9 +156,9 @@ export default function DesktopLayout() {
                 <button
                   type="button"
                   onClick={() => setEnvironmentSlot('real_fixture')}
-                  className={`px-sm py-xs rounded-full font-mono text-mono-sm uppercase transition-colors duration-150 cursor-pointer ${
+                  className={`px-3 py-1 rounded-full font-sans text-xs font-medium tracking-normal transition-colors duration-150 cursor-pointer ${
                     environmentSlot === 'real_fixture'
-                      ? 'bg-pill-warning-bg border border-pill-warning-border text-pill-warning-ink'
+                      ? 'bg-pill-warning-bg border border-pill-warning-border/80 text-pill-warning-ink'
                       : 'text-ink-muted hover:text-ink-primary'
                   }`}
                 >
@@ -210,18 +219,18 @@ export default function DesktopLayout() {
                 / {activeNav.breadcrumb}
               </span>
               {effectiveScale && (
-                <span className="ml-sm px-sm py-xs rounded-full bg-pill-warning-bg border border-pill-warning-border font-mono text-mono-sm text-pill-warning-ink">
+                <span className="ml-sm inline-flex items-center px-2.5 py-0.5 rounded-full bg-card-elevated/85 border border-card-border/80 font-sans text-xs font-medium tracking-normal text-ink-secondary">
                   Scale: {humanizeLabel(effectiveScale)}
                 </span>
               )}
             </div>
 
             <div className="flex items-center gap-md">
-              <span className="font-mono text-mono-sm text-ink-muted uppercase hidden sm:inline">
+              <span className="font-sans text-xs font-medium tracking-normal text-ink-muted hidden sm:inline">
                 {isLive
                   ? effectiveMode === 'real'
-                    ? 'LIVE API · REAL HARDWARE'
-                    : 'LIVE API · LAB-TESTED SIMULATION'
+                    ? 'Live API · Real Hardware'
+                    : 'Live API · Lab-Tested Simulation'
                   : site.subHeaderModeLabel}
               </span>
             </div>
@@ -236,13 +245,17 @@ export default function DesktopLayout() {
                   Resident read-only access active — manager approvals, incident mutations, supplier management, AI operations, and device diagnostics are restricted.
                 </span>
               </div>
-              <span className="font-mono text-mono-sm text-status-cyan uppercase">READ-ONLY</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-card-elevated border border-card-border/80 font-sans text-xs font-medium tracking-normal text-status-cyan">
+                Read-Only
+              </span>
             </div>
           )}
 
           {/* Dashboard Content */}
-          <main className="w-full flex-1 p-lg flex flex-col gap-lg">
-            <Outlet />
+          <main className="w-full flex-1 p-lg flex flex-col">
+            <div key={location.pathname} className="page-enter flex flex-col gap-lg flex-1">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>
@@ -257,8 +270,8 @@ export default function DesktopLayout() {
                 : DIGITAL_TWIN_SUBTITLE
               : `Offline synthetic preview · ${site.data_notice}. Sign in with Supabase for live Cloud Run API & Vertex AI operations.`}
           </p>
-          <span className="font-mono text-mono-sm text-ink-muted uppercase">
-            {effectiveTz} (PKT) · MODE: {effectiveMode.toUpperCase()}
+          <span className="font-sans text-xs font-medium tracking-normal text-ink-muted">
+            {effectiveTz} (PKT) · {effectiveMode === 'real' ? 'Physical mode' : 'Simulation mode'}
           </span>
         </div>
 

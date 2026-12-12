@@ -90,8 +90,23 @@ export function CircularFlowBanner({
           <StatusBadge
             status={mode === 'real' ? 'normal' : 'simulated'}
             label={mode === 'real' ? 'Real Hardware' : 'Simulated'}
+            className={
+              mode === 'real'
+                ? 'bg-emerald-50 border-emerald-200/90 text-emerald-700'
+                : 'bg-slate-100/90 border-slate-200/90 text-slate-700'
+            }
           />
-          <StatusBadge status={flowStatusBadge.status} label={flowStatusBadge.label} />
+          <StatusBadge
+            status={flowStatusBadge.status}
+            label={flowStatusBadge.label}
+            className={
+              isLocked
+                ? 'bg-rose-50 border-rose-200 text-rose-700'
+                : isRunning
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  : 'bg-sky-50 border-sky-200 text-sky-700'
+            }
+          />
         </div>
       </div>
 
