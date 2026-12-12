@@ -1,0 +1,413 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuthContext'
+import { useLanguage } from '../hooks/useLanguageContext'
+import { ApiRequestError } from '../services/apiClient'
+import {
+  recordFrontendExecutionLog,
+  sendVoiceAssistantAudio,
+  type VoiceAssistantResponse,
+} from '../services/voiceApi'
+import MaterialIcon from './MaterialIcon'
+
+type VoiceAssistantStatus = 'idle' | 'listening' | 'processing'
+
+interface FloatingVoiceAssistantProps {
+  /** Extra Tailwind bottom/right positioning override (e.g. above mobile bottom nav). */
+  positionClassName?: string
+}
+
+function selectSupportedMimeType(): string {
+  if (typeof MediaRecorder === 'undefined') {
+    return 'audio/webm'
+  }
+  const candidates = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+    'audio/mp4',
+  ]
+  for (const candidate of candidates) {
+    if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(candidate)) {
+      return candidate
+    }
+  }
+  return 'audio/webm'
+}
+
+export function FloatingVoiceAssistant({
+  positionClassName = 'bottom-5 right-5',
+}: FloatingVoiceAssistantProps) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { activeSite, session } = useAuth()
+  const { language } = useLanguage()
+
+  const [status, setStatus] = useState<VoiceAssistantStatus>('idle')
+  const [replyText, setReplyText] = useState<string | null>(null)
+  const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const chunksRef = useRef<Blob[]>([])
+  const dismissTimerRef = useRef<number | null>(null)
+
+  const clearDismissTimer = useCallback(() => {
+    if (dismissTimerRef.current !== null) {
+      window.clearTimeout(dismissTimerRef.current)
+      dismissTimerRef.current = null
+    }
+  }, [])
+
+  const stopMediaTracks = useCallback(() => {
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) {
+        track.stop()
+      }
+      streamRef.current = null
+    }
+  }, [])
+
+  const speakReply = useCallback(
+    (text: string) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text.trim()) {
+        return
+      }
+      try {
+        window.speechSynthesis.cancel()
+        const utterance = new SpeechSynthesisUtterance(text)
+        utterance.rate = 1.05
+        utterance.lang = language === 'ur' ? 'ur-PK' : 'en-US'
+        window.speechSynthesis.speak(utterance)
+      } catch {
+        // Gracefully ignore speech synthesis errors on restricted browsers
+      }
+    },
+    [language],
+  )
+
+  const handleVoiceResponse = useCallback(
+    (data: VoiceAssistantResponse) => {
+      setReplyText(data.reply)
+      setLastLatencyMs(data.latency_ms)
+      setErrorMessage(null)
+
+      if (data.ui_action === 'NAVIGATE' && data.route) {
+        void recordFrontendExecutionLog({
+          event: 'voice_ui_navigate',
+          route: data.route,
+          details: `from=${location.pathname} tools=${data.tool_calls.length}`,
+          level: 'INFO',
+        })
+        navigate(data.route)
+      }
+
+      void recordFrontendExecutionLog({
+        event: 'voice_reply_received',
+        route: data.route || location.pathname,
+        details: `latency_ms=${data.latency_ms} tool_calls=${data.tool_calls.length}`,
+        level: 'INFO',
+      })
+
+      speakReply(data.reply)
+
+      clearDismissTimer()
+      dismissTimerRef.current = window.setTimeout(() => {
+        setReplyText(null)
+        setLastLatencyMs(null)
+      }, 9000)
+    },
+    [clearDismissTimer, location.pathname, navigate, speakReply],
+  )
+
+  const startRecording = useCallback(async () => {
+    setErrorMessage(null)
+    setReplyText(null)
+    setLastLatencyMs(null)
+    clearDismissTimer()
+
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== 'function' ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      const msg = 'Microphone recording is not supported in this browser.'
+      setErrorMessage(msg)
+      void recordFrontendExecutionLog({
+        event: 'voice_unsupported_browser',
+        route: location.pathname,
+        details: msg,
+        level: 'WARNING',
+      })
+      return
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      streamRef.current = stream
+      chunksRef.current = []
+
+      const preferredMime = selectSupportedMimeType()
+      let recorder: MediaRecorder
+      try {
+        recorder = new MediaRecorder(stream, { mimeType: preferredMime })
+      } catch {
+        recorder = new MediaRecorder(stream)
+      }
+
+      recorder.ondataavailable = (event: BlobEvent) => {
+        if (event.data && event.data.size > 0) {
+          chunksRef.current.push(event.data)
+        }
+      }
+
+      recorder.onerror = () => {
+        stopMediaTracks()
+        setStatus('idle')
+        const msg = 'Audio recording failed. Please try again.'
+        setErrorMessage(msg)
+        void recordFrontendExecutionLog({
+          event: 'voice_recorder_error',
+          route: location.pathname,
+          details: msg,
+          level: 'ERROR',
+        })
+      }
+
+      recorder.onstop = () => {
+        stopMediaTracks()
+        const recordedMime = recorder.mimeType || 'audio/webm'
+        const audioBlob = new Blob(chunksRef.current, { type: recordedMime })
+        chunksRef.current = []
+        mediaRecorderRef.current = null
+
+        void recordFrontendExecutionLog({
+          event: 'voice_capture_stopped',
+          route: location.pathname,
+          details: `bytes=${audioBlob.size} mime=${recordedMime}`,
+          level: 'INFO',
+        })
+
+        setStatus('processing')
+        void sendVoiceAssistantAudio({
+          audioBlob,
+          siteId: activeSite?.id ?? null,
+          currentRoute: location.pathname,
+          language,
+          accessToken: session?.access_token ?? null,
+        })
+          .then((data) => {
+            handleVoiceResponse(data)
+          })
+          .catch((err: unknown) => {
+            const msg =
+              err instanceof ApiRequestError
+                ? err.message
+                : err instanceof Error
+                  ? err.message
+                  : 'Unable to reach AquaLoop Voice Assistant.'
+            setErrorMessage(msg)
+            void recordFrontendExecutionLog({
+              event: 'voice_request_failed',
+              route: location.pathname,
+              details: msg,
+              level: 'ERROR',
+            })
+          })
+          .finally(() => {
+            setStatus('idle')
+          })
+      }
+
+      mediaRecorderRef.current = recorder
+      recorder.start()
+      setStatus('listening')
+
+      void recordFrontendExecutionLog({
+        event: 'voice_capture_started',
+        route: location.pathname,
+        details: `mime=${preferredMime}`,
+        level: 'INFO',
+      })
+    } catch (err: unknown) {
+      stopMediaTracks()
+      setStatus('idle')
+      const domName = err instanceof DOMException ? err.name : ''
+      const msg =
+        domName === 'NotAllowedError' || domName === 'PermissionDeniedError'
+          ? 'Microphone permission denied. Allow mic access to use Voice Assistant.'
+          : domName === 'NotFoundError'
+            ? 'No microphone device found.'
+            : 'Could not access microphone.'
+      setErrorMessage(msg)
+      void recordFrontendExecutionLog({
+        event: 'voice_permission_error',
+        route: location.pathname,
+        details: domName || msg,
+        level: 'WARNING',
+      })
+    }
+  }, [
+    activeSite?.id,
+    clearDismissTimer,
+    handleVoiceResponse,
+    language,
+    location.pathname,
+    session?.access_token,
+    stopMediaTracks,
+  ])
+
+  const stopRecording = useCallback(() => {
+    const recorder = mediaRecorderRef.current
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.stop()
+    } else {
+      stopMediaTracks()
+      setStatus('idle')
+    }
+  }, [stopMediaTracks])
+
+  const handleToggleMic = useCallback(() => {
+    if (status === 'processing') return
+    if (status === 'listening') {
+      stopRecording()
+    } else {
+      void startRecording()
+    }
+  }, [startRecording, status, stopRecording])
+
+  useEffect(() => {
+    return () => {
+      clearDismissTimer()
+      try {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+          mediaRecorderRef.current.stop()
+        }
+      } catch {
+        // Ignore teardown errors
+      }
+      stopMediaTracks()
+    }
+  }, [clearDismissTimer, stopMediaTracks])
+
+  const isListening = status === 'listening'
+  const isProcessing = status === 'processing'
+
+  return (
+    <div
+      className={`fixed ${positionClassName} z-40 flex flex-col items-end gap-2 pointer-events-none max-w-[calc(100vw-2rem)]`}
+    >
+      {/* Status / Reply / Error Pill */}
+      {(isListening || isProcessing || replyText || errorMessage) && (
+        <div
+          role={errorMessage ? 'alert' : 'status'}
+          aria-live="polite"
+          className={`pointer-events-auto flex items-start gap-2 rounded-2xl border px-3.5 py-2 shadow-xl backdrop-blur-md text-xs max-w-[320px] sm:max-w-[360px] transition-all ${
+            errorMessage
+              ? 'border-status-rose/50 bg-shell-bg/95 text-status-rose'
+              : isListening
+                ? 'border-rose-400/60 bg-shell-bg/95 text-rose-100'
+                : isProcessing
+                  ? 'border-sky-400/50 bg-shell-bg/95 text-sky-100'
+                  : 'border-indigo-400/45 bg-shell-bg/95 text-ink-primary'
+          }`}
+        >
+          <span className="mt-0.5 shrink-0" aria-hidden="true">
+            {isListening ? (
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75 animate-ping" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-400" />
+              </span>
+            ) : isProcessing ? (
+              <MaterialIcon name="progress_activity" className="text-[16px] text-sky-300 animate-spin" />
+            ) : errorMessage ? (
+              <MaterialIcon name="error_outline" className="text-[16px] text-status-rose" />
+            ) : (
+              <MaterialIcon name="graphic_eq" className="text-[16px] text-status-cyan" />
+            )}
+          </span>
+
+          <div className="min-w-0 flex-1 leading-relaxed">
+            {isListening && (
+              <p className="font-medium">Listening… tap mic again to send to Gemini AI.</p>
+            )}
+            {isProcessing && (
+              <p className="font-medium">Processing voice command via Vertex AI…</p>
+            )}
+            {!isListening && !isProcessing && errorMessage && (
+              <p className="font-medium break-words">{errorMessage}</p>
+            )}
+            {!isListening && !isProcessing && !errorMessage && replyText && (
+              <div className="flex flex-col gap-0.5">
+                <p className="font-normal text-ink-primary break-words">{replyText}</p>
+                {lastLatencyMs !== null && (
+                  <span className="text-[10px] text-ink-muted font-mono">
+                    Gemini 2.5 Flash · {lastLatencyMs} ms
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {!isListening && !isProcessing && (
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMessage(null)
+                setReplyText(null)
+                setLastLatencyMs(null)
+                clearDismissTimer()
+              }}
+              aria-label="Dismiss voice assistant message"
+              className="shrink-0 rounded-full p-0.5 text-ink-muted hover:text-ink-primary transition-colors cursor-pointer"
+            >
+              <MaterialIcon name="close" className="text-[14px]" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Floating Microphone Button */}
+      <button
+        type="button"
+        onClick={handleToggleMic}
+        disabled={isProcessing}
+        aria-pressed={isListening}
+        aria-label={
+          isListening
+            ? 'Stop recording and send voice command'
+            : isProcessing
+              ? 'Processing voice command'
+              : 'Start Gemini Voice Assistant'
+        }
+        title={
+          isListening
+            ? 'Tap to stop & send'
+            : isProcessing
+              ? 'Processing…'
+              : 'AquaLoop Gemini Voice Assistant'
+        }
+        className={`pointer-events-auto relative flex h-13 w-13 sm:h-14 sm:w-14 items-center justify-center rounded-full border shadow-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-sky-300/70 ${
+          isProcessing
+            ? 'cursor-wait border-sky-400/50 bg-indigo-950/90 text-sky-200'
+            : isListening
+              ? 'cursor-pointer border-rose-300/80 bg-rose-600 text-white shadow-rose-500/35 scale-105'
+              : 'cursor-pointer border-sky-300/45 bg-gradient-to-br from-nav-active via-hero-mid to-hero-end text-white hover:scale-105 hover:border-sky-200/75 shadow-indigo-950/60'
+        }`}
+      >
+        {isListening && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full border-2 border-rose-300/70 animate-ping"
+          />
+        )}
+        <MaterialIcon
+          name={isListening ? 'stop' : isProcessing ? 'hourglass_top' : 'mic'}
+          className="text-[24px]"
+        />
+      </button>
+    </div>
+  )
+}

@@ -1,0 +1,290 @@
+"""Unit tests for Gemini Vertex AI Voice-to-Action & `system_execution.log` pipeline."""
+
+from __future__ import annotations
+
+import logging
+import re
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import REPO_ROOT, Settings
+from app.logging_config import (
+    SYSTEM_EXECUTION_LOG_PATH,
+    SYSTEM_EXECUTION_LOGGER_NAME,
+    configure_system_execution_logger,
+)
+from app.main import create_app
+from app.services import voice_assistant as voice_svc
+
+MILLISECOND_LOG_RE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} \[(INFO|WARNING|ERROR)\] ")
+
+
+def _minimal_settings(**overrides: object) -> Settings:
+    """Create isolated Settings with no .env file and no external credentials."""
+    return Settings(_env_file=None, **overrides)
+
+
+@pytest.fixture()
+def isolated_exec_log(tmp_path: Path) -> Path:
+    """Point the `system_execution` file logger at an isolated temp log file during tests."""
+    log_file = tmp_path / "system_execution.log"
+    yield log_file
+
+    # Close any open FileHandlers so Windows temp cleanup succeeds cleanly.
+    sys_logger = logging.getLogger(SYSTEM_EXECUTION_LOGGER_NAME)
+    for handler in list(sys_logger.handlers):
+        sys_logger.removeHandler(handler)
+        handler.close()
+
+
+def test_default_system_execution_log_path_is_repo_root() -> None:
+    assert SYSTEM_EXECUTION_LOG_PATH == REPO_ROOT / "system_execution.log"
+
+
+def test_voice_assistant_empty_audio_returns_400_and_logs_warning(
+    isolated_exec_log: Path,
+) -> None:
+    settings = _minimal_settings(
+        google_genai_use_vertexai=True,
+        google_api_key="AQ.FakeVertexKey0123456789abcdef",
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("empty.webm", b"", "audio/webm")},
+        )
+
+    assert resp.status_code == 400
+    assert resp.headers.get("cache-control") == "no-store, max-age=0"
+    body = resp.json()
+    assert body["error"]["code"] == "BAD_REQUEST"
+    assert "Empty audio payload" in body["error"]["message"]
+
+    log_lines = isolated_exec_log.read_text(encoding="utf-8").splitlines()
+    warning_lines = [line for line in log_lines if "[BACKEND] [WARNING]" in line]
+    assert len(warning_lines) >= 1
+    assert MILLISECOND_LOG_RE.match(warning_lines[-1]) is not None
+    assert "Empty audio payload" in warning_lines[-1]
+
+
+def test_voice_assistant_valid_audio_executes_vertex_tools_and_redacts_secrets(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+) -> None:
+    fake_vertex_key = "AQ.FakeVertexKeyForVoiceTest987654321"
+    settings = _minimal_settings(
+        google_genai_use_vertexai=True,
+        google_api_key=fake_vertex_key,
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    captured_client_kwargs: dict[str, Any] = {}
+    captured_generate_kwargs: dict[str, Any] = {}
+
+    class _FakeModels:
+        def generate_content(self, **kwargs: Any) -> Any:
+            captured_generate_kwargs.update(kwargs)
+            config = kwargs["config"]
+            # Simulate Gemini Automatic Function Calling invoking the bound Python tools.
+            tools_by_name = {fn.__name__: fn for fn in config.tools}
+            status_res = tools_by_name["check_aqualoop_status"](focus="recovery")
+            nav_res = tools_by_name["trigger_ui_navigation"](route="impact meter")
+            assert status_res["focus"] == "recovery"
+            assert nav_res == {"ui_action": "NAVIGATE", "route": "/impact-meter"}
+            return SimpleNamespace(
+                text="System check complete. Opening the Impact Meter now.",
+                function_calls=[],
+            )
+
+    class _FakeGenAIClient:
+        def __init__(self, **kwargs: Any) -> None:
+            captured_client_kwargs.update(kwargs)
+            self.models = _FakeModels()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeGenAIClient)
+
+    sample_audio = b"\x1a\x45\xdf\xa3mock-webm-audio-payload"
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("voice.webm", sample_audio, "audio/webm;codecs=opus")},
+            data={"current_route": "/", "language": "en"},
+        )
+
+    assert resp.status_code == 200
+    assert resp.headers.get("cache-control") == "no-store, max-age=0"
+    payload = resp.json()
+    assert payload["reply"] == "System check complete. Opening the Impact Meter now."
+    assert payload["ui_action"] == "NAVIGATE"
+    assert payload["route"] == "/impact-meter"
+    assert isinstance(payload["latency_ms"], int)
+    assert payload["latency_ms"] >= 0
+    assert [tc["name"] for tc in payload["tool_calls"]] == [
+        "check_aqualoop_status",
+        "trigger_ui_navigation",
+    ]
+
+    # Verify Vertex AI client reused GOOGLE_API_KEY + GOOGLE_GENAI_USE_VERTEXAI=TRUE
+    assert captured_client_kwargs == {
+        "vertexai": True,
+        "api_key": fake_vertex_key,
+    }
+    assert captured_generate_kwargs["model"] == "gemini-2.5-flash"
+    audio_part = captured_generate_kwargs["contents"][0]
+    assert audio_part.inline_data.data == sample_audio
+    assert audio_part.inline_data.mime_type == "audio/webm"
+
+    # Verify structured logs with millisecond timestamps, tool calls, latency, and zero secrets
+    log_text = isolated_exec_log.read_text(encoding="utf-8")
+    assert fake_vertex_key not in log_text
+    assert "[BACKEND] [TOOL] check_aqualoop_status(focus=recovery)" in log_text
+    assert "[BACKEND] [TOOL] trigger_ui_navigation(route=impact meter) -> /impact-meter" in log_text
+    assert "latency_ms=" in log_text
+    for line in log_text.splitlines():
+        assert MILLISECOND_LOG_RE.match(line) is not None
+
+
+def test_voice_assistant_supports_vertex_api_key_fallback_and_unexecuted_function_calls(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+) -> None:
+    fallback_key = "AQ.FallbackVertexApiKey1234567890"
+    settings = _minimal_settings(
+        google_genai_use_vertexai=False,
+        google_api_key=None,
+        vertex_api_key=fallback_key,
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    captured_client_kwargs: dict[str, Any] = {}
+
+    class _FakeModels:
+        def generate_content(self, **kwargs: Any) -> Any:
+            return SimpleNamespace(
+                text="",
+                function_calls=[
+                    SimpleNamespace(name="run_aqualoop_task", args={"task": "ai_check"}),
+                    SimpleNamespace(name="trigger_ui_navigation", args={"route": "/ai-operations"}),
+                ],
+            )
+
+    class _FakeGenAIClient:
+        def __init__(self, **kwargs: Any) -> None:
+            captured_client_kwargs.update(kwargs)
+            self.models = _FakeModels()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeGenAIClient)
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("cmd.webm", b"non-empty-audio", "audio/webm")},
+        )
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert captured_client_kwargs == {"vertexai": True, "api_key": fallback_key}
+    assert body["ui_action"] == "NAVIGATE"
+    assert body["route"] == "/ai-operations"
+    assert body["reply"] == "Opening AI Operations."
+    assert [tc["name"] for tc in body["tool_calls"]] == [
+        "run_aqualoop_task",
+        "trigger_ui_navigation",
+    ]
+    assert fallback_key not in isolated_exec_log.read_text(encoding="utf-8")
+
+
+def test_voice_assistant_fails_closed_503_when_no_api_key_configured(
+    isolated_exec_log: Path,
+) -> None:
+    settings = _minimal_settings(
+        google_genai_use_vertexai=True,
+        google_api_key=None,
+        vertex_api_key=None,
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("cmd.webm", b"non-empty-audio", "audio/webm")},
+        )
+
+    assert resp.status_code == 503
+    assert resp.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+
+
+def test_frontend_log_endpoints_write_sanitized_redacted_entries(
+    isolated_exec_log: Path,
+) -> None:
+    settings = _minimal_settings(
+        google_api_key="AQ.SecretShouldNeverLeak987654321",
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    with TestClient(app) as client:
+        r1 = client.post(
+            "/api/v1/logs/frontend",
+            json={
+                "event": "voice_capture_started",
+                "route": "/impact-meter",
+                "details": "mime=audio/webm\nforged_line AQ.SecretShouldNeverLeak987654321",
+                "level": "INFO",
+            },
+        )
+        r2 = client.post(
+            "/api/logs/frontend",
+            json={
+                "event": "voice_ui_navigate",
+                "route": "/reports",
+                "details": "navigated from voice command",
+                "level": "INFO",
+            },
+        )
+
+    assert r1.status_code == 200
+    assert r1.json() == {"status": "logged"}
+    assert r2.status_code == 200
+    assert r2.json() == {"status": "logged"}
+
+    lines = isolated_exec_log.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+    assert "[FRONTEND] event=voice_capture_started route=/impact-meter" in lines[0]
+    assert "AQ.SecretShouldNeverLeak987654321" not in lines[0]
+    assert "[REDACTED]" in lines[0]
+    assert "[FRONTEND] event=voice_ui_navigate route=/reports" in lines[1]
+
+
+def test_resolve_frontend_route_maps_desktop_and_mobile_routes() -> None:
+    assert voice_svc.resolve_frontend_route("overview") == "/"
+    assert voice_svc.resolve_frontend_route("AI operations") == "/ai-operations"
+    assert voice_svc.resolve_frontend_route("/reports") == "/reports"
+    assert voice_svc.resolve_frontend_route("how it works") == "/how-it-works"
+    assert voice_svc.resolve_frontend_route("impact meter", current_route="/home") == "/home/impact-meter"
+    assert voice_svc.resolve_frontend_route("water network", current_route="/home") == "/home/water"

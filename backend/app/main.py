@@ -20,7 +20,7 @@ from app.db.boundary import DatabaseBoundary
 from app.db.context import TenantContextManager
 from app.errors import NO_STORE_HEADERS, NotFoundError, register_exception_handlers
 from app.logging_config import configure_logging
-from app.routers import assets, devices, health, operations, simulation, sites, state, supply
+from app.routers import assets, devices, health, operations, simulation, sites, state, supply, voice
 
 logger = logging.getLogger(__name__)
 
@@ -197,6 +197,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(operations.router, prefix="/api/v1")
     application.include_router(devices.router, prefix="/api/v1")
     application.include_router(simulation.router, prefix="/api/v1")
+    application.include_router(voice.router)
 
     application.state.frontend_spa_mounted = _mount_frontend_spa(
         application, runtime_settings.resolved_frontend_dist_dir

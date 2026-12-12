@@ -113,6 +113,7 @@ class Settings(BaseSettings):
     # --- 5. Gemini AI & Google ADK (Agent-Dependent) --------------------------
     google_genai_use_vertexai: bool = False
     google_api_key: SecretStr | None = None
+    vertex_api_key: SecretStr | None = None
     gemini_model: str = "gemini-3.1-flash-lite"
     google_cloud_project: str | None = None
     google_cloud_location: str | None = None
@@ -142,6 +143,7 @@ class Settings(BaseSettings):
         "database_url",
         "device_secret_pepper",
         "google_api_key",
+        "vertex_api_key",
         "google_cloud_project",
         "google_cloud_location",
         mode="before",
@@ -362,6 +364,7 @@ class Settings(BaseSettings):
             self.database_url,
             self.device_secret_pepper,
             self.google_api_key,
+            self.vertex_api_key,
         )
         values: list[str] = []
         for item in candidates:

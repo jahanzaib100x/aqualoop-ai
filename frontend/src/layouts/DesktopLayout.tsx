@@ -1,6 +1,7 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import AppButton from '../components/AppButton'
 import { DevFestBanner } from '../components/DevFestBanner'
+import { FloatingVoiceAssistant } from '../components/FloatingVoiceAssistant'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import MaterialIcon from '../components/MaterialIcon'
 import { VoiceCommandControl } from '../components/VoiceCommandControl'
@@ -343,6 +344,8 @@ export default function DesktopLayout() {
         <DevFestBanner />
         <GoogleTechFooter />
       </footer>
+
+      <FloatingVoiceAssistant positionClassName="bottom-5 right-5" />
     </div>
   )
 }
