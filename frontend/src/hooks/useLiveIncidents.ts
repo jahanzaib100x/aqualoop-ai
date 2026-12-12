@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiRequestError } from '../services/apiClient'
-import { getIncidents, resolveIncident } from '../services/aqualoopApi'
-import type { IncidentManagerOut, IncidentResidentOut } from '../types/api'
+import { getIncidents, getSiteState, resolveIncident } from '../services/aqualoopApi'
+import type {
+  IncidentManagerOut,
+  IncidentResidentOut,
+  PumpStateOut,
+  TankStateOut,
+} from '../types/api'
 import { useAuth } from './useAuthContext'
 
 export type IncidentStatusFilter = 'all' | 'open' | 'resolved'
 
 export interface LiveIncidentsState {
   incidents: (IncidentManagerOut | IncidentResidentOut)[]
+  pumps: PumpStateOut[]
+  tanks: TankStateOut[]
   isLoading: boolean
   error: string | null
   errorStatus: number | null
@@ -27,6 +34,8 @@ export interface LiveIncidentsState {
 export function useLiveIncidents(): LiveIncidentsState {
   const { activeSite, session, syntheticPreviewMode } = useAuth()
   const [incidents, setIncidents] = useState<(IncidentManagerOut | IncidentResidentOut)[]>([])
+  const [pumps, setPumps] = useState<PumpStateOut[]>([])
+  const [tanks, setTanks] = useState<TankStateOut[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorStatus, setErrorStatus] = useState<number | null>(null)
@@ -67,25 +76,32 @@ export function useLiveIncidents(): LiveIncidentsState {
       setError(null)
       setErrorStatus(null)
       try {
-        const res = await getIncidents(
-          siteId,
-          {
-            status: statusFilter === 'all' ? undefined : statusFilter,
-            limit,
-            offset,
-          },
-          token,
-        )
+        const [res, stateRes] = await Promise.all([
+          getIncidents(
+            siteId,
+            {
+              status: statusFilter === 'all' ? undefined : statusFilter,
+              limit,
+              offset,
+            },
+            token,
+          ),
+          getSiteState(siteId, token).catch(() => null),
+        ])
         if (cancelled) return
         setIncidents(res.incidents)
+        if (stateRes) {
+          setPumps(stateRes.pumps)
+          setTanks(stateRes.tanks)
+        }
       } catch (err) {
         if (cancelled) return
         if (err instanceof ApiRequestError) {
           setErrorStatus(err.status)
           if (err.status === 401) {
-            setError('Your session has expired (401). Please sign in again.')
+            setError('Your session has expired. Please sign in again.')
           } else if (err.status === 403) {
-            setError('You do not have permission to view incidents (403).')
+            setError('You do not have permission to view incidents for this site.')
           } else {
             setError(err.message)
           }
@@ -144,6 +160,8 @@ export function useLiveIncidents(): LiveIncidentsState {
 
   return {
     incidents,
+    pumps,
+    tanks,
     isLoading,
     error,
     errorStatus,

@@ -14,6 +14,7 @@ import type {
   SimulationEventResponse,
   TankStateOut,
 } from '../types/api'
+import { humanizeLabel } from '../utils/humanize'
 import { useAuth } from './useAuthContext'
 
 export type SimulationEventType = SimulationEventRequest['type']
@@ -126,9 +127,9 @@ export function useLiveRecoveryAndSim(): LiveRecoveryAndSimState {
         if (err instanceof ApiRequestError) {
           setErrorStatus(err.status)
           if (err.status === 401) {
-            setError('Your session has expired (401). Please sign in again.')
+            setError('Your session has expired. Please sign in again.')
           } else if (err.status === 403) {
-            setError('You do not have permission to view recovery runs (403).')
+            setError('You do not have permission to view recovery runs.')
           } else {
             setError(err.message)
           }
@@ -225,8 +226,8 @@ export function useLiveRecoveryAndSim(): LiveRecoveryAndSimState {
           for (const tank of siteTanks) {
             steps.push({ type: 'refill', tank_id: tank.id, liters: 0.01 })
           }
-          const tankNames = siteTanks.map((tk) => `${tk.name} (${tk.kind})`).join(', ')
-          summary = `Sent fresh simulated telemetry to ${siteTanks.length} tank${siteTanks.length === 1 ? '' : 's'}: ${tankNames}. Stale reading warnings cleared.`
+          const tankNames = siteTanks.map((tk) => `${tk.name} (${humanizeLabel(tk.kind)})`).join(', ')
+          summary = `Sent fresh simulated telemetry to ${siteTanks.length} tank${siteTanks.length === 1 ? '' : 's'}: ${tankNames}. Outdated reading warnings cleared.`
         } else if (scenarioId === 'low_water_shortage') {
           label = 'Low Water Shortage'
           const freshTanks = siteTanks.filter((tk) => tk.kind === 'fresh')
@@ -290,9 +291,9 @@ export function useLiveRecoveryAndSim(): LiveRecoveryAndSimState {
 
           summary = `Prepared Circular V2 recovery tanks: ${greyTank.name} → ~${greyTarget} / ${greyTank.capacity_liters} L (80%) and ${recTank.name} → ~${recTarget} / ${recTank.capacity_liters} L (80% headroom), with fresh simulated readings across all tanks.`
           if (recPump?.locked) {
-            warningNote = `${recPump.name} is currently fault-locked (${recPump.lock_reason ?? 'safety interlock'}). Run Clear Fault and resolve any open leak incident before enqueuing Recovery START.`
+            warningNote = `${recPump.name} currently has an active safety lock (${humanizeLabel(recPump.lock_reason, 'Safety Interlock')}). Run Clear Safety Lock and resolve any open leak incident before starting recovery.`
           } else if (freshState.incidents_open > 0) {
-            warningNote = `There ${freshState.incidents_open === 1 ? 'is 1 open incident' : `are ${freshState.incidents_open} open incidents`}. Open leak or pump_fault incidents block pump START until resolved.`
+            warningNote = `There ${freshState.incidents_open === 1 ? 'is 1 open incident' : `are ${freshState.incidents_open} open incidents`}. Open Leak Detected or Pump Fault incidents keep recovery paused until resolved.`
           }
         }
 

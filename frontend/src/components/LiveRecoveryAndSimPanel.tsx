@@ -7,10 +7,12 @@ import {
   type SimulationEventType,
   useLiveRecoveryAndSim,
 } from '../hooks/useLiveRecoveryAndSim'
-import { humanizeRecord } from '../utils/humanize'
+import { humanizeLabel, humanizeRecord } from '../utils/humanize'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
+import { CircularFlowBanner } from './CircularFlowBanner'
 import StatusBadge from './StatusBadge'
+import { WaterTankCard } from './WaterTankCard'
 
 const SIM_EVENT_TYPES: SimulationEventType[] = [
   'consume',
@@ -42,30 +44,30 @@ const QUICK_DEMO_SCENARIOS: {
 }[] = [
   {
     id: 'refresh_all_tanks',
-    label: 'Refresh All Tanks (Clear Stale)',
+    label: 'Refresh All Tanks',
     loadingLabel: 'Refreshing tanks…',
-    description: 'Send fresh simulated readings to Fresh, Grey & Recovered tanks',
+    description: 'Send fresh simulated readings to Fresh Water, Greywater, and Recovered tanks',
     variant: 'secondary',
   },
   {
     id: 'low_water_shortage',
     label: 'Low Water Shortage',
     loadingLabel: 'Applying shortage…',
-    description: 'Drop Fresh tank below reserve for forecasting & supplier planning',
+    description: 'Lower Fresh Water tank below reserve for forecasting and tanker planning',
     variant: 'secondary',
   },
   {
     id: 'leak_detected',
     label: 'Leak Detected',
     loadingLabel: 'Triggering leak…',
-    description: 'Create critical simulated leak incident & engage safety lock',
+    description: 'Trigger a simulated critical leak incident and engage the pump safety lock',
     variant: 'danger',
   },
   {
     id: 'recovery_ready',
     label: 'Recovery Ready',
     loadingLabel: 'Preparing tanks…',
-    description: 'Fill Grey tank (~80%) & ensure Recovered tank headroom (~20%)',
+    description: 'Fill Greywater tank (~80%) and keep Recovered tank ready (~20%)',
     variant: 'secondary',
   },
 ]
@@ -138,6 +140,10 @@ export function LiveRecoveryAndSimPanel() {
     (!needsPump || eventType === 'leak' || Boolean(effectivePumpId)) &&
     (!needsLiters || parsedLiters !== null)
 
+  const hasPrevPage = offset > 0
+  const hasNextPage = recoveryRuns.length >= limit
+  const showPagination = hasPrevPage || hasNextPage
+
   const handleConfirmSim = async () => {
     if (!canConfirm) return
     setLastSimTarget({
@@ -160,12 +166,12 @@ export function LiveRecoveryAndSimPanel() {
   return (
     <section
       aria-label="Live Recovery & Simulation"
-      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-lg font-bold text-slate-900">
               {t('liveRecovery')}
               {activeSite?.mode === 'simulation' ? ' & Simulation' : ''} — {activeSite?.name ?? ''}
             </h2>
@@ -178,8 +184,8 @@ export function LiveRecoveryAndSimPanel() {
           </div>
           <p className="mt-1 text-xs text-slate-500">
             {activeSite?.mode === 'simulation'
-              ? 'Simulation-only events do not operate physical hardware · Timestamps in Asia/Karachi PKT'
-              : 'Real site recovery verification runs · Simulation controls disabled on real sites'}
+              ? 'Simulated events are strictly isolated from physical hardware · Asia/Karachi (PKT)'
+              : 'Live greywater recovery verification · Simulation controls disabled on physical hardware'}
           </p>
         </div>
 
@@ -188,13 +194,34 @@ export function LiveRecoveryAndSimPanel() {
         </AppButton>
       </div>
 
+      {/* Circular V2 Animated Water Flow Visual (Real + Simulation) */}
+      {tanks.length > 0 && (
+        <div className="mt-5 space-y-4">
+          <CircularFlowBanner
+            tanks={tanks}
+            pumps={pumps}
+            mode={activeSite?.mode ?? 'simulation'}
+          />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {tanks.map((tank) => (
+              <WaterTankCard key={tank.id} tank={tank} compact />
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Simulation Event & Circular Recovery Controls: strictly Manager + Simulation site only */}
       {canTriggerSim && (
-        <div className="mt-4 space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4">
+        <div className="mt-5 space-y-4 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-slate-900">
-              Digital Twin Simulation &amp; Circular Recovery Controls (Simulation Only)
-            </h3>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Digital Twin Controls &amp; Recovery Workflow
+              </h3>
+              <p className="text-xs text-slate-600">
+                Simulation only — test water changes, leaks, and full recovery cycles in real time.
+              </p>
+            </div>
             {recoveryPump && (
               <div className="flex flex-wrap items-center gap-2">
                 <AppButton
@@ -202,30 +229,30 @@ export function LiveRecoveryAndSimPanel() {
                   disabled={triggering}
                   onClick={() => void enqueueSimulatedRecoveryStart(recoveryPump.id, 60)}
                 >
-                  {triggering ? 'Working…' : '1. Enqueue Recovery START (60s)'}
+                  {triggering ? 'Starting…' : '1. Start Recovery Pump (60s)'}
                 </AppButton>
                 <AppButton variant="secondary" onClick={() => navigate('/ai-operations')}>
-                  3. Verify via AI Operations
+                  3. Verify in AI Operations
                 </AppButton>
               </div>
             )}
           </div>
 
           {/* Quick Demo Scenarios Bar (Simulation Only) */}
-          <div className="rounded-xl border border-indigo-200/80 bg-white/80 p-3">
+          <div className="rounded-xl border border-indigo-200/80 bg-white/90 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-indigo-950">
-                  Quick Demo Scenarios (Simulation Only)
+                <h4 className="text-xs font-bold uppercase tracking-wide text-indigo-950">
+                  Quick Demo Scenarios
                 </h4>
-                <p className="mt-0.5 text-[11px] text-slate-600">
-                  1-click simulated telemetry presets — strictly isolated to this simulation site.
+                <p className="mt-0.5 text-xs text-slate-600">
+                  One-click simulated presets strictly isolated to this Digital Twin site.
                 </p>
               </div>
               <StatusBadge status="simulated" label="Simulated" />
             </div>
 
-            <div className="mt-2.5 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               {QUICK_DEMO_SCENARIOS.map((sc) => {
                 const isRunningThis = activeScenario === sc.id
                 return (
@@ -249,22 +276,22 @@ export function LiveRecoveryAndSimPanel() {
           {scenarioFeedback && (
             <div
               role="status"
-              className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"
+              className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold">
-                  Scenario applied: {scenarioFeedback.label}
+                <span className="text-sm font-semibold">
+                  Scenario Applied: {scenarioFeedback.label}
                 </span>
                 <StatusBadge status="simulated" label="Simulated" />
               </div>
-              <p className="mt-1.5 text-emerald-900">{scenarioFeedback.summary}</p>
-              <p className="mt-1 text-[11px] text-emerald-800/80">
-                {scenarioFeedback.stepsCompleted} simulated event
-                {scenarioFeedback.stepsCompleted === 1 ? '' : 's'} recorded ·{' '}
+              <p className="mt-1.5 text-sm text-emerald-900">{scenarioFeedback.summary}</p>
+              <p className="mt-1 text-xs text-emerald-800/80">
+                {scenarioFeedback.stepsCompleted} simulated{' '}
+                {scenarioFeedback.stepsCompleted === 1 ? 'update' : 'updates'} recorded ·{' '}
                 {formatPktTime(scenarioFeedback.completedAtUtc)}
               </p>
               {scenarioFeedback.warningNote && (
-                <p className="mt-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
+                <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
                   {scenarioFeedback.warningNote}
                 </p>
               )}
@@ -272,17 +299,14 @@ export function LiveRecoveryAndSimPanel() {
           )}
 
           {lastPumpCommand && (
-            <div className="rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900">
-              Enqueued simulated recovery command{' '}
-              <span className="font-mono font-semibold">{lastPumpCommand.id.slice(0, 8)}</span> (
-              {lastPumpCommand.action.toUpperCase()} · {lastPumpCommand.status}). Next: trigger{' '}
-              <strong>pump complete</strong> below, then run <strong>verify_recovery</strong> in AI
-              Operations.
+            <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+              Recovery pump started. Next: complete the pump cycle below and verify in{' '}
+              <strong>AI Operations</strong>.
             </div>
           )}
 
           <div className="flex flex-wrap items-end gap-3">
-            <label className="text-xs font-medium text-slate-700">
+            <label className="text-xs font-semibold text-slate-700">
               Event Type
               <select
                 aria-label="Simulation event type"
@@ -291,18 +315,18 @@ export function LiveRecoveryAndSimPanel() {
                   setEventType(e.target.value as SimulationEventType)
                   setConfirmingSim(false)
                 }}
-                className="mt-1 block rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900"
+                className="mt-1 block rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
               >
                 {SIM_EVENT_TYPES.map((ev) => (
                   <option key={ev} value={ev}>
-                    {ev.replace(/_/g, ' ')}
+                    {humanizeLabel(ev)}
                   </option>
                 ))}
               </select>
             </label>
 
             {needsTank && (
-              <label className="text-xs font-medium text-slate-700">
+              <label className="text-xs font-semibold text-slate-700">
                 Target Tank
                 <select
                   aria-label="Simulation target tank"
@@ -311,11 +335,12 @@ export function LiveRecoveryAndSimPanel() {
                     setSelectedTankId(e.target.value)
                     setConfirmingSim(false)
                   }}
-                  className="mt-1 block max-w-[240px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900"
+                  className="mt-1 block max-w-[260px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
                 >
                   {tanks.map((tk) => (
                     <option key={tk.id} value={tk.id}>
-                      {tk.name} ({tk.kind} · {tk.current_liters ?? '—'}/{tk.capacity_liters} L)
+                      {tk.name} ({humanizeLabel(tk.kind)} · {tk.current_liters ?? '—'}/
+                      {tk.capacity_liters} L)
                     </option>
                   ))}
                 </select>
@@ -323,7 +348,7 @@ export function LiveRecoveryAndSimPanel() {
             )}
 
             {needsPump && (
-              <label className="text-xs font-medium text-slate-700">
+              <label className="text-xs font-semibold text-slate-700">
                 Target Pump
                 <select
                   aria-label="Simulation target pump"
@@ -332,11 +357,11 @@ export function LiveRecoveryAndSimPanel() {
                     setSelectedPumpId(e.target.value)
                     setConfirmingSim(false)
                   }}
-                  className="mt-1 block max-w-[240px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900"
+                  className="mt-1 block max-w-[260px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
                 >
                   {pumps.map((pm) => (
                     <option key={pm.id} value={pm.id}>
-                      {pm.name} ({pm.pump_role})
+                      {pm.name} ({humanizeLabel(pm.pump_role)})
                     </option>
                   ))}
                 </select>
@@ -344,8 +369,8 @@ export function LiveRecoveryAndSimPanel() {
             )}
 
             {allowsLiters && (
-              <label className="text-xs font-medium text-slate-700">
-                Liters {needsLiters ? '(required)' : '(optional)'}
+              <label className="text-xs font-semibold text-slate-700">
+                Volume (Liters) {needsLiters ? '' : '(optional)'}
                 <input
                   type="number"
                   min="1"
@@ -353,7 +378,7 @@ export function LiveRecoveryAndSimPanel() {
                   value={litersInput}
                   onChange={(e) => setLitersInput(e.target.value)}
                   placeholder="e.g. 25"
-                  className="mt-1 block w-28 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900"
+                  className="mt-1 block w-32 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
                 />
               </label>
             )}
@@ -364,19 +389,19 @@ export function LiveRecoveryAndSimPanel() {
                 disabled={triggering || !canConfirm}
                 onClick={() => setConfirmingSim(true)}
               >
-                Trigger Event
+                Run Event
               </AppButton>
             ) : (
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2">
-                <span className="text-xs font-medium text-amber-900">
-                  Confirm simulated {eventType.replace(/_/g, ' ')}?
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5">
+                <span className="text-xs font-semibold text-amber-950">
+                  Confirm simulated {humanizeLabel(eventType)}?
                 </span>
                 <AppButton
                   variant="primary"
                   disabled={triggering || !canConfirm}
                   onClick={() => void handleConfirmSim()}
                 >
-                  {triggering ? 'Submitting...' : 'Confirm'}
+                  {triggering ? 'Applying…' : 'Confirm'}
                 </AppButton>
                 <AppButton
                   variant="secondary"
@@ -390,45 +415,45 @@ export function LiveRecoveryAndSimPanel() {
           </div>
 
           {simError && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
               {simError}
             </div>
           )}
           {simResult && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold capitalize">
-                  {simResult.type.replace(/_/g, ' ')} accepted
+                <span className="text-sm font-semibold">
+                  {humanizeLabel(simResult.type)} Recorded
                 </span>
                 <StatusBadge status="simulated" label="Simulated" />
               </div>
-              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+              <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
                 {lastSimTarget.tank && (
                   <div>
-                    <dt className="text-[11px] text-emerald-800/70">Target tank</dt>
-                    <dd className="font-medium">{lastSimTarget.tank}</dd>
+                    <dt className="text-[11px] text-emerald-800/70">Target Tank</dt>
+                    <dd className="font-semibold">{lastSimTarget.tank}</dd>
                   </div>
                 )}
                 {lastSimTarget.pump && (
                   <div>
-                    <dt className="text-[11px] text-emerald-800/70">Target pump</dt>
-                    <dd className="font-medium">{lastSimTarget.pump}</dd>
+                    <dt className="text-[11px] text-emerald-800/70">Target Pump</dt>
+                    <dd className="font-semibold">{lastSimTarget.pump}</dd>
                   </div>
                 )}
                 {lastSimTarget.liters !== null && (
                   <div>
-                    <dt className="text-[11px] text-emerald-800/70">Liters</dt>
-                    <dd className="font-medium">{lastSimTarget.liters} L</dd>
+                    <dt className="text-[11px] text-emerald-800/70">Volume</dt>
+                    <dd className="font-semibold">{lastSimTarget.liters} L</dd>
                   </div>
                 )}
                 <div>
-                  <dt className="text-[11px] text-emerald-800/70">Time</dt>
-                  <dd className="font-medium">{formatPktTime(simResult.server_utc)}</dd>
+                  <dt className="text-[11px] text-emerald-800/70">Recorded At</dt>
+                  <dd className="font-semibold">{formatPktTime(simResult.server_utc)}</dd>
                 </div>
-                {humanizeRecord(simResult.summary, 6).map((f) => (
+                {humanizeRecord(simResult.summary, 4, { pumps, tanks }).map((f) => (
                   <div key={f.label}>
                     <dt className="text-[11px] text-emerald-800/70">{f.label}</dt>
-                    <dd className="font-medium">{f.value}</dd>
+                    <dd className="font-semibold">{f.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -437,16 +462,16 @@ export function LiveRecoveryAndSimPanel() {
         </div>
       )}
 
-      {/* Recovery Runs */}
-      <div className="mt-5">
-        <h3 className="mb-2 text-sm font-semibold text-slate-800">
-          {t('liveRecovery')} ({recoveryRuns.length})
+      {/* Recovery Runs History */}
+      <div className="mt-6">
+        <h3 className="mb-3 text-sm font-bold text-slate-900">
+          Recovery Runs ({recoveryRuns.length})
         </h3>
 
         {isLoading && recoveryRuns.length === 0 && (
           <div className="space-y-2" aria-busy="true">
-            <div className="h-14 animate-pulse rounded-xl bg-slate-100" />
-            <div className="h-14 animate-pulse rounded-xl bg-slate-100" />
+            <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+            <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
           </div>
         )}
 
@@ -458,7 +483,7 @@ export function LiveRecoveryAndSimPanel() {
             <span>{error}</span>
             {errorStatus === 401 ? (
               <AppButton variant="primary" onClick={() => void signOut()}>
-                Sign in again
+                Sign In Again
               </AppButton>
             ) : (
               <AppButton variant="secondary" onClick={retry}>
@@ -469,19 +494,21 @@ export function LiveRecoveryAndSimPanel() {
         )}
 
         {!isLoading && !error && recoveryRuns.length === 0 && (
-          <p className="text-sm text-slate-500">{t('recEmptyRuns')}</p>
+          <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center text-sm text-slate-500">
+            {t('recEmptyRuns')}
+          </p>
         )}
 
         {!error && recoveryRuns.length > 0 && (
-          <div className="space-y-2">
-            {recoveryRuns.map((run) => (
+          <div className="space-y-2.5">
+            {recoveryRuns.map((run, idx) => (
               <div
                 key={run.id}
-                className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700"
+                className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono font-semibold text-slate-900">
-                    Run {run.id.slice(0, 8)}
+                  <span className="font-bold text-slate-900">
+                    Recovery Run #{offset + idx + 1}
                   </span>
                   <StatusBadge
                     status={
@@ -491,48 +518,53 @@ export function LiveRecoveryAndSimPanel() {
                           ? 'critical'
                           : 'warning'
                     }
-                    label={run.status.replace(/_/g, ' ')}
+                    label={humanizeLabel(run.status)}
                   />
                 </div>
-                <p className="mt-1 text-slate-600">
-                  Created: {formatPktTime(run.created_at)}
+                <p className="mt-1.5 text-xs text-slate-600">
+                  Started: {formatPktTime(run.created_at)}
                   {run.physical_completed_at
                     ? ` · Completed: ${formatPktTime(run.physical_completed_at)}`
                     : ''}
-                  {run.verified_liters !== null ? ` · Verified: ${run.verified_liters} L` : ''}
+                  {run.verified_liters !== null
+                    ? ` · Verified Volume: ${run.verified_liters} L`
+                    : ''}
                 </p>
                 {(run.source_before_liters !== null || run.destination_before_liters !== null) && (
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    Source: {run.source_before_liters ?? '—'} → {run.source_after_liters ?? '—'} L ·
-                    Destination: {run.destination_before_liters ?? '—'} →{' '}
+                  <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                    Greywater Tank: {run.source_before_liters ?? '—'} → {run.source_after_liters ?? '—'} L
+                    {' · '}
+                    Recovered Tank: {run.destination_before_liters ?? '—'} →{' '}
                     {run.destination_after_liters ?? '—'} L
                   </p>
                 )}
                 {run.verification_note && (
-                  <p className="mt-1 text-slate-700">{run.verification_note}</p>
+                  <p className="mt-1.5 text-xs text-slate-700">{run.verification_note}</p>
                 )}
               </div>
             ))}
 
-            <div className="flex items-center justify-between pt-2">
-              <AppButton
-                variant="secondary"
-                disabled={offset === 0}
-                onClick={() => setOffset(Math.max(0, offset - limit))}
-              >
-                Previous
-              </AppButton>
-              <span className="text-xs text-slate-500">
-                Showing {offset + 1}–{offset + recoveryRuns.length}
-              </span>
-              <AppButton
-                variant="secondary"
-                disabled={recoveryRuns.length < limit}
-                onClick={() => setOffset(offset + limit)}
-              >
-                Next
-              </AppButton>
-            </div>
+            {showPagination && (
+              <div className="flex items-center justify-between pt-2">
+                <AppButton
+                  variant="secondary"
+                  disabled={!hasPrevPage}
+                  onClick={() => setOffset(Math.max(0, offset - limit))}
+                >
+                  Previous
+                </AppButton>
+                <span className="text-xs text-slate-500">
+                  Showing {offset + 1}–{offset + recoveryRuns.length}
+                </span>
+                <AppButton
+                  variant="secondary"
+                  disabled={!hasNextPage}
+                  onClick={() => setOffset(offset + limit)}
+                >
+                  Next
+                </AppButton>
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -103,9 +103,9 @@ export function useLiveDashboardData(): LiveDashboardDataState {
         if (err instanceof ApiRequestError) {
           setErrorStatus(err.status)
           if (err.status === 401) {
-            setError('Your session has expired (401). Please sign in again.')
+            setError('Your session has expired. Please sign in again.')
           } else if (err.status === 403) {
-            setError('You do not have permission to view this site resource (403).')
+            setError('You do not have permission to view this site resource.')
           } else {
             setError(err.message)
           }

@@ -1,5 +1,4 @@
 import { Outlet, useNavigate } from 'react-router-dom'
-import { LanguageSelector } from '../components/LanguageSelector'
 import ReadingGuideModal from '../components/ReadingGuideModal'
 import { VoiceCommandControl } from '../components/VoiceCommandControl'
 import { useAuth } from '../hooks/useAuthContext'
@@ -42,7 +41,6 @@ export default function MobileLayout() {
       {/* Compact Workspace & Site Bar */}
       <div className="w-full sm:max-w-[480px] md:max-w-[560px] px-sm py-xs sm:px-0 sm:pb-sm flex flex-wrap items-center justify-between gap-xs bg-canvas-bg">
         <VoiceCommandControl />
-        <LanguageSelector />
 
         {isLive ? (
           <div className="flex flex-wrap items-center gap-xs">
@@ -55,26 +53,24 @@ export default function MobileLayout() {
               >
                 {sites.map((s) => (
                   <option key={s.id} value={s.id} className="bg-shell-bg text-ink-primary">
-                    {s.name} ({s.mode})
+                    {s.name} ({s.mode === 'real' ? 'Real' : 'Simulation'})
                   </option>
                 ))}
               </select>
             )}
-            {activeSite?.role === 'manager' && (
-              <button
-                type="button"
-                onClick={handleSwitchToManagerConsole}
-                className="px-sm py-0.5 rounded-full bg-card-bg border border-card-border text-ink-secondary hover:text-ink-primary font-label text-label-md transition-colors cursor-pointer"
-              >
-                Control Console
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleSwitchToManagerConsole}
+              className="px-sm py-0.5 rounded-full bg-card-bg border border-card-border text-ink-secondary hover:text-ink-primary font-label text-label-md transition-colors cursor-pointer"
+            >
+              Full Dashboard
+            </button>
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="px-sm py-0.5 rounded-full bg-card-bg border border-card-border text-ink-secondary hover:text-ink-primary font-label text-label-md transition-colors cursor-pointer"
+              className="px-sm py-0.5 rounded-full bg-card-bg border border-card-border-strong text-ink-primary hover:border-status-cyan font-label text-label-md transition-colors cursor-pointer"
             >
-              Sign out
+              Switch Account / Sign Out
             </button>
           </div>
         ) : (

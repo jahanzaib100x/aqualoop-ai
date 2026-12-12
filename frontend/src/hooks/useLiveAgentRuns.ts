@@ -10,6 +10,7 @@ import type {
   AgentRunCreateRequest,
   AgentRunOut,
 } from '../types/api'
+import { humanizeLabel } from '../utils/humanize'
 import { useAuth } from './useAuthContext'
 
 export type AgentTrigger = AgentRunCreateRequest['trigger']
@@ -104,9 +105,9 @@ export function useLiveAgentRuns(): LiveAgentRunsState {
         if (err instanceof ApiRequestError) {
           setErrorStatus(err.status)
           if (err.status === 401) {
-            setError('Your session has expired (401). Please sign in again.')
+            setError('Your session has expired. Please sign in again.')
           } else if (err.status === 403) {
-            setError('Manager role required to access AI agent runs (403).')
+            setError('Manager access is required to view AI operations.')
           } else {
             setError(err.message)
           }
@@ -175,9 +176,7 @@ export function useLiveAgentRuns(): LiveAgentRunsState {
         setSelectedRun(res.run)
         setSelectedActions(res.actions)
         setCreateSuccess(
-          `Agent run (${trigger}) ${res.run.status} via ${res.run.provider ?? 'ai'} (${
-            res.run.model_name ?? 'gemini'
-          }) · ${res.run.tool_calls_count} tool call(s).`,
+          `${humanizeLabel(trigger)} check ${humanizeLabel(res.run.status).toLowerCase()} (${res.run.tool_calls_count} ${res.run.tool_calls_count === 1 ? 'step' : 'steps'} completed).`,
         )
         setReloadNonce((n) => n + 1)
         return true

@@ -2,9 +2,12 @@ import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { useLiveWaterNetwork } from '../hooks/useLiveWaterNetwork'
 import type { DeviceOut, PumpStateOut } from '../types/api'
+import { humanizeLabel } from '../utils/humanize'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
+import { CircularFlowBanner } from './CircularFlowBanner'
 import StatusBadge from './StatusBadge'
+import { WaterTankCard } from './WaterTankCard'
 
 function isDeviceOnline(dev: DeviceOut, referenceUtc?: string | null): boolean {
   if (dev.status !== 'active' || !dev.last_seen_at) return false
@@ -22,22 +25,22 @@ function getPumpDisplay(pump: PumpStateOut): {
   if (pump.locked) {
     return {
       status: 'critical',
-      label: 'FAULT LOCKED',
-      note: `Locked${pump.lock_reason ? `: ${pump.lock_reason}` : ''}. Physical reset required.`,
+      label: 'Safety Lock Active',
+      note: `Locked${pump.lock_reason ? `: ${humanizeLabel(pump.lock_reason)}` : ''}. Physical or manager safety reset required.`,
     }
   }
   if (pump.status === 'unknown' || !pump.last_status_observed_at) {
     return {
       status: 'warning',
-      label: 'Unreported · Uncommissioned',
-      note: 'Pump status not reported by device (not verified safe/unlocked). Autonomous START disabled.',
+      label: 'Awaiting Pump Telemetry',
+      note: 'Pump telemetry has not been reported yet. Automated start remains disabled.',
     }
   }
   return {
     status: pump.status === 'on' ? 'normal' : 'muted',
-    label: `Reported: ${pump.status.toUpperCase()}`,
+    label: pump.status === 'on' ? 'Running' : 'Off · Standby',
     note: `Last reported ${formatPktTime(pump.last_status_observed_at)} · ${
-      pump.autonomous_allowed ? 'Autonomous recovery eligible' : 'Supervised manual only'
+      pump.autonomous_allowed ? 'Autonomous recovery enabled' : 'Supervised manual control'
     }`,
   }
 }
@@ -67,25 +70,25 @@ export function LiveWaterNetworkPanel() {
   return (
     <section
       aria-label="Live Water Network"
-      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-lg font-bold text-slate-900">
               {t('liveWaterNetwork')} — {activeSite.name}
             </h2>
             <StatusBadge
               status={isSim ? 'simulated' : 'normal'}
-              label={isSim ? 'Digital Twin / Simulation' : 'Physical Prototype / Real'}
+              label={isSim ? 'Digital Twin (Simulation)' : 'Physical Prototype (Real)'}
             />
             <StatusBadge
               status={isManager ? 'info' : 'muted'}
-              label={isManager ? 'Manager' : 'Resident'}
+              label={isManager ? 'Manager' : 'Resident (Read-Only)'}
             />
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Live backend state · Auto-refreshes every 15s
+            Live network telemetry · Auto-refreshes every 15s
             {lastSyncedAt ? ` · Last synced: ${formatPktTime(lastSyncedAt)}` : ''}
           </p>
         </div>
@@ -111,7 +114,7 @@ export function LiveWaterNetworkPanel() {
           <span>{error}</span>
           {errorStatus === 401 ? (
             <AppButton variant="primary" onClick={() => void signOut()}>
-              Sign in again
+              Sign In Again
             </AppButton>
           ) : (
             <AppButton variant="secondary" onClick={retry}>
@@ -122,77 +125,59 @@ export function LiveWaterNetworkPanel() {
       )}
 
       {!isLoading && !error && siteState && (
-        <div className="mt-4 space-y-5">
-          {/* Tanks */}
+        <div className="mt-5 space-y-6">
+          {/* Circular V2 Flow Indicator */}
+          <CircularFlowBanner
+            tanks={siteState.tanks}
+            pumps={siteState.pumps}
+            mode={activeSite.mode}
+          />
+
+          {/* Tanks with real-time animated level fills */}
           <div>
-            <h3 className="mb-2 text-sm font-semibold text-slate-800">
-              Tanks ({siteState.tanks.length})
+            <h3 className="mb-3 text-sm font-bold text-slate-900">
+              Water Tanks ({siteState.tanks.length})
             </h3>
             {siteState.tanks.length === 0 ? (
-              <p className="text-xs text-slate-500">No tanks registered.</p>
+              <p className="text-sm text-slate-500">No tanks registered.</p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {siteState.tanks.map((tank) => {
-                  const hasValidReading =
-                    tank.current_liters !== null &&
-                    tank.sensor_health !== 'invalid' &&
-                    tank.sensor_health !== 'disconnected'
-                  return (
-                    <div
-                      key={tank.id}
-                      className="rounded-xl border border-slate-200 p-3 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-slate-900">
-                          {tank.name} ({tank.kind})
-                        </span>
-                        <StatusBadge
-                          status={hasValidReading ? 'normal' : 'warning'}
-                          label={tank.sensor_health}
-                        />
-                      </div>
-                      <p className="mt-1.5 text-base font-bold text-slate-900">
-                        {hasValidReading
-                          ? `${tank.current_liters} / ${tank.capacity_liters} L`
-                          : `Reading unavailable (Cap: ${tank.capacity_liters} L)`}
-                      </p>
-                      <p className="mt-1 text-slate-500">
-                        Source: {tank.source ?? 'none'} ·{' '}
-                        {tank.observed_at
-                          ? formatPktTime(tank.observed_at)
-                          : 'No timestamp'}
-                      </p>
-                    </div>
-                  )
-                })}
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                {siteState.tanks.map((tank) => (
+                  <WaterTankCard key={tank.id} tank={tank} />
+                ))}
               </div>
             )}
           </div>
 
           {/* Pumps */}
           <div>
-            <h3 className="mb-2 text-sm font-semibold text-slate-800">
+            <h3 className="mb-3 text-sm font-bold text-slate-900">
               Pumps ({siteState.pumps.length})
             </h3>
             {siteState.pumps.length === 0 ? (
-              <p className="text-xs text-slate-500">No pumps registered.</p>
+              <p className="text-sm text-slate-500">No pumps registered.</p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 {siteState.pumps.map((pump) => {
                   const display = getPumpDisplay(pump)
                   return (
                     <div
                       key={pump.id}
-                      className="rounded-xl border border-slate-200 p-3 text-xs"
+                      className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-slate-900">
-                          {pump.name} ({pump.pump_role})
-                        </span>
+                        <div>
+                          <span className="text-sm font-semibold text-slate-900">
+                            {pump.name}
+                          </span>
+                          <span className="ml-2 text-xs text-slate-500">
+                            {humanizeLabel(pump.pump_role)}
+                          </span>
+                        </div>
                         <StatusBadge status={display.status} label={display.label} />
                       </div>
                       <p
-                        className={`mt-1.5 ${
+                        className={`mt-2 text-sm leading-relaxed ${
                           pump.locked ? 'font-medium text-rose-700' : 'text-slate-600'
                         }`}
                       >
@@ -208,47 +193,52 @@ export function LiveWaterNetworkPanel() {
           {/* Manager-only Registered Devices */}
           {isManager && siteState.devices && (
             <div>
-              <h3 className="mb-2 text-sm font-semibold text-slate-800">
-                Registered Devices ({siteState.devices.length}) · Manager Only
+              <h3 className="mb-3 text-sm font-bold text-slate-900">
+                Registered Controllers ({siteState.devices.length})
               </h3>
               {siteState.devices.length === 0 ? (
-                <p className="text-xs text-slate-500">No devices registered.</p>
+                <p className="text-sm text-slate-500">No controllers registered.</p>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3.5 sm:grid-cols-2">
                   {siteState.devices.map((dev) => {
                     const online = isDeviceOnline(dev, siteState.utc_now)
                     const leakNow = dev.safety_flags?.leak_detected === true
                     const faults = Array.isArray(dev.last_faults)
-                      ? dev.last_faults.map((f) => String(f))
+                      ? dev.last_faults.map((f) => humanizeLabel(String(f)))
                       : []
                     return (
                       <div
                         key={dev.id}
-                        className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
+                        className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-900">
-                            {dev.name} ({dev.device_kind})
-                          </span>
+                          <div>
+                            <span className="text-sm font-semibold text-slate-900">
+                              {dev.name}
+                            </span>
+                            <span className="ml-2 text-xs text-slate-500">
+                              {humanizeLabel(dev.device_kind)}
+                            </span>
+                          </div>
                           <div className="flex items-center gap-1.5">
                             <StatusBadge
                               status={online ? 'normal' : 'warning'}
-                              label={online ? 'Online (Live)' : 'Stale / Offline'}
+                              label={online ? 'Online' : 'Offline'}
                             />
-                            {leakNow && <StatusBadge status="critical" label="LEAK ACTIVE" />}
+                            {leakNow && <StatusBadge status="critical" label="Leak Active" />}
                           </div>
                         </div>
-                        <p className="mt-1 text-slate-600">
-                          Last seen:{' '}
+                        <p className="mt-2 text-slate-600">
+                          Last update:{' '}
                           <strong>
                             {dev.last_seen_at ? formatPktTime(dev.last_seen_at) : 'Never'}
                           </strong>
-                          {dev.firmware_version ? ` · FW ${dev.firmware_version}` : ''}
-                          {` · boot #${dev.last_boot_id} / seq #${dev.last_sequence}`}
+                          {dev.firmware_version ? ` · Firmware ${dev.firmware_version}` : ''}
                         </p>
                         <p className="mt-1 text-slate-600">
-                          Leak probe: <strong>{leakNow ? 'WET (LEAK)' : 'DRY'}</strong> · Faults:{' '}
-                          <strong>{faults.length > 0 ? faults.join(', ') : 'none'}</strong>
+                          Leak sensor: <strong>{leakNow ? 'Wet (Leak Detected)' : 'Dry'}</strong> ·
+                          Active faults:{' '}
+                          <strong>{faults.length > 0 ? faults.join(', ') : 'None'}</strong>
                         </p>
                       </div>
                     )
@@ -259,37 +249,48 @@ export function LiveWaterNetworkPanel() {
           )}
 
           {/* Supply Events & Recovery Runs Summary */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
-              <p className="font-semibold text-slate-900">
-                Supply Events ({supplyEvents.length})
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4 text-xs">
+              <p className="text-sm font-bold text-slate-900">
+                Scheduled Water Deliveries ({supplyEvents.length})
               </p>
               {supplyEvents.length === 0 ? (
-                <p className="mt-1 text-slate-500">No supply events.</p>
+                <p className="mt-2 text-slate-500">No upcoming supply deliveries.</p>
               ) : (
-                <ul className="mt-1.5 space-y-1 text-slate-600">
+                <ul className="mt-2.5 space-y-2 text-slate-700">
                   {supplyEvents.slice(0, 5).map((ev) => (
-                    <li key={ev.id}>
-                      {ev.expected_liters} L · <strong>{ev.status}</strong> ·{' '}
-                      {formatPktTime(ev.expected_at)}
+                    <li
+                      key={ev.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/70 bg-white px-3 py-2"
+                    >
+                      <span>
+                        <strong>{Number(ev.expected_liters).toLocaleString('en-US')} L</strong> ·{' '}
+                        {humanizeLabel(ev.status)}
+                      </span>
+                      <span className="text-slate-500">{formatPktTime(ev.expected_at)}</span>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
-              <p className="font-semibold text-slate-900">
-                Recovery Runs ({recoveryRuns.length})
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4 text-xs">
+              <p className="text-sm font-bold text-slate-900">
+                Recent Recovery Runs ({recoveryRuns.length})
               </p>
               {recoveryRuns.length === 0 ? (
-                <p className="mt-1 text-slate-500">No recovery runs.</p>
+                <p className="mt-2 text-slate-500">No recovery runs recorded yet.</p>
               ) : (
-                <ul className="mt-1.5 space-y-1 text-slate-600">
-                  {recoveryRuns.slice(0, 5).map((run) => (
-                    <li key={run.id}>
-                      <strong>{run.status.replace(/_/g, ' ')}</strong>
-                      {run.verified_liters !== null ? ` (${run.verified_liters} L verified)` : ''} ·{' '}
-                      {formatPktTime(run.created_at)}
+                <ul className="mt-2.5 space-y-2 text-slate-700">
+                  {recoveryRuns.slice(0, 5).map((run, idx) => (
+                    <li
+                      key={run.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/70 bg-white px-3 py-2"
+                    >
+                      <span>
+                        <strong>Recovery Run #{idx + 1}</strong> · {humanizeLabel(run.status)}
+                        {run.verified_liters !== null ? ` (${run.verified_liters} L)` : ''}
+                      </span>
+                      <span className="text-slate-500">{formatPktTime(run.created_at)}</span>
                     </li>
                   ))}
                 </ul>

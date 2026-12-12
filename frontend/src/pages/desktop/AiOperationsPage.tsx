@@ -37,26 +37,26 @@ export default function AiOperationsPage() {
             </>
           }
           subtitle={`${site.siteName} · Resident role is read-only and restricted from detailed agent audit logs, tool calls, and procurement queues per API contract.`}
-          badgeLabel="403 · Manager access required"
+          badgeLabel="Manager Access Only"
           badgeIcon="lock"
-          badgeTone="rose"
+          badgeTone="warning"
         />
         <SurfaceCard variant="elevated">
           <div className="flex items-start justify-between gap-md">
             <div className="flex flex-col gap-xs">
               <span className="font-mono text-mono-sm text-ink-secondary uppercase">
-                ACCESS POLICY (API_CONTRACT.MD)
+                MANAGER ACCESS ONLY
               </span>
               <h2 className="font-headline text-headline-sm text-ink-primary">
-                Detailed agent runs &amp; tool execution logs are manager-only
+                Hostel managers control AI Operations
               </h2>
               <p className="font-body text-body-md text-cta-surface max-w-prose">
-                Residents can view building water availability, reserve outlook, supply schedules,
-                public incident summaries, and high-level reports. Switch the top-right toggle back
-                to <strong>Control · manager</strong> to inspect synthetic AI Operations.
+                Residents can view building water availability, tank levels, circular recovery
+                status, incident updates, and reports. Switch back to Manager access to run or
+                inspect AI Operations.
               </p>
             </div>
-            <MaterialIcon name="lock" className="text-[20px] text-status-rose shrink-0" />
+            <MaterialIcon name="lock" className="text-[20px] text-status-amber shrink-0" />
           </div>
           <div>
             <AppButton variant="indigo" onClick={() => navigate('/')}>

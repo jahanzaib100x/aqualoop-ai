@@ -95,9 +95,9 @@ export function useLiveReports(): LiveReportsState {
         if (err instanceof ApiRequestError) {
           setErrorStatus(err.status)
           if (err.status === 401) {
-            setError('Your session has expired (401). Please sign in again.')
+            setError('Your session has expired. Please sign in again.')
           } else if (err.status === 403) {
-            setError('You do not have permission to view site reports (403).')
+            setError('You do not have permission to view site reports.')
           } else {
             setError(err.message)
           }

@@ -119,7 +119,7 @@ export default function WaterNetworkPage() {
                         aria-hidden="true"
                       >
                         <span
-                          className={`w-full ${
+                          className={`water-surface-shimmer w-full transition-all duration-700 ease-out ${
                             asset.qualityTone === 'cyan'
                               ? 'h-5 bg-status-cyan/80'
                               : 'h-2.5 bg-status-amber/80'

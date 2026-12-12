@@ -1,9 +1,10 @@
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { useLiveSettings } from '../hooks/useLiveSettings'
+import { humanizeLabel } from '../utils/humanize'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
-import { LanguageSelector } from './LanguageSelector'
+import { ManagerAccessOnlyCard } from './ManagerAccessOnlyCard'
 import StatusBadge from './StatusBadge'
 
 export function LiveSettingsPanel() {
@@ -19,32 +20,40 @@ export function LiveSettingsPanel() {
   const isManager = activeSite.role === 'manager'
   const isSim = activeSite.mode === 'simulation'
 
+  if (!isManager) {
+    return (
+      <ManagerAccessOnlyCard
+        sectionName="Settings"
+        description="Hostel managers control facility thresholds, device configurations, and site settings. Resident accounts have read-only access to water availability, recovery updates, incidents, and reports."
+      />
+    )
+  }
+
   return (
     <section
       aria-label="Live Site Settings"
-      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-slate-900">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-bold text-slate-900">
               {t('liveSettings')} — {activeSite.name}
             </h2>
             <StatusBadge
               status={isSim ? 'simulated' : 'normal'}
               label={isSim ? 'Simulation Site' : 'Real Site'}
             />
-            <StatusBadge
-              status={isManager ? 'info' : 'muted'}
-              label={isManager ? 'Manager' : 'Resident'}
-            />
+            <StatusBadge status="info" label="Manager" />
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Read-only live configuration · Account: {user?.email ?? 'Unknown'} (ID:{' '}
-            <span className="font-mono">{user?.id ?? 'N/A'}</span>)
+            Live site configuration · Signed in as{' '}
+            <span className="font-medium text-slate-700">{user?.email ?? 'Manager'}</span>
           </p>
         </div>
-        <LanguageSelector />
+        <AppButton variant="secondary" onClick={retry}>
+          Refresh
+        </AppButton>
       </div>
 
       {isLoading && (
@@ -63,7 +72,7 @@ export function LiveSettingsPanel() {
           <span>{error}</span>
           {errorStatus === 401 ? (
             <AppButton variant="primary" onClick={() => void signOut()}>
-              Sign in again
+              Sign In Again
             </AppButton>
           ) : (
             <AppButton variant="secondary" onClick={retry}>
@@ -74,68 +83,74 @@ export function LiveSettingsPanel() {
       )}
 
       {!isLoading && !error && settings && (
-        <div className="mt-4 space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
-              <p className="text-slate-500">Reserve Threshold</p>
-              <p className="mt-1 text-sm font-semibold text-slate-900">
-                {settings.reserve_liters} L
+        <div className="mt-5 space-y-6">
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">Reserve Safety Threshold</p>
+              <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
+                {settings.reserve_liters.toLocaleString('en-US')} L
               </p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
-              <p className="text-slate-500">Forecast Horizon / Lookback</p>
-              <p className="mt-1 text-sm font-semibold text-slate-900">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">Forecast Window / Lookback</p>
+              <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
                 {settings.forecast_horizon_hours} h / {settings.forecast_lookback_hours} h
               </p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
-              <p className="text-slate-500">Stale Threshold</p>
-              <p className="mt-1 text-sm font-semibold text-slate-900">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">Outdated Reading Threshold</p>
+              <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
                 {settings.stale_threshold_seconds} s
               </p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
-              <p className="text-slate-500">Fallback Demand</p>
-              <p className="mt-1 text-sm font-semibold text-slate-900">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">Baseline Water Demand</p>
+              <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
                 {settings.fallback_demand_liters_per_hour !== null
                   ? `${settings.fallback_demand_liters_per_hour} L/h`
                   : 'Unavailable'}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
-              <p className="text-slate-500">Nonpotable Reuse</p>
-              <p className="mt-1 text-sm font-semibold text-slate-900">
-                {settings.nonpotable_reuse_approved ? 'Approved' : 'Not approved'} (Cap:{' '}
-                {settings.approved_nonpotable_daily_cap_liters} L/day)
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">Non-Potable Reuse Policy</p>
+              <p className="mt-1 text-base font-bold text-slate-900">
+                {settings.nonpotable_reuse_approved ? 'Approved' : 'Not Approved'}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Daily cap: {settings.approved_nonpotable_daily_cap_liters.toLocaleString('en-US')} L/day
               </p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
-              <p className="text-slate-500">Demo Scale Label</p>
-              <p className="mt-1 text-sm font-semibold text-slate-900">
-                {settings.demo_scale_label}
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">Site Scale Profile</p>
+              <p className="mt-1 text-base font-bold text-slate-900">
+                {humanizeLabel(settings.demo_scale_label)}
               </p>
             </div>
           </div>
 
-          {isManager && siteState?.devices && (
+          {siteState?.devices && (
             <div>
-              <h3 className="mb-2 text-sm font-semibold text-slate-800">
-                Registered Devices ({siteState.devices.length}) · Manager Only
+              <h3 className="mb-3 text-sm font-semibold text-slate-800">
+                Registered Controllers ({siteState.devices.length})
               </h3>
               {siteState.devices.length === 0 ? (
-                <p className="text-xs text-slate-500">No devices registered.</p>
+                <p className="text-sm text-slate-500">No controllers registered for this site.</p>
               ) : (
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid gap-3 sm:grid-cols-2">
                   {siteState.devices.map((dev) => (
                     <div
                       key={dev.id}
-                      className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-4"
                     >
-                      <p className="font-semibold text-slate-900">
-                        {dev.name} ({dev.status})
-                      </p>
-                      <p className="mt-0.5 text-slate-500">
-                        Last seen:{' '}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-slate-900">{dev.name}</p>
+                        <StatusBadge
+                          status={dev.status === 'active' ? 'normal' : 'critical'}
+                          label={humanizeLabel(dev.status)}
+                        />
+                      </div>
+                      <p className="mt-1.5 text-xs text-slate-600">
+                        Type: {humanizeLabel(dev.device_kind)} · Last seen:{' '}
                         {dev.last_seen_at
                           ? formatPktTime(dev.last_seen_at)
                           : 'Never'}
@@ -146,11 +161,6 @@ export function LiveSettingsPanel() {
               )}
             </div>
           )}
-
-          <p className="text-xs text-slate-500">
-            Note: Notification preference toggles below are preview/demo only (no
-            backend notification-preferences endpoint exists).
-          </p>
         </div>
       )}
     </section>

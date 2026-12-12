@@ -124,9 +124,9 @@ export function useLiveProcurements(): LiveProcurementsState {
         if (err instanceof ApiRequestError) {
           setErrorStatus(err.status)
           if (err.status === 401) {
-            setError('Your session has expired (401). Please sign in again.')
+            setError('Your session has expired. Please sign in again.')
           } else if (err.status === 403) {
-            setError('Manager role required to access procurements (403).')
+            setError('Manager access is required to manage tanker requests.')
           } else {
             setError(err.message)
           }

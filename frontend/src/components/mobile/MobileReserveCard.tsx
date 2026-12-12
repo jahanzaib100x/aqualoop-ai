@@ -45,10 +45,10 @@ export default function MobileReserveCard({
         </span>
       </div>
 
-      <div className="w-full h-2 rounded-full bg-shell-bg/60 overflow-hidden">
+      <div className="w-full h-2.5 rounded-full bg-shell-bg/60 overflow-hidden">
         <div
           style={{ width: `${percent ?? 0}%` }}
-          className="h-full rounded-full bg-gradient-to-r from-nav-active to-status-cyan"
+          className="water-surface-shimmer h-full rounded-full bg-gradient-to-r from-nav-active to-status-cyan transition-all duration-700 ease-out"
         />
       </div>
 

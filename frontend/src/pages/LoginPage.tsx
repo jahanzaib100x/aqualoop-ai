@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AppButton from '../components/AppButton'
-import { LanguageSelector } from '../components/LanguageSelector'
 import MaterialIcon from '../components/MaterialIcon'
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
@@ -71,7 +70,6 @@ export default function LoginPage() {
               </span>
             </div>
           </div>
-          <LanguageSelector />
         </header>
 
         {sessionExpired && (

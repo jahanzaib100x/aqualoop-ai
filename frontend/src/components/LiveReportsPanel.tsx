@@ -1,6 +1,7 @@
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { type ReportRangePreset, useLiveReports } from '../hooks/useLiveReports'
+import { humanizeLabel } from '../utils/humanize'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
 import { SavingsSummaryCard } from './SavingsSummaryCard'
@@ -140,40 +141,40 @@ export function LiveReportsPanel() {
 
           <p className="text-xs text-slate-500">
             Period: {formatPktTime(report.period_start)} –{' '}
-            {formatPktTime(report.period_end)} · Scale: {report.demo_scale_label}
+            {formatPktTime(report.period_end)} · Profile: {humanizeLabel(report.demo_scale_label)}
           </p>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-              <p className="text-xs text-slate-500">{t('freshConsumption')}</p>
-              <p className="mt-1 text-base font-semibold text-slate-900">
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">{t('freshConsumption')}</p>
+              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
                 {report.fresh_consumption_liters !== null
-                  ? `${report.fresh_consumption_liters} L`
+                  ? `${Number(report.fresh_consumption_liters).toLocaleString('en-US')} L`
                   : t('unavailable')}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-              <p className="text-xs text-slate-500">{t('verifiedRecovered')}</p>
-              <p className="mt-1 text-base font-semibold text-slate-900">
-                {report.verified_recovered_liters} L
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">{t('verifiedRecovered')}</p>
+              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                {Number(report.verified_recovered_liters).toLocaleString('en-US')} L
               </p>
               <p className="mt-0.5 text-xs text-slate-500">
                 Unverified attempts: {report.unverified_recovery_attempts}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-              <p className="text-xs text-slate-500">Incidents</p>
-              <p className="mt-1 text-base font-semibold text-slate-900">
-                {report.open_incidents} open · {report.resolved_incidents} resolved
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">Incidents</p>
+              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                {report.open_incidents} Open · {report.resolved_incidents} Resolved
               </p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-              <p className="text-xs text-slate-500">{t('approvedProcurements')}</p>
-              <p className="mt-1 text-base font-semibold text-slate-900">
-                {report.procurements_approved_count} ({report.procurements_approved_liters} L)
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">{t('approvedProcurements')}</p>
+              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                {report.procurements_approved_count} ({Number(report.procurements_approved_liters).toLocaleString('en-US')} L)
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Est. PKR {report.procurements_estimated_pkr}
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+                Est. PKR {Number(report.procurements_estimated_pkr).toLocaleString('en-US')}
               </p>
             </div>
           </div>

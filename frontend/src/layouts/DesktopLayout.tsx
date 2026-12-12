@@ -1,11 +1,11 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import AppButton from '../components/AppButton'
-import { LanguageSelector } from '../components/LanguageSelector'
 import MaterialIcon from '../components/MaterialIcon'
 import ReadingGuideModal from '../components/ReadingGuideModal'
 import { VoiceCommandControl } from '../components/VoiceCommandControl'
 import { useAuth } from '../hooks/useAuthContext'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
+import { humanizeLabel } from '../utils/humanize'
 import DesktopSidebar, { DESKTOP_NAVIGATION } from './DesktopSidebar'
 
 export default function DesktopLayout() {
@@ -54,7 +54,6 @@ export default function DesktopLayout() {
       {/* Top Global Bar */}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <VoiceCommandControl />
-        <LanguageSelector />
       </div>
       <header className="flex flex-wrap items-center justify-between gap-md px-xs">
         <div className="flex items-center gap-md">
@@ -97,7 +96,7 @@ export default function DesktopLayout() {
                 >
                   {sites.map((s) => (
                     <option key={s.id} value={s.id} className="bg-shell-bg text-ink-primary">
-                      {s.name} ({s.mode === 'real' ? 'Real' : 'Simulation'} · {s.role})
+                      {s.name} ({s.mode === 'real' ? 'Real' : 'Simulation'} · {humanizeLabel(s.role)})
                     </option>
                   ))}
                 </select>
@@ -113,16 +112,10 @@ export default function DesktopLayout() {
                 {user?.email ? ` · ${user.email.split('@')[0]}` : ''}
               </span>
 
-              {/* Mobile Resident View Link */}
-              <AppButton variant="pill" onClick={() => navigate('/home')}>
-                <MaterialIcon name="smartphone" className="text-[15px] text-ink-secondary" />
-                <span>Resident View</span>
-              </AppButton>
-
-              {/* Sign Out Button */}
+              {/* Clear Switch Account / Sign Out Button (Desktop & Mobile) */}
               <AppButton variant="pill" onClick={() => void handleSignOut()}>
                 <MaterialIcon name="logout" className="text-[15px] text-ink-secondary" />
-                <span>Sign out</span>
+                <span>Switch Account / Sign Out</span>
               </AppButton>
             </>
           ) : (
@@ -180,21 +173,18 @@ export default function DesktopLayout() {
                       : 'text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
-                  Control · manager
+                  Manager
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setRole('resident')
-                    navigate('/home')
-                  }}
+                  onClick={() => setRole('resident')}
                   className={`px-md py-xs rounded-full font-label text-label-md transition-colors duration-150 ease-out cursor-pointer ${
                     role === 'resident'
                       ? 'bg-nav-active text-ink-primary'
                       : 'text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
-                  Home · resident
+                  Resident (Read-Only)
                 </button>
               </div>
 
@@ -221,8 +211,8 @@ export default function DesktopLayout() {
                 / {activeNav.breadcrumb}
               </span>
               {effectiveScale && (
-                <span className="ml-sm px-sm py-xs rounded-full bg-pill-warning-bg border border-pill-warning-border font-mono text-mono-sm text-pill-warning-ink uppercase">
-                  SCALE: {effectiveScale}
+                <span className="ml-sm px-sm py-xs rounded-full bg-pill-warning-bg border border-pill-warning-border font-mono text-mono-sm text-pill-warning-ink">
+                  Scale: {humanizeLabel(effectiveScale)}
                 </span>
               )}
             </div>

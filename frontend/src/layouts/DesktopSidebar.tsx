@@ -33,6 +33,7 @@ export const DESKTOP_NAVIGATION: DesktopNavItem[] = [
     breadcrumb: 'Supply & Tankers',
     path: '/supply',
     icon: 'local_shipping',
+    managerOnly: true,
   },
   {
     label: 'AI Operations',
