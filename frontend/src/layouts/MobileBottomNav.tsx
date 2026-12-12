@@ -46,15 +46,15 @@ export default function MobileBottomNav() {
       to={item.path}
       end={item.end}
       className={({ isActive }) =>
-        `flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md transition-colors duration-150 ease-out ${
+        `flex-1 min-w-0 min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg transition-colors duration-150 ease-out ${
           isActive
-            ? 'bg-gradient-to-r from-nav-active to-hero-start text-ink-primary'
+            ? 'bg-gradient-to-r from-nav-active to-hero-start text-ink-primary shadow-xs'
             : 'text-ink-secondary hover:text-ink-primary hover:bg-card-bg/60'
         }`
       }
     >
-      <MaterialIcon name={item.icon} className="text-[19px]" />
-      <span className="font-sans text-[11px] font-medium tracking-normal truncate">
+      <MaterialIcon name={item.icon} className="text-[20px]" />
+      <span className="font-sans text-[10.5px] font-medium tracking-normal truncate max-w-full">
         {MOBILE_LABEL_KEYS[item.path] ? t(MOBILE_LABEL_KEYS[item.path]) : item.label}
       </span>
     </NavLink>
@@ -62,7 +62,7 @@ export default function MobileBottomNav() {
 
   return (
     <nav
-      className="sticky bottom-0 z-20 bg-sidebar-bg/95 backdrop-blur-xs border-t border-card-border px-1.5 py-1.5 flex items-center gap-1"
+      className="sticky bottom-0 z-20 bg-sidebar-bg/95 backdrop-blur-xs border-t border-card-border px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-1"
       aria-label="Mobile navigation"
     >
       <div className="flex items-center gap-1 flex-[2]">

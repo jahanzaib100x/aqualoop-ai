@@ -527,7 +527,7 @@ export default function ImpactMeterPage() {
       {/* UPPER HALF: Interactive Impact Meter (Animated & Defensible) */}
       <section
         aria-label="Interactive Environmental and Financial Impact Meter"
-        className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
+        className="overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm"
       >
         {/* Fixed Header Layout: clean horizontal alignment with zero squished right column or dead whitespace */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 pb-4">
@@ -590,7 +590,7 @@ export default function ImpactMeterPage() {
         </div>
 
         {/* Interactive Time & Scale Selector + Ambient Water Droplet Motion + Play Impact Tour */}
-        <div className="relative mt-4 overflow-hidden rounded-2xl border border-indigo-200/70 bg-gradient-to-br from-[#0D143D] via-[#131C52] to-[#192363] p-5 text-white">
+        <div className="relative mt-4 overflow-hidden rounded-2xl border border-indigo-200/70 bg-gradient-to-br from-[#0D143D] via-[#131C52] to-[#192363] p-4 sm:p-5 text-white">
           {/* Ambient Animated Water Droplet & Glow Backdrop */}
           <div
             aria-hidden="true"
@@ -637,12 +637,12 @@ export default function ImpactMeterPage() {
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full sm:w-auto">
               {/* Play Impact Tour (Auto-Cycle) Button */}
               <button
                 type="button"
                 onClick={isTourPlaying ? stopImpactTour : startImpactTour}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 font-sans text-xs font-semibold transition-all cursor-pointer ${
+                className={`w-full sm:w-auto min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 font-sans text-xs font-semibold transition-all cursor-pointer ${
                   isTourPlaying
                     ? 'border-amber-300/60 bg-amber-400/20 text-amber-100 hover:bg-amber-400/30'
                     : 'border-emerald-300/50 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30 hover:border-emerald-300/80'
@@ -660,8 +660,8 @@ export default function ImpactMeterPage() {
               </button>
 
               {/* Live Animated Freshwater Offset Pill */}
-              <div className="inline-flex items-baseline gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 backdrop-blur-xs">
-                <span className="font-sans text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">
+              <div className="inline-flex items-baseline justify-center sm:justify-start gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 backdrop-blur-xs">
+                <span className="font-sans text-lg sm:text-2xl font-bold tabular-nums text-emerald-300">
                   {formatCompactNumber(animLiters)} L
                 </span>
                 <span className="font-sans text-xs font-medium text-slate-200">
@@ -729,17 +729,17 @@ export default function ImpactMeterPage() {
         </div>
 
         {/* 4 Grounded, Scientifically Defensible Animated Impact Metric Cards */}
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
+        <div className="mt-5 grid gap-3.5 sm:gap-4 md:grid-cols-2">
           {/* 1. Drinking & Basic Water Equivalent */}
-          <div className="rounded-2xl border border-sky-200/85 bg-gradient-to-br from-sky-50/80 via-white to-white p-5 shadow-2xs transition-colors hover:border-sky-300">
-            <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 rounded-2xl border border-sky-200/85 bg-gradient-to-br from-sky-50/80 via-white to-white p-4 sm:p-5 shadow-2xs transition-colors hover:border-sky-300">
+            <div className="flex items-start justify-between gap-3 sm:gap-4">
               <div className="min-w-0">
                 <p className="font-sans text-xs font-semibold text-sky-700">
                   Drinking &amp; Basic Water Equivalent
                 </p>
-                <p className="mt-1.5 font-sans text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+                <p className="mt-1.5 font-sans text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                   {formatCompactNumber(animPeople)}{' '}
-                  <span className="text-base font-semibold text-slate-500">person-days</span>
+                  <span className="text-sm sm:text-base font-semibold text-slate-500">person-days</span>
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
                   Provides basic daily water for{' '}
@@ -772,15 +772,15 @@ export default function ImpactMeterPage() {
           </div>
 
           {/* 2. Tanker Diesel CO2 Avoided */}
-          <div className="rounded-2xl border border-emerald-200/85 bg-gradient-to-br from-emerald-50/80 via-white to-white p-5 shadow-2xs transition-colors hover:border-emerald-300">
-            <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 rounded-2xl border border-emerald-200/85 bg-gradient-to-br from-emerald-50/80 via-white to-white p-4 sm:p-5 shadow-2xs transition-colors hover:border-emerald-300">
+            <div className="flex items-start justify-between gap-3 sm:gap-4">
               <div className="min-w-0">
                 <p className="font-sans text-xs font-semibold text-emerald-700">
                   Tanker Diesel CO₂ Avoided
                 </p>
-                <p className="mt-1.5 font-sans text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+                <p className="mt-1.5 font-sans text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                   {co2Display.value}{' '}
-                  <span className="text-base font-semibold text-slate-500">
+                  <span className="text-sm sm:text-base font-semibold text-slate-500">
                     {co2Display.unit}
                   </span>
                 </p>
@@ -817,15 +817,15 @@ export default function ImpactMeterPage() {
           </div>
 
           {/* 3. Groundwater & Glacier Relief */}
-          <div className="rounded-2xl border border-teal-200/85 bg-gradient-to-br from-teal-50/75 via-white to-white p-5 shadow-2xs transition-colors hover:border-teal-300">
-            <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 rounded-2xl border border-teal-200/85 bg-gradient-to-br from-teal-50/75 via-white to-white p-4 sm:p-5 shadow-2xs transition-colors hover:border-teal-300">
+            <div className="flex items-start justify-between gap-3 sm:gap-4">
               <div className="min-w-0">
                 <p className="font-sans text-xs font-semibold text-teal-700">
                   Groundwater &amp; Glacier Relief
                 </p>
-                <p className="mt-1.5 font-sans text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+                <p className="mt-1.5 font-sans text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                   {formatCompactNumber(animLiters)}{' '}
-                  <span className="text-base font-semibold text-slate-500">L spared</span>
+                  <span className="text-sm sm:text-base font-semibold text-slate-500">L spared</span>
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
                   Freshwater spared directly from over-extracted urban aquifers (
@@ -854,13 +854,13 @@ export default function ImpactMeterPage() {
           </div>
 
           {/* 4. Financial Savings (PKR) */}
-          <div className="rounded-2xl border border-indigo-200/85 bg-gradient-to-br from-indigo-50/75 via-white to-white p-5 shadow-2xs transition-colors hover:border-indigo-300">
-            <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 rounded-2xl border border-indigo-200/85 bg-gradient-to-br from-indigo-50/75 via-white to-white p-4 sm:p-5 shadow-2xs transition-colors hover:border-indigo-300">
+            <div className="flex items-start justify-between gap-3 sm:gap-4">
               <div className="min-w-0">
                 <p className="font-sans text-xs font-semibold text-indigo-700">
                   Financial Savings (PKR)
                 </p>
-                <p className="mt-1.5 font-sans text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+                <p className="mt-1.5 font-sans text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                   PKR {formatCompactNumber(animPkr)}
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
@@ -904,7 +904,7 @@ export default function ImpactMeterPage() {
       {/* LOWER HALF: Why AquaLoop Matters (Pakistan Crisis First + Global Context with Documentary Photography) */}
       <section
         aria-label="Why AquaLoop Matters — Pakistan Water Crisis and Global Context"
-        className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5"
+        className="overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-5"
       >
         <div className="border-b border-slate-100 pb-4">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200/80 px-2.5 py-0.5 font-sans text-xs font-medium tracking-normal text-rose-700">
@@ -1013,16 +1013,16 @@ export default function ImpactMeterPage() {
             className="absolute inset-0 bg-gradient-to-r from-[#0B1136]/95 via-[#131C52]/88 to-[#172554]/80"
           />
 
-          <div className="relative z-10 p-5 sm:p-6">
+          <div className="relative z-10 p-4 sm:p-6">
             <div className="max-w-3xl">
               <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-0.5 font-sans text-xs font-medium text-sky-200 backdrop-blur-xs">
                 <MaterialIcon name="language" className="text-[14px]" />
                 Global Context · Scalable IoT Proof-of-Concept
               </div>
-              <h3 className="mt-2.5 text-lg font-bold text-white">
+              <h3 className="mt-2.5 text-base sm:text-lg font-bold text-white">
                 Decentralized Greywater Recycling Protects Future Generations
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-200">
+              <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-200">
                 Over <strong className="font-semibold text-white">2 billion people</strong>{' '}
                 worldwide live in water-stressed regions (
                 <span className="text-sky-200 font-medium">UN-Water</span>) — from rapidly growing

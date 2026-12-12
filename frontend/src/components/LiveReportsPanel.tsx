@@ -360,13 +360,13 @@ export function LiveReportsPanel() {
   return (
     <section
       aria-label="Live Site Reports"
-      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
+      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm"
     >
       {/* Clean Header: Title + Single Environment Badge + Date Range Controls (No unreadable role pill) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-3 border-b border-slate-100 pb-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+            <h2 className="text-base sm:text-xl font-bold tracking-tight text-slate-900 break-words">
               {t('liveReport')} — {getSiteDisplayLabel(activeSite)}
             </h2>
             <StatusBadge
@@ -390,13 +390,13 @@ export function LiveReportsPanel() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 w-full md:w-auto">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => setRange(opt.id)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+              className={`min-h-[38px] sm:min-h-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer text-center ${
                 range === opt.id
                   ? 'bg-slate-900 text-white shadow-xs'
                   : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
@@ -519,18 +519,18 @@ export function LiveReportsPanel() {
           )}
 
           {/* 4 Animated KPI Summary Cards (Rolling Count-Up + Animated Progress Bars) */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {/* KPI 1: Water Recovered */}
-            <div className="group rounded-2xl border border-emerald-200/85 bg-gradient-to-br from-emerald-50/75 via-white to-white p-4 sm:p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
+            <div className="min-w-0 group rounded-2xl border border-emerald-200/85 bg-gradient-to-br from-emerald-50/75 via-white to-white p-4 sm:p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-sans text-xs font-semibold text-emerald-700">Water Recovered</p>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100/80 text-emerald-700">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100/80 text-emerald-700">
                   <MaterialIcon name="water_drop" className="text-[18px]" />
                 </span>
               </div>
-              <p className="mt-2 font-sans text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+              <p className="mt-2 font-sans text-xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                 {formatNum(animRecoveredL, animRecoveredL < 100 ? 1 : 0)}{' '}
-                <span className="text-sm font-semibold text-slate-500">L</span>
+                <span className="text-xs sm:text-sm font-semibold text-slate-500">L</span>
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 {isStandbyBaseline
@@ -548,16 +548,16 @@ export function LiveReportsPanel() {
             </div>
 
             {/* KPI 2: Tanker Savings (PKR) */}
-            <div className="group rounded-2xl border border-sky-200/85 bg-gradient-to-br from-sky-50/75 via-white to-white p-4 sm:p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
+            <div className="min-w-0 group rounded-2xl border border-sky-200/85 bg-gradient-to-br from-sky-50/75 via-white to-white p-4 sm:p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-sans text-xs font-semibold text-sky-700">
                   Tanker Savings (PKR)
                 </p>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100/80 text-sky-700">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-100/80 text-sky-700">
                   <MaterialIcon name="savings" className="text-[18px]" />
                 </span>
               </div>
-              <p className="mt-2 font-sans text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+              <p className="mt-2 font-sans text-xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                 PKR {formatNum(animSavingsPkr, 0)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
@@ -572,16 +572,16 @@ export function LiveReportsPanel() {
             </div>
 
             {/* KPI 3: CO2 Avoided */}
-            <div className="group rounded-2xl border border-teal-200/85 bg-gradient-to-br from-teal-50/75 via-white to-white p-4 sm:p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md">
+            <div className="min-w-0 group rounded-2xl border border-teal-200/85 bg-gradient-to-br from-teal-50/75 via-white to-white p-4 sm:p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-sans text-xs font-semibold text-teal-700">CO₂ Avoided</p>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-100/80 text-teal-700">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-100/80 text-teal-700">
                   <MaterialIcon name="co2" className="text-[18px]" />
                 </span>
               </div>
-              <p className="mt-2 font-sans text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+              <p className="mt-2 font-sans text-xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                 {co2Display.value}{' '}
-                <span className="text-sm font-semibold text-slate-500">{co2Display.unit}</span>
+                <span className="text-xs sm:text-sm font-semibold text-slate-500">{co2Display.unit}</span>
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 Urban diesel tanker offset (~3 g CO₂/L)
@@ -595,16 +595,16 @@ export function LiveReportsPanel() {
             </div>
 
             {/* KPI 4: Recovery Cycles */}
-            <div className="group rounded-2xl border border-indigo-200/85 bg-gradient-to-br from-indigo-50/75 via-white to-white p-4 sm:p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md">
+            <div className="min-w-0 group rounded-2xl border border-indigo-200/85 bg-gradient-to-br from-indigo-50/75 via-white to-white p-4 sm:p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-sans text-xs font-semibold text-indigo-700">Recovery Cycles</p>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100/80 text-indigo-700">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100/80 text-indigo-700">
                   <MaterialIcon name="recycling" className="text-[18px]" />
                 </span>
               </div>
-              <p className="mt-2 font-sans text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+              <p className="mt-2 font-sans text-xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                 {formatNum(animCycles, 0)}{' '}
-                <span className="text-sm font-semibold text-slate-500">cycles</span>
+                <span className="text-xs sm:text-sm font-semibold text-slate-500">cycles</span>
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 {isStandbyBaseline
@@ -642,10 +642,10 @@ export function LiveReportsPanel() {
               </span>
             </div>
 
-            <div className="mt-4 w-full overflow-x-auto">
+            <div className="mt-4 w-full">
               <svg
                 viewBox={`0 0 ${svgW} ${svgH}`}
-                className="h-auto w-full min-w-[360px]"
+                className="h-auto w-full"
                 role="img"
                 aria-label={`Animated water recovery bar and trend chart for ${activeRangeLabel}`}
               >

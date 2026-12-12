@@ -57,8 +57,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-canvas-bg flex flex-col items-center justify-center gap-lg p-md">
-      <div className="w-full max-w-[440px] rounded-xl bg-shell-bg border border-card-border-strong p-lg flex flex-col gap-lg">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas-bg flex flex-col items-center justify-center gap-5 sm:gap-lg px-3.5 py-5 sm:p-md pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div className="w-full max-w-[440px] rounded-xl bg-shell-bg border border-card-border-strong p-4 sm:p-lg flex flex-col gap-5 sm:gap-lg">
         <header className="flex items-center justify-between gap-md">
           <div className="flex items-center gap-md">
             <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-900/80 p-1.5 ring-1 ring-sky-400/30 shadow-inner">
@@ -126,7 +126,7 @@ export default function LoginPage() {
           </p>
           <AppButton
             variant="cta"
-            className="w-full"
+            className="w-full min-h-[44px]"
             disabled={authLoading || !isConfigured || !managerReady}
             onClick={() => void handleDemo(demoManager)}
           >
@@ -134,7 +134,7 @@ export default function LoginPage() {
           </AppButton>
           <AppButton
             variant="secondary"
-            className="w-full"
+            className="w-full min-h-[44px]"
             disabled={authLoading || !isConfigured || !residentReady}
             onClick={() => void handleDemo(demoResident)}
           >
@@ -160,7 +160,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="manager@aqualoop.local"
-              className="w-full rounded-md bg-card-bg border border-card-border px-md py-sm font-body text-body-md text-ink-primary placeholder:text-ink-muted focus:border-nav-active focus:outline-none"
+              className="w-full min-h-[44px] rounded-md bg-card-bg border border-card-border px-md py-sm font-body text-base sm:text-body-md text-ink-primary placeholder:text-ink-muted focus:border-nav-active focus:outline-none"
             />
           </div>
 
@@ -179,11 +179,11 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-md bg-card-bg border border-card-border px-md py-sm font-body text-body-md text-ink-primary placeholder:text-ink-muted focus:border-nav-active focus:outline-none"
+              className="w-full min-h-[44px] rounded-md bg-card-bg border border-card-border px-md py-sm font-body text-base sm:text-body-md text-ink-primary placeholder:text-ink-muted focus:border-nav-active focus:outline-none"
             />
           </div>
 
-          <AppButton type="submit" variant="cta" className="w-full" disabled={authLoading || !isConfigured}>
+          <AppButton type="submit" variant="cta" className="w-full min-h-[44px]" disabled={authLoading || !isConfigured}>
             {authLoading ? 'Signing in…' : 'Sign in with Supabase'}
           </AppButton>
         </form>

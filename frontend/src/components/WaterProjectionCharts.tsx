@@ -310,10 +310,10 @@ export function WaterProjectionCharts({
             Fresh water projection is unavailable until valid fresh tank readings are received.
           </div>
         ) : (
-          <div className="mt-4 w-full overflow-x-auto">
+          <div className="mt-4 w-full">
             <svg
               viewBox={`0 0 ${svgW} ${svgH}`}
-              className="h-auto w-full min-w-[360px]"
+              className="h-auto w-full"
               role="img"
               aria-label={`Projected fresh water balance over the next ${horizonHours} hours starting at ${formatLiters(startFresh)}`}
             >

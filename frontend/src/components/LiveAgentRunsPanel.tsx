@@ -76,12 +76,12 @@ export function LiveAgentRunsPanel() {
   return (
     <section
       aria-label="Live AI Agent Runs"
-      className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
+      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div>
+      <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 break-words">
               {t('liveAgentRuns')} — {activeSite?.name ?? 'Site'}
             </h2>
             {activeSite && (
@@ -96,12 +96,12 @@ export function LiveAgentRunsPanel() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full md:w-auto">
           <select
             aria-label="Select agent check type"
             value={selectedTrigger}
             onChange={(e) => setSelectedTrigger(e.target.value as AgentTrigger)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="w-full sm:w-auto min-h-[42px] sm:min-h-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             {TRIGGERS.map((tr) => (
               <option key={tr} value={tr}>
@@ -109,16 +109,23 @@ export function LiveAgentRunsPanel() {
               </option>
             ))}
           </select>
-          <AppButton
-            variant="primary"
-            disabled={creating || !activeSite}
-            onClick={() => void triggerRun(selectedTrigger)}
-          >
-            {creating ? 'Running AI Check…' : 'Run AI Check'}
-          </AppButton>
-          <AppButton variant="secondary" onClick={retry}>
-            Refresh
-          </AppButton>
+          <div className="grid grid-cols-2 sm:flex items-center gap-2">
+            <AppButton
+              variant="primary"
+              disabled={creating || !activeSite}
+              onClick={() => void triggerRun(selectedTrigger)}
+              className="min-h-[42px] sm:min-h-0 justify-center"
+            >
+              {creating ? 'Running AI Check…' : 'Run AI Check'}
+            </AppButton>
+            <AppButton
+              variant="secondary"
+              onClick={retry}
+              className="min-h-[42px] sm:min-h-0 justify-center"
+            >
+              Refresh
+            </AppButton>
+          </div>
         </div>
       </div>
 
@@ -178,7 +185,7 @@ export function LiveAgentRunsPanel() {
       {!isLoading && !error && runs.length > 0 && (
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
           {/* Primary Hero Column (~67% desktop width, top card on mobile): Customer Summary First */}
-          <div className="lg:col-span-8 rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 p-5 sm:p-6 shadow-2xs">
+          <div className="min-w-0 lg:col-span-8 rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 p-4 sm:p-6 shadow-2xs">
             {detailLoading && (
               <div className="space-y-3" aria-busy="true">
                 <div className="h-6 w-48 animate-pulse rounded bg-slate-200/70" />
@@ -228,12 +235,12 @@ export function LiveAgentRunsPanel() {
                 </div>
 
                 {/* Prominent Customer-Readable Summary */}
-                <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs">
+                <div className="rounded-xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
                   <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
                     Operational Summary
                   </p>
                   {cleanedSummary ? (
-                    <p className="mt-2.5 text-base leading-relaxed text-slate-900 whitespace-pre-line">
+                    <p className="mt-2.5 text-sm sm:text-base leading-relaxed text-slate-900 whitespace-pre-line break-words">
                       {cleanedSummary}
                     </p>
                   ) : (

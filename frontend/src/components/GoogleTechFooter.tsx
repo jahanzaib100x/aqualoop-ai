@@ -212,7 +212,7 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
     <div
       aria-label="Built with Google Technologies"
       className={`w-full rounded-xl border border-card-border bg-shell-bg/80 ${
-        compact ? 'px-4 py-3.5' : 'px-5 py-4'
+        compact ? 'px-3.5 py-3 sm:px-4 sm:py-3.5' : 'px-3.5 py-3.5 sm:px-5 sm:py-4'
       }`}
     >
       <div
@@ -222,8 +222,8 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
             : 'xl:flex-row xl:items-center xl:justify-between xl:gap-4'
         }`}
       >
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="font-sans text-xs font-medium tracking-normal text-ink-muted mr-1">
+        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+          <span className="w-full text-center sm:w-auto font-sans text-xs font-medium tracking-normal text-ink-muted sm:mr-1">
             Built with Google Technologies
           </span>
           {GOOGLE_TECH_ITEMS.map(({ name, href, Icon, featured }) => (

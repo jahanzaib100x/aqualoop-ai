@@ -111,22 +111,22 @@ export function LiveDashboardPanel() {
   return (
     <section
       aria-label="Live Site Dashboard"
-      className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
+      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm"
     >
       {/* Compact AI Agent Autopilot Strip */}
       <div
         aria-label="Google ADK AI Agent Autopilot Status"
-        className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200/90 bg-gradient-to-r from-indigo-50/95 via-violet-50/75 to-sky-50/90 px-4 py-2.5"
+        className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 rounded-xl border border-indigo-200/90 bg-gradient-to-r from-indigo-50/95 via-violet-50/75 to-sky-50/90 px-3.5 py-3 sm:px-4 sm:py-2.5"
       >
-        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-300/70 bg-white/90 px-2.5 py-0.5 font-sans text-xs font-semibold text-indigo-800 shrink-0">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 min-w-0">
+          <span className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-full border border-indigo-300/70 bg-white/90 px-2.5 py-0.5 font-sans text-xs font-semibold text-indigo-800 shrink-0">
             <span className="relative flex h-2 w-2" aria-hidden="true">
               <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-ping" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-600" />
             </span>
             AI Agent Autopilot
           </span>
-          <p className="text-xs sm:text-sm text-slate-700">
+          <p className="text-xs sm:text-sm leading-relaxed text-slate-700 min-w-0">
             <strong className="font-semibold text-slate-900">Google ADK AI Agent</strong> is
             actively monitoring tank telemetry, forecasting supply, and automating circular
             recovery &amp; incident triage.
@@ -136,17 +136,17 @@ export function LiveDashboardPanel() {
         <button
           type="button"
           onClick={() => navigate('/ai-operations')}
-          className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 font-sans text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 cursor-pointer"
+          className="w-full sm:w-auto shrink-0 min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 font-sans text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 cursor-pointer"
         >
           <span>View Agent Decisions</span>
           <span aria-hidden="true">→</span>
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 break-words">
               {activeSite ? getSiteDisplayLabel(activeSite) : 'No Site Selected'}
             </h2>
             {activeSite && (
@@ -185,12 +185,12 @@ export function LiveDashboardPanel() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <AppButton variant="secondary" onClick={handleRefreshAll}>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+          <AppButton variant="secondary" onClick={handleRefreshAll} className="min-h-[40px] sm:min-h-0 justify-center">
             {isRefreshing ? 'Refreshing…' : 'Refresh Data'}
           </AppButton>
           {isManager && (
-            <AppButton variant="primary" onClick={() => navigate('/ai-operations')}>
+            <AppButton variant="primary" onClick={() => navigate('/ai-operations')} className="min-h-[40px] sm:min-h-0 justify-center">
               Run AI Check
             </AppButton>
           )}
@@ -318,8 +318,8 @@ export function LiveDashboardPanel() {
 
           {/* Forecast & Shortage Summary */}
           {forecast && (
-            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
+              <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50 p-3.5 sm:p-4">
                 <p className="text-xs font-medium text-slate-500">{t('planStatus')}</p>
                 <p className="mt-1 text-base font-bold text-slate-900">
                   {humanizeLabel(forecast.plan_status)}

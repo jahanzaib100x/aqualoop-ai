@@ -87,9 +87,9 @@ export default function DesktopSidebar() {
       to={item.path}
       end={item.path === '/'}
       className={({ isActive }) =>
-        `flex items-center justify-between gap-sm px-md py-sm rounded-md font-label text-label-md transition-colors duration-150 ease-out shrink-0 ${
+        `flex items-center justify-between gap-sm px-3.5 py-2.5 lg:px-md lg:py-sm min-h-[44px] lg:min-h-0 rounded-lg lg:rounded-md font-label text-xs lg:text-label-md transition-colors duration-150 ease-out shrink-0 ${
           isActive
-            ? 'bg-gradient-to-r from-nav-active to-hero-start text-ink-primary'
+            ? 'bg-gradient-to-r from-nav-active to-hero-start text-ink-primary shadow-xs'
             : 'text-ink-secondary hover:text-ink-primary hover:bg-card-bg'
         }`
       }
@@ -105,7 +105,7 @@ export default function DesktopSidebar() {
   )
 
   return (
-    <aside className="lg:w-56 shrink-0 bg-sidebar-bg border-b lg:border-b-0 lg:border-r border-card-border p-md flex flex-col justify-between gap-lg">
+    <aside className="lg:w-56 shrink-0 bg-sidebar-bg border-b lg:border-b-0 lg:border-r border-card-border p-3 sm:p-md flex flex-col justify-between gap-3 lg:gap-lg min-w-0">
       <div className="flex flex-col gap-md">
         <div className="flex items-center gap-sm px-sm py-xs">
           <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-900/80 p-1.5 ring-1 ring-sky-400/25 shadow-inner">
@@ -128,7 +128,7 @@ export default function DesktopSidebar() {
         </div>
 
         <nav
-          className="flex flex-row lg:flex-col gap-xs overflow-x-auto pb-xs lg:pb-0 pt-xs"
+          className="no-scrollbar flex flex-row lg:flex-col gap-1.5 lg:gap-xs overflow-x-auto pb-0.5 lg:pb-0 pt-xs"
           aria-label="Primary navigation"
         >
           {/* Top Showcase Group */}

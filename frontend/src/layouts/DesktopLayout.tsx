@@ -52,12 +52,12 @@ export default function DesktopLayout() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-canvas-bg flex flex-col gap-md px-md py-md lg:px-xl lg:py-lg max-w-[1440px] mx-auto">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas-bg flex flex-col gap-3 sm:gap-md px-3 py-3 sm:px-md sm:py-md lg:px-xl lg:py-lg max-w-[1440px] mx-auto pb-[calc(1rem+env(safe-area-inset-bottom))]">
       {/* Top Global Bar */}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <VoiceCommandControl />
       </div>
-      <header className="flex flex-wrap items-center justify-between gap-md px-xs">
+      <header className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 sm:gap-md px-0.5 sm:px-xs min-w-0">
         <div className="flex items-center gap-md">
           <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-900/80 p-1.5 ring-1 ring-sky-400/25 shadow-inner">
             <span
@@ -78,12 +78,12 @@ export default function DesktopLayout() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-sm sm:gap-md">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-md min-w-0">
           {isLive ? (
             <>
               {/* Unified Live Site & Mode Selector Pill */}
               {sites.length > 0 ? (
-                <div className="relative inline-flex items-center">
+                <div className="relative inline-flex items-center max-w-full min-w-0 w-full sm:w-auto">
                   <span
                     className="pointer-events-none absolute left-3 flex h-2 w-2 items-center justify-center"
                     aria-hidden="true"
@@ -103,7 +103,7 @@ export default function DesktopLayout() {
                     aria-label="Global site selector"
                     value={activeSite?.id ?? ''}
                     onChange={(e) => setActiveSiteId(e.target.value)}
-                    className={`appearance-none max-w-[320px] rounded-full border pl-7 pr-8 py-1.5 font-sans text-xs font-medium tracking-normal transition-colors focus:outline-none cursor-pointer ${
+                    className={`w-full sm:w-auto min-h-[38px] sm:min-h-0 appearance-none max-w-full sm:max-w-[320px] truncate rounded-full border pl-7 pr-8 py-1.5 font-sans text-xs font-medium tracking-normal transition-colors focus:outline-none cursor-pointer ${
                       effectiveMode === 'real'
                         ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-100 hover:border-emerald-400/65 focus:border-emerald-400'
                         : 'bg-sky-950/65 border-sky-400/40 text-sky-100 hover:border-sky-300/65 focus:border-sky-300'
@@ -275,14 +275,16 @@ export default function DesktopLayout() {
         {/* Main Workspace */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Facility Sub-Header */}
-          <div className="sticky top-0 z-10 bg-shell-bg/95 backdrop-blur-xs px-lg py-md border-b border-card-border flex flex-wrap items-center justify-between gap-md">
-            <div className="flex flex-wrap items-center gap-xs">
-              <span className="font-title text-title-md text-ink-primary">{effectiveSiteName}</span>
-              <span className="font-body text-body-md text-ink-muted">
+          <div className="sticky top-0 z-10 bg-shell-bg/95 backdrop-blur-xs px-3.5 py-2.5 sm:px-lg sm:py-md border-b border-card-border flex flex-wrap items-center justify-between gap-2 sm:gap-md min-w-0">
+            <div className="flex flex-wrap items-center gap-xs min-w-0">
+              <span className="font-title text-sm sm:text-title-md text-ink-primary truncate max-w-full">
+                {effectiveSiteName}
+              </span>
+              <span className="font-body text-xs sm:text-body-md text-ink-muted">
                 / {activeNav.breadcrumb}
               </span>
               {effectiveScale && (
-                <span className="ml-sm inline-flex items-center px-2.5 py-0.5 rounded-full bg-card-elevated/85 border border-card-border/80 font-sans text-xs font-medium tracking-normal text-ink-secondary">
+                <span className="sm:ml-sm inline-flex items-center px-2.5 py-0.5 rounded-full bg-card-elevated/85 border border-card-border/80 font-sans text-[11px] sm:text-xs font-medium tracking-normal text-ink-secondary">
                   Scale: {humanizeLabel(effectiveScale)}
                 </span>
               )}
@@ -315,8 +317,8 @@ export default function DesktopLayout() {
           )}
 
           {/* Dashboard Content */}
-          <main className="w-full flex-1 p-lg flex flex-col overflow-x-hidden">
-            <div key={location.pathname} className="page-enter flex flex-col gap-lg flex-1">
+          <main className="w-full min-w-0 flex-1 p-3.5 sm:p-lg flex flex-col overflow-x-hidden">
+            <div key={location.pathname} className="page-enter flex flex-col gap-4 sm:gap-lg flex-1 min-w-0">
               <Outlet />
             </div>
           </main>

@@ -492,7 +492,7 @@ export default function HowItWorksPage() {
       {/* SECTION A: Interactive Hardware Architecture & Live Flow Demo */}
       <section
         aria-label="Interactive Hardware Architecture & Live Flow Demo"
-        className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
+        className="overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm"
       >
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
@@ -518,12 +518,12 @@ export default function HowItWorksPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <AppButton
               variant="indigo"
               disabled={isRunning}
               onClick={runInteractiveDemo}
-              className="shadow-sm"
+              className="shadow-sm w-full sm:w-auto min-h-[44px] sm:min-h-0 justify-center"
             >
               <MaterialIcon
                 name={isRunning ? 'autorenew' : 'play_arrow'}
@@ -532,7 +532,7 @@ export default function HowItWorksPage() {
               <span>{isRunning ? 'Demo Running…' : 'Run Interactive Demo'}</span>
             </AppButton>
             {phase !== 'idle' && (
-              <AppButton variant="secondary" onClick={resetDemo}>
+              <AppButton variant="secondary" onClick={resetDemo} className="w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center">
                 Reset
               </AppButton>
             )}
@@ -602,7 +602,7 @@ export default function HowItWorksPage() {
         </div>
 
         {/* High-Fi Interactive Hardware Diagram Canvas */}
-        <div className="relative mt-5 rounded-2xl border border-slate-800/80 bg-gradient-to-b from-[#0A102E] via-[#0E163B] to-[#0B1033] p-5 sm:p-6 text-white overflow-hidden">
+        <div className="relative mt-5 rounded-2xl border border-slate-800/80 bg-gradient-to-b from-[#0A102E] via-[#0E163B] to-[#0B1033] p-3.5 sm:p-6 text-white overflow-hidden">
           {/* Subtle ambient radial spotlight behind active pipeline */}
           <div
             aria-hidden="true"
@@ -1059,8 +1059,45 @@ export default function HowItWorksPage() {
             </div>
           </div>
 
-          {/* ACTUAL CONNECTED SVG PLUMBING MANIFOLD (Greywater -> Recovery Pump -> Filtration Unit -> Recovered Tank) */}
-          <div className="relative z-10 mt-1">
+          {/* ACTUAL CONNECTED SVG PLUMBING MANIFOLD (Desktop/Tablet) + Mobile Vertical Flow Card */}
+          <div className="relative z-10 mt-3 md:hidden rounded-xl border border-white/12 bg-slate-950/60 p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-sky-200">Circular Recovery Pipe Loop</span>
+              <span className="rounded-full border border-sky-400/35 bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-100">
+                Potable Tank Isolated
+              </span>
+            </div>
+            <div className="grid grid-cols-3 items-center gap-2 text-center text-[11px]">
+              <div
+                className={`rounded-lg border p-2 ${
+                  isPumpActive
+                    ? 'border-sky-300/70 bg-sky-500/20 text-sky-100'
+                    : 'border-white/12 bg-white/[0.04] text-slate-300'
+                }`}
+              >
+                <p className="font-bold">Recovery Pump</p>
+                <p className="text-[10px] opacity-85">{isPumpActive ? 'Active' : 'Standby'}</p>
+              </div>
+              <div
+                className={`rounded-lg border p-2 ${
+                  isFiltering || phase === 'complete'
+                    ? 'border-emerald-300/70 bg-emerald-500/20 text-emerald-100'
+                    : 'border-white/12 bg-white/[0.04] text-slate-300'
+                }`}
+              >
+                <p className="font-bold">Filtration Unit</p>
+                <p className="text-[10px] opacity-85">
+                  {isFiltering ? 'Filtering…' : phase === 'complete' ? 'Verified' : 'Multi-Stage'}
+                </p>
+              </div>
+              <div className="rounded-lg border border-emerald-400/35 bg-emerald-500/15 p-2 text-emerald-100">
+                <p className="font-bold tabular-nums">+{transferredLiters.toFixed(0)} L</p>
+                <p className="text-[10px] opacity-85">To Recovered</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="relative z-10 mt-1 hidden md:block">
             <svg
               viewBox="0 0 900 132"
               className="w-full h-auto max-h-[144px] overflow-visible"
@@ -1574,7 +1611,7 @@ export default function HowItWorksPage() {
       {/* SECTION B: Visual Step-by-Step App Guide & Provenance Reference */}
       <section
         aria-label="Visual Step-by-Step App Guide"
-        className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-6"
+        className="overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-6"
       >
         <div className="border-b border-slate-100 pb-4">
           <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 font-sans text-xs font-medium tracking-normal text-emerald-700">
