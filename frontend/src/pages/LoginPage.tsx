@@ -61,11 +61,15 @@ export default function LoginPage() {
       <div className="w-full max-w-[440px] rounded-xl bg-shell-bg border border-card-border-strong p-lg flex flex-col gap-lg">
         <header className="flex items-center justify-between gap-md">
           <div className="flex items-center gap-md">
-            <div className="w-12 h-12 rounded-xl bg-white p-1 shadow-md ring-1 ring-white/20 flex items-center justify-center shrink-0 overflow-hidden">
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-900/80 p-1.5 ring-1 ring-sky-400/30 shadow-inner">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,rgba(186,230,253,0.40)_0%,rgba(15,23,42,0)_72%)]"
+              />
               <img
-                src="/aqualoop-mark.png"
+                src="/aqualoop-mark-transparent.png"
                 alt="AquaLoop AI"
-                className="h-full w-full object-contain"
+                className="relative z-10 h-full w-full object-contain"
               />
             </div>
             <div className="flex flex-col">

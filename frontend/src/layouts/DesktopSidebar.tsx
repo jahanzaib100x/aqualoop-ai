@@ -108,11 +108,15 @@ export default function DesktopSidebar() {
     <aside className="lg:w-56 shrink-0 bg-sidebar-bg border-b lg:border-b-0 lg:border-r border-card-border p-md flex flex-col justify-between gap-lg">
       <div className="flex flex-col gap-md">
         <div className="flex items-center gap-sm px-sm py-xs">
-          <div className="w-9 h-9 rounded-xl bg-white p-1 shadow-sm ring-1 ring-white/15 flex items-center justify-center shrink-0 overflow-hidden">
+          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-900/80 p-1.5 ring-1 ring-sky-400/25 shadow-inner">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,rgba(186,230,253,0.35)_0%,rgba(15,23,42,0)_72%)]"
+            />
             <img
-              src="/aqualoop-mark.png"
+              src="/aqualoop-mark-transparent.png"
               alt="AquaLoop AI"
-              className="h-full w-full object-contain"
+              className="relative z-10 h-full w-full object-contain"
             />
           </div>
           <div className="flex flex-col">
