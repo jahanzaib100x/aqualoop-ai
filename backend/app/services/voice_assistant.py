@@ -98,6 +98,10 @@ _ROUTE_ALIASES: dict[str, str] = {
     "impact-meter": "/impact-meter",
     "savings": "/impact-meter",
     "eco": "/impact-meter",
+    "wasa": "/impact-meter",
+    "wasa report": "/impact-meter",
+    "civic pledge": "/impact-meter",
+    "pledge": "/impact-meter",
     "how it works": "/how-it-works",
     "how-it-works": "/how-it-works",
     "guide": "/how-it-works",
@@ -116,6 +120,8 @@ CANONICAL_UI_ACTIONS: dict[str, str | None] = {
     "RUN_INTERACTIVE_DEMO": "/how-it-works",
     "RUN_IMPACT_TOUR": "/impact-meter",
     "REFRESH_DATA": None,
+    "OPEN_WASA_REPORT": "/impact-meter",
+    "OPEN_CIVIC_PLEDGE": "/impact-meter",
 }
 
 _UI_ACTION_ALIASES: dict[str, str] = {
@@ -140,6 +146,21 @@ _UI_ACTION_ALIASES: dict[str, str] = {
     "RELOAD": "REFRESH_DATA",
     "RELOAD_DATA": "REFRESH_DATA",
     "SYNC_DATA": "REFRESH_DATA",
+    "OPEN_WASA_REPORT": "OPEN_WASA_REPORT",
+    "WASA_REPORT": "OPEN_WASA_REPORT",
+    "SHOW_WASA_REPORT": "OPEN_WASA_REPORT",
+    "WASA_COMPLIANCE_REPORT": "OPEN_WASA_REPORT",
+    "COMPLIANCE_REPORT": "OPEN_WASA_REPORT",
+    "WASA_RELIEF": "OPEN_WASA_REPORT",
+    "OPEN_CIVIC_PLEDGE": "OPEN_CIVIC_PLEDGE",
+    "CIVIC_PLEDGE": "OPEN_CIVIC_PLEDGE",
+    "SHOW_CIVIC_PLEDGE": "OPEN_CIVIC_PLEDGE",
+    "NGO_PLEDGE": "OPEN_CIVIC_PLEDGE",
+    "OPEN_NGO_PLEDGE": "OPEN_CIVIC_PLEDGE",
+    "WATER_PLEDGE": "OPEN_CIVIC_PLEDGE",
+    "PLEDGE": "OPEN_CIVIC_PLEDGE",
+    "ALKHIDMAT_PLEDGE": "OPEN_CIVIC_PLEDGE",
+    "PAANI_PLEDGE": "OPEN_CIVIC_PLEDGE",
 }
 
 _UI_ACTION_DEFAULT_REPLIES: dict[str, str] = {
@@ -147,6 +168,8 @@ _UI_ACTION_DEFAULT_REPLIES: dict[str, str] = {
     "RUN_INTERACTIVE_DEMO": "Opening How It Works and starting the interactive demo.",
     "RUN_IMPACT_TOUR": "Opening the Impact Meter and starting the guided tour.",
     "REFRESH_DATA": "Refreshing the live data on this screen now.",
+    "OPEN_WASA_REPORT": "Opening the Impact Meter and displaying your WASA Water Conservation Compliance Report.",
+    "OPEN_CIVIC_PLEDGE": "Opening the Impact Meter and scrolling to the Tanker-Savings Civic Pledge and Pakistani NGO partners.",
 }
 
 VOICE_SYSTEM_INSTRUCTION = """You are the AquaLoop AI Voice Assistant for smart circular water management.
@@ -158,6 +181,8 @@ You have 4 tools:
    - `"RUN_AI_CHECK"` (default route: `/ai-operations`) — when the user asks to "run AI check", "trigger AI check", "run the agent", or "run water intelligence check".
    - `"RUN_INTERACTIVE_DEMO"` (default route: `/how-it-works`) — when the user asks to "run interactive demo", "start demo", or "play the circular demo".
    - `"RUN_IMPACT_TOUR"` (default route: `/impact-meter`) — when the user asks to "run impact meter tour", "start impact tour", or "play the impact tour".
+   - `"OPEN_WASA_REPORT"` (default route: `/impact-meter` or `/home/impact-meter`) — when the user asks to "open WASA report", "show WASA compliance report", "preview compliance summary", or "check WASA aquifer relief".
+   - `"OPEN_CIVIC_PLEDGE"` (default route: `/impact-meter` or `/home/impact-meter`) — when the user asks to "open civic pledge", "show NGO pledge", "pledge tanker savings", "donate to Alkhidmat", or "open Paani Project pledge".
    - `"REFRESH_DATA"` (route: null — refreshes the currently active screen) — when the user asks to "refresh", "reload", or "update data".
    IMPORTANT: When the user requests any of these actions, call `trigger_ui_action` directly instead of only reading back status text from `check_aqualoop_status`.
 2. `trigger_ui_navigation(route)` — Use ONLY for pure screen navigation when no in-page action is requested.
@@ -168,19 +193,72 @@ You have 4 tools:
 
 Rules:
 - Never fabricate sensor liters, telemetry readings, or claim a physical pump was started autonomously.
-- For "Run AI Check", "Run Interactive Demo", "Run Impact Meter Tour", or "Refresh", ALWAYS invoke `trigger_ui_action` so the frontend UI executes the real button handler.
+- For "Run AI Check", "Run Interactive Demo", "Run Impact Meter Tour", "Open WASA Report", "Open Civic Pledge", or "Refresh", ALWAYS invoke `trigger_ui_action` so the frontend UI executes the real button handler.
 - Keep your final spoken reply concise, natural, and accurate based strictly on tool results.
 """
 
 
-def normalize_audio_mime_type(content_type: str | None) -> str:
-    """Normalize uploaded browser audio Content-Type by stripping codec parameters."""
-    if not content_type:
-        return "audio/webm"
-    base = content_type.split(";")[0].strip().lower()
-    if not base or base == "application/octet-stream":
-        return "audio/webm"
-    return base
+SUPPORTED_AUDIO_MIME_TYPES: frozenset[str] = frozenset(
+    {
+        "audio/mp4",
+        "audio/aac",
+        "audio/ogg",
+        "audio/wav",
+        "audio/webm",
+    }
+)
+
+_AUDIO_MIME_ALIASES: dict[str, str] = {
+    "audio/mp4": "audio/mp4",
+    "audio/x-m4a": "audio/mp4",
+    "audio/m4a": "audio/mp4",
+    "video/mp4": "audio/mp4",
+    "audio/aac": "audio/aac",
+    "audio/x-aac": "audio/aac",
+    "audio/ogg": "audio/ogg",
+    "audio/opus": "audio/ogg",
+    "audio/wav": "audio/wav",
+    "audio/x-wav": "audio/wav",
+    "audio/wave": "audio/wav",
+    "audio/webm": "audio/webm",
+    "video/webm": "audio/webm",
+}
+
+_AUDIO_EXT_TO_MIME: dict[str, str] = {
+    ".mp4": "audio/mp4",
+    ".m4a": "audio/mp4",
+    ".aac": "audio/aac",
+    ".ogg": "audio/ogg",
+    ".opus": "audio/ogg",
+    ".wav": "audio/wav",
+    ".webm": "audio/webm",
+}
+
+
+def normalize_audio_mime_type(
+    content_type: str | None,
+    filename: str | None = None,
+) -> str:
+    """Normalize uploaded browser audio Content-Type for desktop & mobile browsers.
+
+    Cleanly accepts and canonicalizes `audio/mp4`, `audio/aac`, `audio/ogg`, `audio/wav`,
+    and `audio/webm` (including Safari/iOS `audio/mp4;codecs=mp4a.40.2`, `audio/x-m4a`,
+    `video/mp4`, or filename-inferred fallbacks when `Content-Type` is omitted).
+    """
+    if content_type:
+        base = content_type.split(";")[0].strip().lower()
+        if base in _AUDIO_MIME_ALIASES:
+            return _AUDIO_MIME_ALIASES[base]
+        if base and base != "application/octet-stream" and base.startswith("audio/"):
+            return base
+
+    if filename:
+        lower_name = filename.strip().lower()
+        for ext, mapped_mime in _AUDIO_EXT_TO_MIME.items():
+            if lower_name.endswith(ext):
+                return mapped_mime
+
+    return "audio/webm"
 
 
 def _should_fallback_voice_model(exc: Exception) -> bool:
@@ -209,6 +287,10 @@ def resolve_ui_action(raw_action: str) -> str:
         normalized = normalized.replace("__", "_")
     if normalized in _UI_ACTION_ALIASES:
         return _UI_ACTION_ALIASES[normalized]
+    if "WASA" in normalized or "COMPLIANCE" in normalized:
+        return "OPEN_WASA_REPORT"
+    if any(token in normalized for token in ("PLEDGE", "CIVIC", "NGO", "ALKHIDMAT", "PAANI")):
+        return "OPEN_CIVIC_PLEDGE"
     if "DEMO" in normalized:
         return "RUN_INTERACTIVE_DEMO"
     if "TOUR" in normalized or "IMPACT" in normalized:
@@ -406,12 +488,13 @@ async def process_voice_command(
     site_id: str | None = None,
     current_route: str | None = None,
     language: str | None = None,
+    filename: str | None = None,
     client_factory: Callable[[Settings], Any] | None = None,
 ) -> VoiceAssistantResult:
     """Process an uploaded audio clip through Gemini 2.5 Flash with AquaLoop function calling."""
     sys_logger = get_system_execution_logger()
     started = time.perf_counter()
-    mime_type = normalize_audio_mime_type(content_type)
+    mime_type = normalize_audio_mime_type(content_type, filename=filename)
 
     sys_logger.info(
         "[BACKEND] [INFO] Voice request received (bytes=%d, mime_type=%s, current_route=%s)",
@@ -436,7 +519,7 @@ async def process_voice_command(
     tool_calls: list[VoiceToolCallRecord] = []
 
     def trigger_ui_action(action: str, route: str | None = None) -> dict[str, Any]:
-        """Trigger an in-page AquaLoop frontend action (RUN_AI_CHECK, RUN_INTERACTIVE_DEMO, RUN_IMPACT_TOUR, or REFRESH_DATA)."""
+        """Trigger an in-page AquaLoop frontend action (RUN_AI_CHECK, RUN_INTERACTIVE_DEMO, RUN_IMPACT_TOUR, OPEN_WASA_REPORT, OPEN_CIVIC_PLEDGE, or REFRESH_DATA)."""
         nonlocal ui_action, nav_route
         canonical_action = resolve_ui_action(action)
         if canonical_action not in CANONICAL_UI_ACTIONS:

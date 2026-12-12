@@ -50,9 +50,16 @@ export async function sendVoiceAssistantAudio(params: {
   }
 
   const formData = new FormData()
-  const mime = audioBlob.type || 'audio/webm'
-  const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm'
-  formData.append('audio', audioBlob, `voice-command.${ext}`)
+  const mime = (audioBlob.type || 'audio/webm').toLowerCase()
+  const ext =
+    mime.includes('mp4') || mime.includes('m4a') || mime.includes('aac')
+      ? 'mp4'
+      : mime.includes('ogg')
+        ? 'ogg'
+        : mime.includes('wav')
+          ? 'wav'
+          : 'webm'
+  formData.append('audio', audioBlob, `command.${ext}`)
   if (siteId) {
     formData.append('site_id', siteId)
   }

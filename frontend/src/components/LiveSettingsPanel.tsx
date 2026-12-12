@@ -7,8 +7,13 @@ import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
 import { ManagerAccessOnlyCard } from './ManagerAccessOnlyCard'
 import StatusBadge from './StatusBadge'
+import { VoiceMicModeCard } from './VoiceMicModeCard'
 
-export function LiveSettingsPanel() {
+interface LiveSettingsPanelProps {
+  hideVoiceMicCard?: boolean
+}
+
+export function LiveSettingsPanel({ hideVoiceMicCard = false }: LiveSettingsPanelProps = {}) {
   const { activeSite, session, user, syntheticPreviewMode, signOut } = useAuth()
   const { t } = useLanguage()
   const { settings, siteState, isLoading, error, errorStatus, retry } =
@@ -65,6 +70,12 @@ export function LiveSettingsPanel() {
           Refresh
         </AppButton>
       </div>
+
+      {!hideVoiceMicCard && (
+        <div className="mt-5">
+          <VoiceMicModeCard theme="light" />
+        </div>
+      )}
 
       {isLoading && (
         <div className="mt-4 grid gap-3 sm:grid-cols-3" aria-busy="true">

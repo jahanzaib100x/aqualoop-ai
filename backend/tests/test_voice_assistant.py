@@ -401,6 +401,10 @@ def test_voice_assistant_logs_redacted_exception_type_and_message_on_failure(
         ("RUN_INTERACTIVE_DEMO", "/home", "RUN_INTERACTIVE_DEMO", "/home/how-it-works"),
         ("RUN_IMPACT_TOUR", "/", "RUN_IMPACT_TOUR", "/impact-meter"),
         ("RUN_IMPACT_TOUR", "/home", "RUN_IMPACT_TOUR", "/home/impact-meter"),
+        ("OPEN_WASA_REPORT", "/", "OPEN_WASA_REPORT", "/impact-meter"),
+        ("OPEN_WASA_REPORT", "/home", "OPEN_WASA_REPORT", "/home/impact-meter"),
+        ("OPEN_CIVIC_PLEDGE", "/", "OPEN_CIVIC_PLEDGE", "/impact-meter"),
+        ("OPEN_CIVIC_PLEDGE", "/home", "OPEN_CIVIC_PLEDGE", "/home/impact-meter"),
         ("REFRESH_DATA", "/reports", "REFRESH_DATA", None),
     ],
 )
@@ -461,5 +465,101 @@ def test_voice_assistant_trigger_ui_action_canonical_actions_and_logging(
     assert fake_vertex_key not in log_text
     assert f"[BACKEND] [TOOL] trigger_ui_action(action={requested_action}" in log_text
     assert f"ui_action={expected_action}" in log_text
+
+
+@pytest.mark.parametrize(
+    ("raw_action", "expected"),
+    [
+        ("OPEN_WASA_REPORT", "OPEN_WASA_REPORT"),
+        ("wasa report", "OPEN_WASA_REPORT"),
+        ("compliance_report", "OPEN_WASA_REPORT"),
+        ("OPEN_CIVIC_PLEDGE", "OPEN_CIVIC_PLEDGE"),
+        ("civic pledge", "OPEN_CIVIC_PLEDGE"),
+        ("ngo_pledge", "OPEN_CIVIC_PLEDGE"),
+        ("alkhidmat pledge", "OPEN_CIVIC_PLEDGE"),
+        ("paani pledge", "OPEN_CIVIC_PLEDGE"),
+    ],
+)
+def test_resolve_ui_action_normalizes_civic_actions(raw_action: str, expected: str) -> None:
+    assert voice_svc.resolve_ui_action(raw_action) == expected
+
+
+@pytest.mark.parametrize(
+    ("content_type", "filename", "expected_mime"),
+    [
+        ("audio/mp4", "command.mp4", "audio/mp4"),
+        ("audio/mp4;codecs=mp4a.40.2", "command.mp4", "audio/mp4"),
+        ("audio/x-m4a", "command.m4a", "audio/mp4"),
+        ("video/mp4", "command.mp4", "audio/mp4"),
+        ("audio/aac", "command.aac", "audio/aac"),
+        ("audio/ogg;codecs=opus", "command.ogg", "audio/ogg"),
+        ("audio/wav", "command.wav", "audio/wav"),
+        ("audio/x-wav", "command.wav", "audio/wav"),
+        ("audio/webm;codecs=opus", "command.webm", "audio/webm"),
+        ("application/octet-stream", "command.mp4", "audio/mp4"),
+        (None, "command.ogg", "audio/ogg"),
+        (None, None, "audio/webm"),
+    ],
+)
+def test_normalize_audio_mime_type_supports_mobile_formats(
+    content_type: str | None,
+    filename: str | None,
+    expected_mime: str,
+) -> None:
+    assert voice_svc.normalize_audio_mime_type(content_type, filename=filename) == expected_mime
+
+
+@pytest.mark.parametrize(
+    ("filename", "content_type", "expected_mime"),
+    [
+        ("command.mp4", "audio/mp4", "audio/mp4"),
+        ("command.aac", "audio/aac", "audio/aac"),
+        ("command.ogg", "audio/ogg;codecs=opus", "audio/ogg"),
+        ("command.wav", "audio/wav", "audio/wav"),
+        ("command.webm", "audio/webm;codecs=opus", "audio/webm"),
+    ],
+)
+def test_voice_assistant_accepts_all_mobile_audio_mime_types(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+    filename: str,
+    content_type: str,
+    expected_mime: str,
+) -> None:
+    settings = _minimal_settings(
+        google_genai_use_vertexai=True,
+        google_api_key="AQ.MobileMimeTestKey0123456789",
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    captured_mime: list[str] = []
+
+    class _FakeModels:
+        def generate_content(self, **kwargs: Any) -> Any:
+            audio_part = kwargs["contents"][0]
+            captured_mime.append(audio_part.inline_data.mime_type)
+            return SimpleNamespace(text="Audio processed.", function_calls=[])
+
+    class _FakeGenAIClient:
+        def __init__(self, **kwargs: Any) -> None:
+            self.models = _FakeModels()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeGenAIClient)
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": (filename, b"sample-mobile-audio-bytes", content_type)},
+            data={"current_route": "/home/impact-meter", "language": "en"},
+        )
+
+    assert resp.status_code == 200
+    assert captured_mime == [expected_mime]
+    assert resp.json()["reply"] == "Audio processed."
+
 
 

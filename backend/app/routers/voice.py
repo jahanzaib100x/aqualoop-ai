@@ -83,6 +83,7 @@ async def _handle_voice_assistant(
     outcome = await process_voice_command(
         audio_bytes=audio_bytes,
         content_type=audio.content_type,
+        filename=audio.filename,
         settings=request.app.state.settings,
         db_boundary=request.app.state.db,
         db_context=request.app.state.db_context,

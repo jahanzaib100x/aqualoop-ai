@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { LiveSettingsPanel } from '../../components/LiveSettingsPanel'
 import MaterialIcon from '../../components/MaterialIcon'
+import { VoiceMicModeCard } from '../../components/VoiceMicModeCard'
 import { useAuth } from '../../hooks/useAuthContext'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
 
@@ -28,7 +29,12 @@ export default function MobileProfilePage() {
   const [infoNotice, setInfoNotice] = useState<string | null>(null)
 
   if (!syntheticPreviewMode) {
-    return <LiveSettingsPanel />
+    return (
+      <div className="flex flex-col gap-md">
+        <VoiceMicModeCard theme="dark" />
+        <LiveSettingsPanel hideVoiceMicCard />
+      </div>
+    )
   }
 
   return (
@@ -68,6 +74,9 @@ export default function MobileProfilePage() {
           SYNTHETIC EXAMPLE — Fictional profile for household user preview only.
         </span>
       </section>
+
+      {/* Voice Assistant Input Mode */}
+      <VoiceMicModeCard theme="dark" />
 
       {/* Building Information */}
       <section className="rounded-xl bg-card-bg border border-card-border p-md flex flex-col gap-sm">

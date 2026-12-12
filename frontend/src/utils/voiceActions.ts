@@ -5,6 +5,8 @@ export const VOICE_UI_ACTIONS = [
   'RUN_INTERACTIVE_DEMO',
   'RUN_IMPACT_TOUR',
   'REFRESH_DATA',
+  'OPEN_WASA_REPORT',
+  'OPEN_CIVIC_PLEDGE',
 ] as const
 
 export type VoiceUiAction = (typeof VOICE_UI_ACTIONS)[number]

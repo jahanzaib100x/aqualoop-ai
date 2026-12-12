@@ -4,6 +4,7 @@ import MaterialIcon from '../../components/MaterialIcon'
 import PageHero from '../../components/PageHero'
 import StatusBadge from '../../components/StatusBadge'
 import SurfaceCard from '../../components/SurfaceCard'
+import { VoiceMicModeCard } from '../../components/VoiceMicModeCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
 import { useAuth } from '../../hooks/useAuthContext'
 import { useLanguage } from '../../hooks/useLanguageContext'
@@ -69,6 +70,8 @@ export default function SettingsPage() {
         badgeIcon="lock"
         badgeTone="warning"
       />
+
+      <VoiceMicModeCard theme="dark" />
 
       {/* Top Two-Column Row: Site Information + Site Mode & Data Environment */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-md items-stretch">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { CivicWaterReliefSection } from '../../components/CivicWaterReliefSection'
 import MaterialIcon from '../../components/MaterialIcon'
 import StatusBadge from '../../components/StatusBadge'
 import { useAuth } from '../../hooks/useAuthContext'
@@ -386,8 +387,13 @@ export default function ImpactMeterPage() {
   const [suppliers, setSuppliers] = useState<SupplierOut[]>([])
   const [isLoadingLive, setIsLoadingLive] = useState(false)
   const [refreshTick, setRefreshTick] = useState(0)
+  const [wasaModalOpen, setWasaModalOpen] = useState(false)
+  const [highlightedCard, setHighlightedCard] = useState<'wasa' | 'pledge' | null>(null)
 
   const tourTimersRef = useRef<number[]>([])
+  const highlightTimerRef = useRef<number | null>(null)
+  const wasaSectionRef = useRef<HTMLDivElement | null>(null)
+  const civicPledgeSectionRef = useRef<HTMLDivElement | null>(null)
 
   const stopImpactTour = useCallback(() => {
     for (const id of tourTimersRef.current) {
@@ -398,8 +404,24 @@ export default function ImpactMeterPage() {
   }, [])
 
   useEffect(() => {
-    return () => stopImpactTour()
+    return () => {
+      stopImpactTour()
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current)
+      }
+    }
   }, [stopImpactTour])
+
+  const flashHighlight = useCallback((card: 'wasa' | 'pledge') => {
+    setHighlightedCard(card)
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current)
+    }
+    highlightTimerRef.current = window.setTimeout(() => {
+      setHighlightedCard(null)
+      highlightTimerRef.current = null
+    }, 3200)
+  }, [])
 
   const startImpactTour = () => {
     stopImpactTour()
@@ -431,6 +453,22 @@ export default function ImpactMeterPage() {
     },
     REFRESH_DATA: () => {
       setRefreshTick((prev) => prev + 1)
+    },
+    OPEN_WASA_REPORT: () => {
+      wasaSectionRef.current?.scrollIntoView({
+        behavior: reducedMotion ? 'auto' : 'smooth',
+        block: 'center',
+      })
+      flashHighlight('wasa')
+      setWasaModalOpen(true)
+    },
+    OPEN_CIVIC_PLEDGE: () => {
+      setWasaModalOpen(false)
+      civicPledgeSectionRef.current?.scrollIntoView({
+        behavior: reducedMotion ? 'auto' : 'smooth',
+        block: 'center',
+      })
+      flashHighlight('pledge')
     },
   })
 
@@ -911,6 +949,28 @@ export default function ImpactMeterPage() {
           offsets freshwater extraction 1:1.
         </p>
       </section>
+
+      {/* MIDDLE SECTION: Civic Grid Relief & Clean Water Pledge (WASA + Pakistani NGO Partners) */}
+      <CivicWaterReliefSection
+        siteTitle={siteTitle}
+        effectiveMode={effectiveMode}
+        isLive={isLive}
+        activePresetLabel={activePreset.label}
+        activePresetSubtitle={activePreset.subtitle}
+        dailyBaselineLiters={dailyBaselineLiters}
+        usingFallbackBaseline={usingFallbackBaseline}
+        targetLiters={targetLiters}
+        animLiters={animLiters}
+        targetSavingsPkr={targetSavingsPkr}
+        animPkr={animPkr}
+        targetCo2Kg={targetCo2Kg}
+        activeSupplierRate={activeSupplierRate}
+        wasaSectionRef={wasaSectionRef}
+        civicPledgeSectionRef={civicPledgeSectionRef}
+        wasaModalOpen={wasaModalOpen}
+        setWasaModalOpen={setWasaModalOpen}
+        highlightedCard={highlightedCard}
+      />
 
       {/* LOWER HALF: Why AquaLoop Matters (Pakistan Crisis First + Global Context with Documentary Photography) */}
       <section

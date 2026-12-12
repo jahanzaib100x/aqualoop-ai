@@ -4,7 +4,6 @@ import { DevFestBanner } from '../components/DevFestBanner'
 import { FloatingVoiceAssistant } from '../components/FloatingVoiceAssistant'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import MaterialIcon from '../components/MaterialIcon'
-import { VoiceCommandControl } from '../components/VoiceCommandControl'
 import { useAuth } from '../hooks/useAuthContext'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
 import { humanizeLabel } from '../utils/humanize'
@@ -54,10 +53,7 @@ export default function DesktopLayout() {
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas-bg flex flex-col gap-3 sm:gap-md px-3 py-3 sm:px-md sm:py-md lg:px-xl lg:py-lg max-w-[1440px] mx-auto pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      {/* Top Global Bar */}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <VoiceCommandControl />
-      </div>
+      {/* Legacy VoiceCommandControl intentionally hidden from header; bottom-right FloatingVoiceAssistant is primary */}
       <header className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 sm:gap-md px-0.5 sm:px-xs min-w-0">
         <div className="flex items-center gap-md">
           <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-900/80 p-1.5 ring-1 ring-sky-400/25 shadow-inner">
@@ -296,7 +292,7 @@ export default function DesktopLayout() {
       </header>
 
       {/* Main Framed App Shell */}
-      <div className="flex-1 rounded-xl bg-shell-bg border border-card-border overflow-hidden flex flex-col lg:flex-row">
+      <div className="flex-1 rounded-xl bg-shell-bg border border-card-border overflow-hidden flex flex-col md:flex-row">
         <DesktopSidebar />
 
         {/* Main Workspace */}

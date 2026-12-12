@@ -2,7 +2,6 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { DevFestBanner } from '../components/DevFestBanner'
 import { FloatingVoiceAssistant } from '../components/FloatingVoiceAssistant'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
-import { VoiceCommandControl } from '../components/VoiceCommandControl'
 import { useAuth } from '../hooks/useAuthContext'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
 import MobileBottomNav from './MobileBottomNav'
@@ -36,9 +35,12 @@ export default function MobileLayout() {
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas-bg flex flex-col items-center sm:px-md sm:py-md lg:py-lg">
-      {/* Compact Workspace & Site Bar */}
-      <div className="w-full sm:max-w-[480px] md:max-w-[560px] px-3 py-2 sm:px-0 sm:pb-sm flex flex-wrap items-center justify-between gap-2 bg-canvas-bg">
-        <VoiceCommandControl />
+      {/* Compact Workspace & Site Bar (Legacy VoiceCommandControl intentionally hidden) */}
+      <div
+        className={`w-full sm:max-w-[480px] md:max-w-[560px] px-3 py-2 sm:px-0 sm:pb-sm flex flex-wrap items-center gap-2 bg-canvas-bg ${
+          isLive ? 'justify-end' : 'justify-between'
+        }`}
+      >
 
         {isLive ? (
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
