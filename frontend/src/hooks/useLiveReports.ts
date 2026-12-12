@@ -59,7 +59,7 @@ function computeUtcRange(
 }
 
 export function useLiveReports(): LiveReportsState {
-  const { activeSite, session } = useAuth()
+  const { activeSite, session, syntheticPreviewMode } = useAuth()
   const [report, setReport] = useState<SiteReportResponse | null>(null)
   const [siteState, setSiteState] = useState<SiteStateResponse | null>(null)
   const [forecast, setForecast] = useState<ForecastResponse | null>(null)
@@ -77,7 +77,7 @@ export function useLiveReports(): LiveReportsState {
   }, [])
 
   useEffect(() => {
-    if (!activeSite || !session?.access_token) {
+    if (syntheticPreviewMode || !activeSite || !session?.access_token) {
       return
     }
     if (range === 'custom' && (!customFrom || !customTo)) {
@@ -135,7 +135,7 @@ export function useLiveReports(): LiveReportsState {
     return () => {
       cancelled = true
     }
-  }, [activeSite, session?.access_token, range, customFrom, customTo, reloadNonce])
+  }, [activeSite, session?.access_token, syntheticPreviewMode, range, customFrom, customTo, reloadNonce])
 
   return {
     report,

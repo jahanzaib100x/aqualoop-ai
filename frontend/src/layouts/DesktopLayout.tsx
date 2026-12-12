@@ -145,18 +145,31 @@ export default function DesktopLayout() {
               )}
 
               {/* Global ADK AI Agent Status Pill */}
-              <button
-                type="button"
-                onClick={() => navigate('/ai-operations')}
-                title="Open AI Operations to inspect live Google ADK agent runs"
-                className="inline-flex items-center gap-2 rounded-full border border-indigo-400/35 bg-indigo-950/70 px-3 py-1.5 font-sans text-xs font-medium tracking-normal text-indigo-100 transition-colors hover:border-indigo-300/65 hover:bg-indigo-900/75 hover:text-white focus:outline-none focus:ring-1 focus:ring-indigo-400/70 cursor-pointer"
-              >
-                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-ping" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-300" />
+              {effectiveRole === 'manager' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/ai-operations')}
+                  title="Open AI Operations to inspect live Google ADK agent runs"
+                  className="inline-flex items-center gap-2 rounded-full border border-indigo-400/35 bg-indigo-950/70 px-3 py-1.5 font-sans text-xs font-medium tracking-normal text-indigo-100 transition-colors hover:border-indigo-300/65 hover:bg-indigo-900/75 hover:text-white focus:outline-none focus:ring-1 focus:ring-indigo-400/70 cursor-pointer"
+                >
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-ping" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-300" />
+                  </span>
+                  <span>ADK Agent: Autonomous</span>
+                </button>
+              ) : (
+                <span
+                  role="status"
+                  className="inline-flex items-center gap-2 rounded-full border border-indigo-400/35 bg-indigo-950/70 px-3 py-1.5 font-sans text-xs font-medium tracking-normal text-indigo-100"
+                >
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-ping" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-300" />
+                  </span>
+                  <span>ADK Agent: Autonomous</span>
                 </span>
-                <span>ADK Agent: Autonomous</span>
-              </button>
+              )}
 
               {/* Verified Role & Account Badge */}
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-card-bg/90 border border-card-border/80 font-sans text-xs font-medium tracking-normal text-ink-secondary">
@@ -187,18 +200,31 @@ export default function DesktopLayout() {
               </span>
 
               {/* Global ADK AI Agent Status Pill */}
-              <button
-                type="button"
-                onClick={() => navigate('/ai-operations')}
-                title="Open AI Operations to inspect Google ADK agent workflows"
-                className="inline-flex items-center gap-2 rounded-full border border-indigo-400/35 bg-indigo-950/70 px-3 py-1.5 font-sans text-xs font-medium tracking-normal text-indigo-100 transition-colors hover:border-indigo-300/65 hover:bg-indigo-900/75 hover:text-white focus:outline-none focus:ring-1 focus:ring-indigo-400/70 cursor-pointer"
-              >
-                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-ping" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-300" />
+              {effectiveRole === 'manager' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/ai-operations')}
+                  title="Open AI Operations to inspect Google ADK agent workflows"
+                  className="inline-flex items-center gap-2 rounded-full border border-indigo-400/35 bg-indigo-950/70 px-3 py-1.5 font-sans text-xs font-medium tracking-normal text-indigo-100 transition-colors hover:border-indigo-300/65 hover:bg-indigo-900/75 hover:text-white focus:outline-none focus:ring-1 focus:ring-indigo-400/70 cursor-pointer"
+                >
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-ping" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-300" />
+                  </span>
+                  <span>ADK Agent: Autonomous</span>
+                </button>
+              ) : (
+                <span
+                  role="status"
+                  className="inline-flex items-center gap-2 rounded-full border border-indigo-400/35 bg-indigo-950/70 px-3 py-1.5 font-sans text-xs font-medium tracking-normal text-indigo-100"
+                >
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-ping" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-300" />
+                  </span>
+                  <span>ADK Agent: Autonomous</span>
                 </span>
-                <span>ADK Agent: Autonomous</span>
-              </button>
+              )}
 
               {/* Offline Synthetic Environment Switcher */}
               <div

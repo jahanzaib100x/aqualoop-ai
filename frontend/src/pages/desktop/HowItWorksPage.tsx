@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import AppButton from '../../components/AppButton'
 import MaterialIcon from '../../components/MaterialIcon'
 import StatusBadge from '../../components/StatusBadge'
+import { useAuth } from '../../hooks/useAuthContext'
 import { useVoiceActionListener } from '../../hooks/useVoiceActionListener'
+import { useWorkspace } from '../../hooks/useWorkspaceContext'
 
 type DemoPhase =
   | 'idle'
@@ -270,6 +272,12 @@ function easeInOutCubic(t: number): number {
 
 export default function HowItWorksPage() {
   const navigate = useNavigate()
+  const { session, activeSite, syntheticPreviewMode } = useAuth()
+  const { role } = useWorkspace()
+  const isManager =
+    !syntheticPreviewMode && Boolean(session)
+      ? activeSite?.role === 'manager'
+      : role === 'manager'
   const [phase, setPhase] = useState<DemoPhase>('idle')
   const [freshPct] = useState(68)
   const [transferredLiters, setTransferredLiters] = useState(0)
@@ -718,14 +726,16 @@ export default function HowItWorksPage() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => navigate('/ai-operations')}
-                  className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-sky-300/40 bg-white/10 px-3 py-1.5 font-sans text-xs font-semibold text-sky-100 transition-colors hover:border-sky-300/80 hover:bg-white/15 hover:text-white cursor-pointer"
-                >
-                  <span>Inspect Live AI Runs</span>
-                  <span aria-hidden="true">→</span>
-                </button>
+                {isManager && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/ai-operations')}
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-sky-300/40 bg-white/10 px-3 py-1.5 font-sans text-xs font-semibold text-sky-100 transition-colors hover:border-sky-300/80 hover:bg-white/15 hover:text-white cursor-pointer"
+                  >
+                    <span>Inspect Live AI Runs</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                )}
               </div>
 
               {/* Synchronized Live Agent Decision Feed */}
@@ -1678,14 +1688,21 @@ export default function HowItWorksPage() {
               </div>
 
               <div className="mt-4 pt-3 border-t border-slate-200/70">
-                <button
-                  type="button"
-                  onClick={() => navigate(item.path)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-900 cursor-pointer"
-                >
-                  <span>Open {item.title}</span>
-                  <MaterialIcon name="arrow_forward" className="text-[15px]" />
-                </button>
+                {item.audience === 'Operations Manager Only' && !isManager ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                    <MaterialIcon name="lock" className="text-[14px]" />
+                    <span>Operations Manager access only</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => navigate(item.path)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+                  >
+                    <span>Open {item.title}</span>
+                    <MaterialIcon name="arrow_forward" className="text-[15px]" />
+                  </button>
+                )}
               </div>
             </div>
           ))}

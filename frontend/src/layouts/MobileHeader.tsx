@@ -105,19 +105,33 @@ export default function MobileHeader() {
           </span>
         )}
 
-        <button
-          type="button"
-          onClick={() => navigate('/ai-operations')}
-          title="Inspect live Google ADK AI Agent runs"
-          className="shrink-0 min-h-[34px] inline-flex items-center gap-1.5 rounded-full border border-indigo-400/35 bg-indigo-950/75 px-2.5 py-1 font-sans text-[11px] font-medium tracking-normal text-indigo-100 transition-colors hover:border-indigo-300/65 hover:bg-indigo-900/75 hover:text-white cursor-pointer"
-        >
-          <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-ping" />
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-indigo-300" />
+        {displayRole === 'manager' ? (
+          <button
+            type="button"
+            onClick={() => navigate('/ai-operations')}
+            title="Inspect live Google ADK AI Agent runs"
+            className="shrink-0 min-h-[34px] inline-flex items-center gap-1.5 rounded-full border border-indigo-400/35 bg-indigo-950/75 px-2.5 py-1 font-sans text-[11px] font-medium tracking-normal text-indigo-100 transition-colors hover:border-indigo-300/65 hover:bg-indigo-900/75 hover:text-white cursor-pointer"
+          >
+            <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-ping" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-indigo-300" />
+            </span>
+            <span className="min-[390px]:hidden">ADK: Autonomous</span>
+            <span className="hidden min-[390px]:inline">ADK Agent: Autonomous</span>
+          </button>
+        ) : (
+          <span
+            role="status"
+            className="shrink-0 min-h-[34px] inline-flex items-center gap-1.5 rounded-full border border-indigo-400/35 bg-indigo-950/75 px-2.5 py-1 font-sans text-[11px] font-medium tracking-normal text-indigo-100"
+          >
+            <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-ping" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-indigo-300" />
+            </span>
+            <span className="min-[390px]:hidden">ADK: Autonomous</span>
+            <span className="hidden min-[390px]:inline">ADK Agent: Autonomous</span>
           </span>
-          <span className="min-[390px]:hidden">ADK: Autonomous</span>
-          <span className="hidden min-[390px]:inline">ADK Agent: Autonomous</span>
-        </button>
+        )}
       </div>
     </header>
   )

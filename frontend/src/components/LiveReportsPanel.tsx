@@ -230,7 +230,7 @@ function buildPeriodTrendBuckets(
 }
 
 export function LiveReportsPanel() {
-  const { activeSite, session, signOut } = useAuth()
+  const { activeSite, session, syntheticPreviewMode, signOut } = useAuth()
   const { t } = useLanguage()
   const reducedMotion = usePrefersReducedMotion()
   const {
@@ -333,7 +333,7 @@ export function LiveReportsPanel() {
     }
   }, [report, isStandbyBaseline, windowDays])
 
-  if (!session || !activeSite) {
+  if (syntheticPreviewMode || !session || !activeSite) {
     return null
   }
 

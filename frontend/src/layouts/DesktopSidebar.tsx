@@ -80,6 +80,10 @@ export default function DesktopSidebar() {
 
   const isLive = !syntheticPreviewMode && Boolean(session)
   const effectiveRole = isLive ? (activeSite?.role ?? 'resident') : role
+  const visibleOperationsNav =
+    effectiveRole === 'manager'
+      ? OPERATIONS_NAVIGATION
+      : OPERATIONS_NAVIGATION.filter((item) => !item.managerOnly)
 
   const renderNavLink = (item: DesktopNavItem) => (
     <NavLink
@@ -98,9 +102,6 @@ export default function DesktopSidebar() {
         <MaterialIcon name={item.icon} className="text-[18px]" />
         <span>{NAV_LABEL_KEYS[item.path] ? t(NAV_LABEL_KEYS[item.path]) : item.label}</span>
       </span>
-      {effectiveRole === 'resident' && item.managerOnly && (
-        <MaterialIcon name="lock" className="text-[14px] text-ink-muted" />
-      )}
     </NavLink>
   )
 
@@ -151,7 +152,7 @@ export default function DesktopSidebar() {
           <span className="hidden lg:block font-sans text-[11px] font-medium tracking-normal text-ink-muted px-sm pb-xs">
             Operations
           </span>
-          {OPERATIONS_NAVIGATION.map(renderNavLink)}
+          {visibleOperationsNav.map(renderNavLink)}
         </nav>
       </div>
 

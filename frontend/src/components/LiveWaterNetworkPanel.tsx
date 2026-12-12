@@ -47,7 +47,7 @@ function getPumpDisplay(pump: PumpStateOut): {
 }
 
 export function LiveWaterNetworkPanel() {
-  const { activeSite, session, signOut } = useAuth()
+  const { activeSite, session, syntheticPreviewMode, signOut } = useAuth()
   const { t } = useLanguage()
   const {
     siteState,
@@ -70,7 +70,7 @@ export function LiveWaterNetworkPanel() {
     Boolean(session && activeSite),
   )
 
-  if (!session || !activeSite) {
+  if (syntheticPreviewMode || !session || !activeSite) {
     return null
   }
 

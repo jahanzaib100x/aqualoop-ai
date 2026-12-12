@@ -62,6 +62,12 @@ export function useLiveAgentRuns(): LiveAgentRunsState {
       !session?.access_token ||
       activeSite.role !== 'manager'
     ) {
+      setRuns([])
+      setSelectedRun(null)
+      setSelectedActions([])
+      setError(null)
+      setErrorStatus(null)
+      setIsLoading(false)
       return
     }
 

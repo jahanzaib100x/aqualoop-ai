@@ -24,9 +24,10 @@ export function ManagerAccessOnlyCard({
   return (
     <div
       aria-label={`${sectionName} — Operations Manager Access Only`}
-      className="w-full col-span-full flex justify-center items-center py-12 px-4"
+      className="w-full min-w-0 flex-1 col-span-full flex justify-center items-center py-12 px-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-7 sm:p-8 text-center shadow-sm">
+      {/* Use explicit 32rem (standard max-w-lg) because @theme --spacing-lg (24px) overrides max-w-lg in Tailwind v4 */}
+      <div className="w-full max-w-[32rem] mx-auto rounded-2xl border border-slate-200 bg-white p-7 sm:p-8 text-center shadow-sm">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-700">
           <MaterialIcon name="admin_panel_settings" className="text-[26px]" />
         </div>

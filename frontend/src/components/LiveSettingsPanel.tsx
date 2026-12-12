@@ -9,7 +9,7 @@ import { ManagerAccessOnlyCard } from './ManagerAccessOnlyCard'
 import StatusBadge from './StatusBadge'
 
 export function LiveSettingsPanel() {
-  const { activeSite, session, user, signOut } = useAuth()
+  const { activeSite, session, user, syntheticPreviewMode, signOut } = useAuth()
   const { t } = useLanguage()
   const { settings, siteState, isLoading, error, errorStatus, retry } =
     useLiveSettings()
@@ -23,7 +23,7 @@ export function LiveSettingsPanel() {
     Boolean(session && activeSite && activeSite.role === 'manager'),
   )
 
-  if (!session || !activeSite) {
+  if (syntheticPreviewMode || !session || !activeSite) {
     return null
   }
 

@@ -144,14 +144,16 @@ export function LiveDashboardPanel() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate('/ai-operations')}
-          className="w-full sm:w-auto shrink-0 min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 font-sans text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 cursor-pointer"
-        >
-          <span>View Agent Decisions</span>
-          <span aria-hidden="true">→</span>
-        </button>
+        {isManager && (
+          <button
+            type="button"
+            onClick={() => navigate('/ai-operations')}
+            className="w-full sm:w-auto shrink-0 min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 font-sans text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 cursor-pointer"
+          >
+            <span>View Agent Decisions</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        )}
       </div>
 
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">

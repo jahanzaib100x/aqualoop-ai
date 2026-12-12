@@ -14,7 +14,7 @@ export interface LiveSettingsState {
 }
 
 export function useLiveSettings(): LiveSettingsState {
-  const { activeSite, session } = useAuth()
+  const { activeSite, session, syntheticPreviewMode } = useAuth()
   const [settings, setSettings] = useState<SiteSettingsOut | null>(null)
   const [siteState, setSiteState] = useState<SiteStateResponse | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -27,7 +27,12 @@ export function useLiveSettings(): LiveSettingsState {
   }, [])
 
   useEffect(() => {
-    if (!activeSite || !session?.access_token || activeSite.role !== 'manager') {
+    if (
+      syntheticPreviewMode ||
+      !activeSite ||
+      !session?.access_token ||
+      activeSite.role !== 'manager'
+    ) {
       setSettings(null)
       setSiteState(null)
       setError(null)
@@ -79,7 +84,7 @@ export function useLiveSettings(): LiveSettingsState {
     return () => {
       cancelled = true
     }
-  }, [activeSite, session?.access_token, reloadNonce])
+  }, [activeSite, session?.access_token, syntheticPreviewMode, reloadNonce])
 
   return {
     settings,

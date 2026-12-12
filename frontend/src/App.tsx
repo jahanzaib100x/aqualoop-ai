@@ -74,7 +74,14 @@ export default function App() {
                 <Route path="/" element={<OverviewPage />} />
                 <Route path="/overview" element={<Navigate to="/" replace />} />
                 <Route path="/water-network" element={<WaterNetworkPage />} />
-                <Route path="/supply" element={<SupplyTankersPage />} />
+                <Route
+                  path="/supply"
+                  element={
+                    <ProtectedRoute managerOnly>
+                      <SupplyTankersPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="/supply-tankers" element={<Navigate to="/supply" replace />} />
                 <Route
                   path="/ai-operations"

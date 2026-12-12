@@ -27,7 +27,7 @@ export interface LiveWaterNetworkState {
 }
 
 export function useLiveWaterNetwork(): LiveWaterNetworkState {
-  const { activeSite, session } = useAuth()
+  const { activeSite, session, syntheticPreviewMode } = useAuth()
   const [siteState, setSiteState] = useState<SiteStateResponse | null>(null)
   const [supplyEvents, setSupplyEvents] = useState<SupplyEventOut[]>([])
   const [recoveryRuns, setRecoveryRuns] = useState<RecoveryRunOut[]>([])
@@ -44,7 +44,7 @@ export function useLiveWaterNetwork(): LiveWaterNetworkState {
   }, [])
 
   useEffect(() => {
-    if (!activeSite || !session?.access_token) {
+    if (syntheticPreviewMode || !activeSite || !session?.access_token) {
       return
     }
 
@@ -109,7 +109,7 @@ export function useLiveWaterNetwork(): LiveWaterNetworkState {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [activeSite, session?.access_token, reloadNonce])
+  }, [activeSite, session?.access_token, syntheticPreviewMode, reloadNonce])
 
   return {
     siteState,

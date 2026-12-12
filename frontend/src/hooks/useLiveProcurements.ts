@@ -91,6 +91,9 @@ export function useLiveProcurements(): LiveProcurementsState {
       setSuppliers([])
       setComparison([])
       setComparisonLiters(null)
+      setError(null)
+      setErrorStatus(null)
+      setIsLoading(false)
       return
     }
 
