@@ -1,11 +1,12 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import AppButton from '../components/AppButton'
+import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import MaterialIcon from '../components/MaterialIcon'
-import ReadingGuideModal from '../components/ReadingGuideModal'
 import { VoiceCommandControl } from '../components/VoiceCommandControl'
 import { useAuth } from '../hooks/useAuthContext'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
 import { humanizeLabel } from '../utils/humanize'
+import { DIGITAL_TWIN_SUBTITLE, getSiteDisplayLabel } from '../utils/siteSelection'
 import DesktopSidebar, { DESKTOP_NAVIGATION } from './DesktopSidebar'
 
 export default function DesktopLayout() {
@@ -26,13 +27,11 @@ export default function DesktopLayout() {
     environmentSlot,
     setEnvironmentSlot,
     site,
-    readingGuideOpen,
-    setReadingGuideOpen,
   } = useWorkspace()
 
   const isLive = !syntheticPreviewMode && Boolean(session)
   const effectiveRole = isLive ? (activeSite?.role ?? 'resident') : role
-  const effectiveSiteName = isLive ? (activeSite?.name ?? 'Loading site…') : site.siteName
+  const effectiveSiteName = isLive ? getSiteDisplayLabel(activeSite) : site.siteName
   const effectiveMode = isLive ? (activeSite?.mode ?? 'simulation') : site.mode
   const effectiveScale = isLive ? (activeSite?.demo_scale_label ?? '') : site.demoScaleLabel
   const effectiveTz = isLive ? (activeSite?.timezone ?? 'Asia/Karachi') : site.timezone
@@ -83,20 +82,20 @@ export default function DesktopLayout() {
                 <span className="w-2 h-2 rounded-full bg-current" aria-hidden="true" />
                 {effectiveMode === 'real'
                   ? 'LIVE · PHYSICAL PROTOTYPE'
-                  : 'LIVE · DIGITAL TWIN SIMULATION'}
+                  : 'DIGITAL TWIN · LAB-TESTED SIMULATION'}
               </span>
 
-              {/* Global Live Site Switcher (works across all 8 screens) */}
+              {/* Single Global 2-Option Site Switcher (works across all screens) */}
               {sites.length > 0 && (
                 <select
                   aria-label="Global site selector"
                   value={activeSite?.id ?? ''}
                   onChange={(e) => setActiveSiteId(e.target.value)}
-                  className="max-w-[280px] rounded-full bg-card-bg border border-card-border-strong px-md py-xs font-label text-label-md text-ink-primary focus:outline-none focus:border-status-cyan cursor-pointer"
+                  className="max-w-[300px] rounded-full bg-card-bg border border-card-border-strong px-md py-xs font-label text-label-md text-ink-primary focus:outline-none focus:border-status-cyan cursor-pointer"
                 >
                   {sites.map((s) => (
                     <option key={s.id} value={s.id} className="bg-shell-bg text-ink-primary">
-                      {s.name} ({s.mode === 'real' ? 'Real' : 'Simulation'} · {humanizeLabel(s.role)})
+                      {getSiteDisplayLabel(s)}
                     </option>
                   ))}
                 </select>
@@ -220,17 +219,11 @@ export default function DesktopLayout() {
             <div className="flex items-center gap-md">
               <span className="font-mono text-mono-sm text-ink-muted uppercase hidden sm:inline">
                 {isLive
-                  ? `LIVE API · ${effectiveMode.toUpperCase()} MODE`
+                  ? effectiveMode === 'real'
+                    ? 'LIVE API · REAL HARDWARE'
+                    : 'LIVE API · LAB-TESTED SIMULATION'
                   : site.subHeaderModeLabel}
               </span>
-              <AppButton
-                variant="pill"
-                onClick={() => setReadingGuideOpen(true)}
-                aria-haspopup="dialog"
-              >
-                <MaterialIcon name="info" className="text-[16px] text-ink-secondary" />
-                <span>Reading guide</span>
-              </AppButton>
             </div>
           </div>
 
@@ -248,30 +241,29 @@ export default function DesktopLayout() {
           )}
 
           {/* Dashboard Content */}
-          <main className="p-lg flex flex-col gap-lg">
+          <main className="w-full flex-1 p-lg flex flex-col gap-lg">
             <Outlet />
           </main>
         </div>
       </div>
 
-      {/* Honest Provenance Footer */}
-      <footer className="px-xs flex flex-wrap items-center justify-between gap-sm">
-        <p className="font-body text-body-sm text-ink-muted">
-          {isLive
-            ? effectiveMode === 'real'
-              ? 'Live Cloud Run API connected · Physical Prototype mode (strictly isolated from simulation) · Hardware safety interlocks active; autonomous pump START disabled.'
-              : 'Live Cloud Run API connected · Digital Twin simulation mode (isolated from physical hardware) · Fictional demonstration tanker suppliers; human approval required.'
-            : `Offline synthetic preview · ${site.data_notice}. Sign in with Supabase for live Cloud Run API & Vertex AI operations.`}
-        </p>
-        <span className="font-mono text-mono-sm text-ink-muted uppercase">
-          {effectiveTz} (PKT) · MODE: {effectiveMode.toUpperCase()}
-        </span>
-      </footer>
+      {/* Honest Provenance Footer & Google Technologies Showcase */}
+      <footer className="px-xs flex flex-col gap-sm">
+        <div className="flex flex-wrap items-center justify-between gap-sm">
+          <p className="font-body text-body-sm text-ink-muted">
+            {isLive
+              ? effectiveMode === 'real'
+                ? 'Live Cloud Run API connected · Live Physical Prototype (strictly isolated from simulation) · Hardware safety interlocks active; autonomous pump START disabled.'
+                : DIGITAL_TWIN_SUBTITLE
+              : `Offline synthetic preview · ${site.data_notice}. Sign in with Supabase for live Cloud Run API & Vertex AI operations.`}
+          </p>
+          <span className="font-mono text-mono-sm text-ink-muted uppercase">
+            {effectiveTz} (PKT) · MODE: {effectiveMode.toUpperCase()}
+          </span>
+        </div>
 
-      <ReadingGuideModal
-        open={readingGuideOpen}
-        onClose={() => setReadingGuideOpen(false)}
-      />
+        <GoogleTechFooter />
+      </footer>
     </div>
   )
 }

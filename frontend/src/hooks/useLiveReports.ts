@@ -1,13 +1,25 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiRequestError } from '../services/apiClient'
-import { getSiteReports, getSuppliers } from '../services/aqualoopApi'
-import type { SiteReportResponse, SupplierOut } from '../types/api'
+import {
+  getSiteForecast,
+  getSiteReports,
+  getSiteState,
+  getSuppliers,
+} from '../services/aqualoopApi'
+import type {
+  ForecastResponse,
+  SiteReportResponse,
+  SiteStateResponse,
+  SupplierOut,
+} from '../types/api'
 import { useAuth } from './useAuthContext'
 
 export type ReportRangePreset = 'today' | '7d' | '30d' | 'custom'
 
 export interface LiveReportsState {
   report: SiteReportResponse | null
+  siteState: SiteStateResponse | null
+  forecast: ForecastResponse | null
   suppliers: SupplierOut[]
   isLoading: boolean
   error: string | null
@@ -49,6 +61,8 @@ function computeUtcRange(
 export function useLiveReports(): LiveReportsState {
   const { activeSite, session } = useAuth()
   const [report, setReport] = useState<SiteReportResponse | null>(null)
+  const [siteState, setSiteState] = useState<SiteStateResponse | null>(null)
+  const [forecast, setForecast] = useState<ForecastResponse | null>(null)
   const [suppliers, setSuppliers] = useState<SupplierOut[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -81,14 +95,18 @@ export function useLiveReports(): LiveReportsState {
       setError(null)
       setErrorStatus(null)
       try {
-        const [res, suppliersRes] = await Promise.all([
+        const [res, stateRes, forecastRes, suppliersRes] = await Promise.all([
           getSiteReports(siteId, params, token),
+          getSiteState(siteId, token).catch(() => null),
+          getSiteForecast(siteId, undefined, token).catch(() => null),
           isManager
             ? getSuppliers(siteId, undefined, token).catch(() => null)
             : Promise.resolve(null),
         ])
         if (cancelled) return
         setReport(res)
+        setSiteState(stateRes)
+        setForecast(forecastRes)
         setSuppliers(suppliersRes?.suppliers ?? [])
       } catch (err) {
         if (cancelled) return
@@ -121,6 +139,8 @@ export function useLiveReports(): LiveReportsState {
 
   return {
     report,
+    siteState,
+    forecast,
     suppliers,
     isLoading,
     error,

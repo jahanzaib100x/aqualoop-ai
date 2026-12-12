@@ -1,5 +1,6 @@
 import type { SiteReportResponse, SupplierOut } from '../types/api'
 import { humanizeLabel } from '../utils/humanize'
+import { DIGITAL_TWIN_SUBTITLE } from '../utils/siteSelection'
 import StatusBadge from './StatusBadge'
 
 const REFERENCE_TANKER_RATE_PKR_PER_LITER = 2.5
@@ -89,27 +90,33 @@ export function SavingsSummaryCard({
       aria-label="Water Saved and Estimated Financial Savings"
       className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50 via-white to-sky-50/80 p-5 shadow-2xs"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
           <h3 className="text-base font-bold text-slate-900">
             Water &amp; Cost Savings
           </h3>
-          <p className="text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500">
             {windowLabel ?? 'Selected period'} · {humanizeLabel(report.demo_scale_label)}
           </p>
         </div>
         <StatusBadge
           status={isSimulated ? 'simulated' : 'normal'}
-          label={isSimulated ? 'Simulated' : 'Real'}
+          label={isSimulated ? 'Lab-Tested Simulation' : 'Live Physical Prototype'}
         />
       </div>
+
+      {isSimulated && (
+        <p className="mt-2.5 rounded-lg border border-sky-200/80 bg-sky-50/70 px-3 py-1.5 text-xs text-slate-700">
+          {DIGITAL_TWIN_SUBTITLE}
+        </p>
+      )}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-emerald-200/80 bg-white/95 p-4 shadow-2xs">
           <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
             Water Saved
           </p>
-          <p className="mt-1.5 text-3xl sm:text-4xl font-extrabold tracking-tight text-emerald-950 tabular-nums">
+          <p className="mt-1.5 font-sans tabular-nums font-bold tracking-tight text-3xl sm:text-[34px] leading-tight text-emerald-950">
             {formatLiters(verifiedRecoveredLiters)}
           </p>
           <p className="mt-1.5 text-xs text-slate-600">
@@ -127,7 +134,7 @@ export function SavingsSummaryCard({
           <p className="text-xs font-semibold uppercase tracking-wide text-sky-700">
             Estimated Savings
           </p>
-          <p className="mt-1.5 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 tabular-nums">
+          <p className="mt-1.5 font-sans tabular-nums font-bold tracking-tight text-3xl sm:text-[34px] leading-tight text-slate-900">
             {formatPkr(estimatedSavingsPkr)}
           </p>
           <p className="mt-1.5 text-xs text-slate-600">
@@ -136,7 +143,10 @@ export function SavingsSummaryCard({
         </div>
       </div>
 
-      <p className="mt-3 truncate text-xs text-slate-500" title={`Based on verified non-potable recovery at ${rateLabel}; delivery fees excluded.`}>
+      <p
+        className="mt-3 truncate text-xs text-slate-500"
+        title={`Based on verified non-potable recovery at ${rateLabel}; delivery fees excluded.`}
+      >
         Based on verified non-potable recovery at {rateLabel} · Delivery fees excluded · Non-potable use only.
       </p>
     </div>

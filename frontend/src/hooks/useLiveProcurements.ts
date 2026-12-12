@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiRequestError } from '../services/apiClient'
 import {
   decideProcurement,
@@ -22,6 +22,8 @@ export type ProcurementStatusFilter =
 
 export interface LiveProcurementsState {
   procurements: ProcurementOut[]
+  totalFilteredCount: number
+  statusCounts: Record<ProcurementStatusFilter, number>
   suppliers: SupplierOut[]
   comparison: SupplierComparisonOut[]
   comparisonLiters: number | null
@@ -47,7 +49,7 @@ export interface LiveProcurementsState {
 
 export function useLiveProcurements(): LiveProcurementsState {
   const { activeSite, session, syntheticPreviewMode } = useAuth()
-  const [procurements, setProcurements] = useState<ProcurementOut[]>([])
+  const [allProcurements, setAllProcurements] = useState<ProcurementOut[]>([])
   const [suppliers, setSuppliers] = useState<SupplierOut[]>([])
   const [comparison, setComparison] = useState<SupplierComparisonOut[]>([])
   const [comparisonLiters, setComparisonLiters] = useState<number | null>(null)
@@ -85,6 +87,10 @@ export function useLiveProcurements(): LiveProcurementsState {
       !session?.access_token ||
       activeSite.role !== 'manager'
     ) {
+      setAllProcurements([])
+      setSuppliers([])
+      setComparison([])
+      setComparisonLiters(null)
       return
     }
 
@@ -101,9 +107,8 @@ export function useLiveProcurements(): LiveProcurementsState {
           getProcurements(
             siteId,
             {
-              status: statusFilter === 'all' ? undefined : statusFilter,
-              limit,
-              offset,
+              limit: 200,
+              offset: 0,
             },
             token,
           ),
@@ -115,7 +120,7 @@ export function useLiveProcurements(): LiveProcurementsState {
             : undefined
         const supRes = await getSuppliers(siteId, shortfall, token)
         if (cancelled) return
-        setProcurements(res.procurements)
+        setAllProcurements(res.procurements)
         setSuppliers(supRes.suppliers)
         setComparison(supRes.comparison ?? [])
         setComparisonLiters(shortfall ?? null)
@@ -146,7 +151,33 @@ export function useLiveProcurements(): LiveProcurementsState {
     return () => {
       cancelled = true
     }
-  }, [activeSite, session?.access_token, syntheticPreviewMode, statusFilter, offset, reloadNonce])
+  }, [activeSite, session?.access_token, syntheticPreviewMode, reloadNonce])
+
+  const statusCounts = useMemo<Record<ProcurementStatusFilter, number>>(() => {
+    const counts: Record<ProcurementStatusFilter, number> = {
+      all: allProcurements.length,
+      draft: 0,
+      approved: 0,
+      rejected: 0,
+      superseded: 0,
+    }
+    for (const item of allProcurements) {
+      if (item.status in counts) {
+        counts[item.status] += 1
+      }
+    }
+    return counts
+  }, [allProcurements])
+
+  const filteredProcurements = useMemo(() => {
+    if (statusFilter === 'all') return allProcurements
+    return allProcurements.filter((p) => p.status === statusFilter)
+  }, [allProcurements, statusFilter])
+
+  const pagedProcurements = useMemo(
+    () => filteredProcurements.slice(offset, offset + limit),
+    [filteredProcurements, offset, limit],
+  )
 
   const submitDecision = useCallback(
     async (
@@ -194,7 +225,9 @@ export function useLiveProcurements(): LiveProcurementsState {
   )
 
   return {
-    procurements,
+    procurements: pagedProcurements,
+    totalFilteredCount: filteredProcurements.length,
+    statusCounts,
     suppliers,
     comparison,
     comparisonLiters,

@@ -1,8 +1,9 @@
 import { Outlet, useNavigate } from 'react-router-dom'
-import ReadingGuideModal from '../components/ReadingGuideModal'
+import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import { VoiceCommandControl } from '../components/VoiceCommandControl'
 import { useAuth } from '../hooks/useAuthContext'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
+import { getSiteDisplayLabel } from '../utils/siteSelection'
 import MobileBottomNav from './MobileBottomNav'
 import MobileHeader from './MobileHeader'
 
@@ -20,8 +21,6 @@ export default function MobileLayout() {
     setRole,
     environmentSlot,
     setEnvironmentSlot,
-    readingGuideOpen,
-    setReadingGuideOpen,
   } = useWorkspace()
 
   const isLive = !syntheticPreviewMode && Boolean(session)
@@ -53,7 +52,7 @@ export default function MobileLayout() {
               >
                 {sites.map((s) => (
                   <option key={s.id} value={s.id} className="bg-shell-bg text-ink-primary">
-                    {s.name} ({s.mode === 'real' ? 'Real' : 'Simulation'})
+                    {getSiteDisplayLabel(s)}
                   </option>
                 ))}
               </select>
@@ -139,10 +138,9 @@ export default function MobileLayout() {
         <MobileBottomNav />
       </div>
 
-      <ReadingGuideModal
-        open={readingGuideOpen}
-        onClose={() => setReadingGuideOpen(false)}
-      />
+      <div className="w-full sm:max-w-[480px] md:max-w-[560px] mt-sm px-sm sm:px-0 pb-md">
+        <GoogleTechFooter compact />
+      </div>
     </div>
   )
 }

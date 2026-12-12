@@ -1,13 +1,14 @@
 import MaterialIcon from '../components/MaterialIcon'
 import { useAuth } from '../hooks/useAuthContext'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
+import { getSiteDisplayLabel } from '../utils/siteSelection'
 
 export default function MobileHeader() {
   const { session, activeSite, syntheticPreviewMode } = useAuth()
-  const { site, setReadingGuideOpen } = useWorkspace()
+  const { site } = useWorkspace()
 
   const isLive = !syntheticPreviewMode && Boolean(session)
-  const displayName = isLive ? (activeSite?.name ?? 'Loading site…') : site.siteName
+  const displayName = isLive ? getSiteDisplayLabel(activeSite) : site.siteName
   const displayMode = isLive ? (activeSite?.mode ?? 'simulation') : site.mode
   const displayRole = isLive ? (activeSite?.role ?? 'resident') : 'resident'
 
@@ -29,14 +30,6 @@ export default function MobileHeader() {
         </div>
 
         <div className="flex items-center gap-xs shrink-0">
-          <button
-            type="button"
-            onClick={() => setReadingGuideOpen(true)}
-            aria-label="Open reading provenance guide"
-            className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-card-bg border border-card-border text-ink-secondary hover:text-ink-primary cursor-pointer"
-          >
-            <MaterialIcon name="info" className="text-[15px]" />
-          </button>
           <span className="px-sm py-xs rounded-full bg-card-bg border border-card-border font-mono text-mono-sm text-status-cyan uppercase shrink-0">
             {displayRole === 'resident' ? 'READ-ONLY' : 'MANAGER'}
           </span>

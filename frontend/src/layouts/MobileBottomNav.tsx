@@ -22,6 +22,7 @@ export const MOBILE_NAVIGATION: MobileNavItem[] = [
   { label: 'Home', path: '/home', icon: 'home', end: true },
   { label: 'Water', path: '/home/water', icon: 'water_drop' },
   { label: 'Updates', path: '/home/updates', icon: 'notifications' },
+  { label: 'Guide', path: '/home/how-it-works', icon: 'play_circle' },
   { label: 'Profile', path: '/home/profile', icon: 'person' },
 ]
 
@@ -29,7 +30,7 @@ export default function MobileBottomNav() {
   const { t } = useLanguage()
   return (
     <nav
-      className="sticky bottom-0 z-20 bg-sidebar-bg/95 backdrop-blur-xs border-t border-card-border px-sm py-xs grid grid-cols-4 gap-xs"
+      className="sticky bottom-0 z-20 bg-sidebar-bg/95 backdrop-blur-xs border-t border-card-border px-xs py-xs grid grid-cols-5 gap-xs"
       aria-label="Mobile navigation"
     >
       {MOBILE_NAVIGATION.map((item) => (

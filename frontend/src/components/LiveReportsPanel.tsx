@@ -2,16 +2,22 @@ import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { type ReportRangePreset, useLiveReports } from '../hooks/useLiveReports'
 import { humanizeLabel } from '../utils/humanize'
+import { DIGITAL_TWIN_SUBTITLE, getSiteDisplayLabel } from '../utils/siteSelection'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
 import { SavingsSummaryCard } from './SavingsSummaryCard'
 import StatusBadge from './StatusBadge'
+import { WaterProjectionCharts } from './WaterProjectionCharts'
 
-const RANGE_OPTIONS: { id: ReportRangePreset; labelKey: 'repToday' | 'repLast7Days' | 'repLast30Days' | 'repCustomRange' }[] = [
-  { id: 'today', labelKey: 'repToday' },
-  { id: '7d', labelKey: 'repLast7Days' },
-  { id: '30d', labelKey: 'repLast30Days' },
-  { id: 'custom', labelKey: 'repCustomRange' },
+const RANGE_OPTIONS: {
+  id: ReportRangePreset
+  labelKey: 'repToday' | 'repLast7Days' | 'repLast30Days' | 'repCustomRange'
+  plainLabel: string
+}[] = [
+  { id: 'today', labelKey: 'repToday', plainLabel: 'Today' },
+  { id: '7d', labelKey: 'repLast7Days', plainLabel: 'Last 7 Days' },
+  { id: '30d', labelKey: 'repLast30Days', plainLabel: 'Last 30 Days' },
+  { id: 'custom', labelKey: 'repCustomRange', plainLabel: 'Custom Range' },
 ]
 
 export function LiveReportsPanel() {
@@ -19,6 +25,8 @@ export function LiveReportsPanel() {
   const { t } = useLanguage()
   const {
     report,
+    siteState,
+    forecast,
     suppliers,
     isLoading,
     error,
@@ -36,28 +44,37 @@ export function LiveReportsPanel() {
     return null
   }
 
+  const activeRangeLabel =
+    RANGE_OPTIONS.find((opt) => opt.id === range)?.plainLabel ?? 'Selected Period'
+
   return (
     <section
       aria-label="Live Site Reports"
-      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-slate-900">
-              {t('liveReport')} — {activeSite.name}
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-bold text-slate-900">
+              {t('liveReport')} — {getSiteDisplayLabel(activeSite)}
             </h2>
             <StatusBadge
               status={activeSite.mode === 'real' ? 'normal' : 'simulated'}
-              label={activeSite.mode === 'real' ? 'Real Site' : 'Simulation Site'}
+              label={
+                activeSite.mode === 'real'
+                  ? 'Live Physical Prototype'
+                  : 'Lab-Tested Simulation'
+              }
             />
             <StatusBadge
               status={activeSite.role === 'manager' ? 'info' : 'muted'}
-              label={activeSite.role === 'manager' ? 'Manager' : 'Resident'}
+              label={activeSite.role === 'manager' ? 'Manager' : 'Resident (Read-Only)'}
             />
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Live backend aggregates · Timestamps in Asia/Karachi PKT
+            {activeSite.mode === 'simulation'
+              ? DIGITAL_TWIN_SUBTITLE
+              : 'Live backend aggregates · Timestamps in Asia/Karachi (PKT)'}
           </p>
         </div>
 
@@ -67,7 +84,7 @@ export function LiveReportsPanel() {
               key={opt.id}
               type="button"
               onClick={() => setRange(opt.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 range === opt.id
                   ? 'bg-slate-900 text-white'
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -104,10 +121,10 @@ export function LiveReportsPanel() {
 
       {isLoading && (
         <div className="mt-4 grid gap-3 sm:grid-cols-4" aria-busy="true">
-          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
-          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
-          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
-          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
         </div>
       )}
 
@@ -119,7 +136,7 @@ export function LiveReportsPanel() {
           <span>{error}</span>
           {errorStatus === 401 ? (
             <AppButton variant="primary" onClick={() => void signOut()}>
-              Sign in again
+              Sign In Again
             </AppButton>
           ) : (
             <AppButton variant="secondary" onClick={retry}>
@@ -136,8 +153,20 @@ export function LiveReportsPanel() {
       )}
 
       {!isLoading && !error && report && (
-        <div className="mt-4 space-y-4">
-          <SavingsSummaryCard report={report} suppliers={suppliers} />
+        <div className="mt-5 space-y-6">
+          <SavingsSummaryCard
+            report={report}
+            suppliers={suppliers}
+            windowLabel={activeRangeLabel}
+          />
+
+          {/* Past, Current & Future Water Projection Visual Charts */}
+          <WaterProjectionCharts
+            report={report}
+            siteState={siteState}
+            forecast={forecast}
+            rangeLabel={activeRangeLabel}
+          />
 
           <p className="text-xs text-slate-500">
             Period: {formatPktTime(report.period_start)} –{' '}
@@ -147,7 +176,7 @@ export function LiveReportsPanel() {
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
               <p className="text-xs font-medium text-slate-500">{t('freshConsumption')}</p>
-              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+              <p className="mt-1 font-sans text-lg font-bold text-slate-900 tabular-nums">
                 {report.fresh_consumption_liters !== null
                   ? `${Number(report.fresh_consumption_liters).toLocaleString('en-US')} L`
                   : t('unavailable')}
@@ -155,7 +184,7 @@ export function LiveReportsPanel() {
             </div>
             <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
               <p className="text-xs font-medium text-slate-500">{t('verifiedRecovered')}</p>
-              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+              <p className="mt-1 font-sans text-lg font-bold text-slate-900 tabular-nums">
                 {Number(report.verified_recovered_liters).toLocaleString('en-US')} L
               </p>
               <p className="mt-0.5 text-xs text-slate-500">
@@ -164,14 +193,15 @@ export function LiveReportsPanel() {
             </div>
             <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
               <p className="text-xs font-medium text-slate-500">Incidents</p>
-              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+              <p className="mt-1 font-sans text-lg font-bold text-slate-900 tabular-nums">
                 {report.open_incidents} Open · {report.resolved_incidents} Resolved
               </p>
             </div>
             <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
               <p className="text-xs font-medium text-slate-500">{t('approvedProcurements')}</p>
-              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
-                {report.procurements_approved_count} ({Number(report.procurements_approved_liters).toLocaleString('en-US')} L)
+              <p className="mt-1 font-sans text-lg font-bold text-slate-900 tabular-nums">
+                {report.procurements_approved_count} (
+                {Number(report.procurements_approved_liters).toLocaleString('en-US')} L)
               </p>
               <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
                 Est. PKR {Number(report.procurements_estimated_pkr).toLocaleString('en-US')}
@@ -179,11 +209,11 @@ export function LiveReportsPanel() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs text-slate-700">
+          <div className="rounded-xl border border-slate-200/70 bg-slate-50 px-4 py-3 text-xs text-slate-700">
             <span className="font-semibold text-slate-900">{t('dataProvenance')}:</span>{' '}
-            Sensor readings: {report.data_provenance.sensor_readings} · Manual
-            readings: {report.data_provenance.manual_readings} · Simulated
-            readings: {report.data_provenance.simulated_readings}
+            Sensor readings: {report.data_provenance.sensor_readings} · Manual readings:{' '}
+            {report.data_provenance.manual_readings} · Simulated readings:{' '}
+            {report.data_provenance.simulated_readings}
           </div>
         </div>
       )}

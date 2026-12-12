@@ -8,6 +8,7 @@ import {
   useLiveRecoveryAndSim,
 } from '../hooks/useLiveRecoveryAndSim'
 import { humanizeLabel, humanizeRecord } from '../utils/humanize'
+import { DIGITAL_TWIN_SUBTITLE, getSiteDisplayLabel } from '../utils/siteSelection'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
 import { CircularFlowBanner } from './CircularFlowBanner'
@@ -173,18 +174,22 @@ export function LiveRecoveryAndSimPanel() {
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-bold text-slate-900">
               {t('liveRecovery')}
-              {activeSite?.mode === 'simulation' ? ' & Simulation' : ''} — {activeSite?.name ?? ''}
+              {activeSite ? ` — ${getSiteDisplayLabel(activeSite)}` : ''}
             </h2>
             {activeSite && (
               <StatusBadge
                 status={activeSite.mode === 'real' ? 'normal' : 'simulated'}
-                label={activeSite.mode === 'real' ? 'Real Site' : 'Simulation Site'}
+                label={
+                  activeSite.mode === 'real'
+                    ? 'Live Physical Prototype'
+                    : 'Lab-Tested Simulation'
+                }
               />
             )}
           </div>
           <p className="mt-1 text-xs text-slate-500">
             {activeSite?.mode === 'simulation'
-              ? 'Simulated events are strictly isolated from physical hardware · Asia/Karachi (PKT)'
+              ? DIGITAL_TWIN_SUBTITLE
               : 'Live greywater recovery verification · Simulation controls disabled on physical hardware'}
           </p>
         </div>

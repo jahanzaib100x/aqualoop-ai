@@ -6,6 +6,7 @@ import {
   useLiveProcurements,
 } from '../hooks/useLiveProcurements'
 import { humanizeLabel } from '../utils/humanize'
+import { DIGITAL_TWIN_SUBTITLE } from '../utils/siteSelection'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
 import { ManagerAccessOnlyCard } from './ManagerAccessOnlyCard'
@@ -19,11 +20,21 @@ function formatLiters(liters: number): string {
   return `${Number(liters).toLocaleString('en-US')} L`
 }
 
+const STATUS_TABS: { key: ProcurementStatusFilter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'draft', label: 'Pending Approval' },
+  { key: 'approved', label: 'Approved' },
+  { key: 'rejected', label: 'Rejected' },
+  { key: 'superseded', label: 'Replaced' },
+]
+
 export function LiveProcurementsPanel() {
   const { activeSite, syntheticPreviewMode, signOut } = useAuth()
   const { t } = useLanguage()
   const {
     procurements,
+    totalFilteredCount,
+    statusCounts,
     suppliers,
     comparison,
     comparisonLiters,
@@ -67,8 +78,15 @@ export function LiveProcurementsPanel() {
   const selectedProcurement = procurements[effectiveIndex] ?? null
 
   const hasPrevPage = offset > 0
-  const hasNextPage = procurements.length >= limit
+  const hasNextPage = offset + procurements.length < totalFilteredCount
   const showPagination = hasPrevPage || hasNextPage
+
+  const handleTabChange = (nextStatus: ProcurementStatusFilter) => {
+    setStatusFilter(nextStatus)
+    setSelectedId(null)
+    setPendingDecision(null)
+    clearFeedback()
+  }
 
   const handleConfirmDecision = async () => {
     if (!selectedProcurement || !pendingDecision) return
@@ -82,6 +100,9 @@ export function LiveProcurementsPanel() {
       setPendingDecision(null)
     }
   }
+
+  const activeTabLabel =
+    STATUS_TABS.find((tab) => tab.key === statusFilter)?.label ?? 'Selected'
 
   return (
     <section
@@ -97,42 +118,67 @@ export function LiveProcurementsPanel() {
             {activeSite && (
               <StatusBadge
                 status={activeSite.mode === 'real' ? 'normal' : 'simulated'}
-                label={activeSite.mode === 'real' ? 'Real Site' : 'Simulation Site'}
+                label={
+                  activeSite.mode === 'real'
+                    ? 'Live Physical Prototype'
+                    : 'Lab-Tested Simulation'
+                }
               />
             )}
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Manager approvals record purchase intent only (no automatic external ordering) · Asia/Karachi (PKT)
+            {activeSite?.mode === 'simulation'
+              ? DIGITAL_TWIN_SUBTITLE
+              : 'Manager approvals record purchase intent only (no automatic external ordering) · Asia/Karachi (PKT)'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            ['all', 'draft', 'approved', 'rejected', 'superseded'] as ProcurementStatusFilter[]
-          ).map((status) => (
+        <AppButton variant="secondary" onClick={retry}>
+          Refresh
+        </AppButton>
+      </div>
+
+      {/* Status Filter Tabs with Accurate Live Counts */}
+      <div
+        role="tablist"
+        aria-label="Filter tanker requests by status"
+        className="mt-4 flex flex-wrap items-center gap-2"
+      >
+        {STATUS_TABS.map((tab) => {
+          const isActive = statusFilter === tab.key
+          const count = statusCounts[tab.key]
+          return (
             <button
-              key={status}
+              key={tab.key}
               type="button"
-              onClick={() => {
-                setStatusFilter(status)
-                clearFeedback()
-              }}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                statusFilter === status
-                  ? 'bg-slate-900 text-white'
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => handleTabChange(tab.key)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                isActive
+                  ? 'bg-slate-900 text-white shadow-2xs'
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
-              {status === 'all' ? 'All' : humanizeLabel(status)}
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                  isActive
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {count}
+              </span>
             </button>
-          ))}
-        </div>
+          )
+        })}
       </div>
 
       {isLoading && (
         <div className="mt-5 space-y-3" aria-busy="true">
-          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
-          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
         </div>
       )}
 
@@ -154,9 +200,268 @@ export function LiveProcurementsPanel() {
         </div>
       )}
 
+      {/* Primary Filtered Tanker Order Requests Queue (immediately below filter tabs) */}
+      {!isLoading && !error && (
+        <div className="mt-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-900">
+              {statusFilter === 'all'
+                ? `All Tanker Requests (${totalFilteredCount})`
+                : `${activeTabLabel} Requests (${totalFilteredCount})`}
+            </h3>
+          </div>
+
+          {procurements.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center">
+              <p className="text-sm font-semibold text-slate-700">
+                {statusFilter === 'all'
+                  ? 'No tanker order requests yet.'
+                  : `No ${activeTabLabel.toLowerCase()} tanker requests.`}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {statusFilter === 'all'
+                  ? 'When water reserves drop below threshold, AI Operations can draft a supplier request for manager approval.'
+                  : 'Switch to another status tab above to view requests in other states.'}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+              {/* Request Detail Hero Card */}
+              {selectedProcurement && (
+                <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6 space-y-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Tanker Request #{offset + effectiveIndex + 1}
+                      </p>
+                      <h4 className="mt-0.5 text-lg font-bold text-slate-900">
+                        {selectedProcurement.supplier_name ?? 'Tanker Supplier'}
+                      </h4>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge
+                        status={
+                          selectedProcurement.arrival_feasibility === 'feasible'
+                            ? 'normal'
+                            : selectedProcurement.arrival_feasibility === 'too_late'
+                              ? 'critical'
+                              : 'muted'
+                        }
+                        label={humanizeLabel(selectedProcurement.arrival_feasibility)}
+                      />
+                      <StatusBadge
+                        status={
+                          selectedProcurement.status === 'approved'
+                            ? 'normal'
+                            : selectedProcurement.status === 'rejected'
+                              ? 'critical'
+                              : selectedProcurement.status === 'draft'
+                                ? 'warning'
+                                : 'muted'
+                        }
+                        label={humanizeLabel(selectedProcurement.status)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Key Numbers */}
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                      <p className="text-xs text-slate-500">Order Volume</p>
+                      <p className="mt-1 font-sans text-lg font-bold text-slate-900 tabular-nums">
+                        {formatLiters(selectedProcurement.liters)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                      <p className="text-xs text-slate-500">Estimated Cost</p>
+                      <p className="mt-1 font-sans text-lg font-bold text-slate-900 tabular-nums">
+                        {formatPkr(selectedProcurement.estimated_cost_pkr)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                      <p className="text-xs text-slate-500">Projected Shortfall</p>
+                      <p className="mt-1 font-sans text-lg font-bold text-slate-900 tabular-nums">
+                        {formatLiters(selectedProcurement.shortfall_snapshot_liters)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {selectedProcurement.rationale && (
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Recommendation Rationale
+                      </p>
+                      <p className="mt-1.5 text-sm leading-relaxed text-slate-800">
+                        {selectedProcurement.rationale}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <span>Created: {formatPktTime(selectedProcurement.created_at)}</span>
+                    {selectedProcurement.approved_at && (
+                      <span>Decision: {formatPktTime(selectedProcurement.approved_at)}</span>
+                    )}
+                  </div>
+
+                  {selectedProcurement.decision_note && (
+                    <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-700">
+                      <span className="font-semibold text-slate-900">Manager Note: </span>
+                      {selectedProcurement.decision_note}
+                    </div>
+                  )}
+
+                  {decisionSuccess && (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                      {decisionSuccess}
+                    </div>
+                  )}
+                  {decisionError && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                      {decisionError}
+                    </div>
+                  )}
+
+                  {selectedProcurement.status === 'draft' && (
+                    <div className="border-t border-slate-200 pt-4">
+                      <label className="block text-sm font-semibold text-slate-800">
+                        Manager Decision Note (Optional)
+                        <textarea
+                          rows={2}
+                          value={decisionNote}
+                          onChange={(e) => setDecisionNote(e.target.value)}
+                          placeholder="Add an approval or rejection note..."
+                          className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                        />
+                      </label>
+
+                      {!pendingDecision ? (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <AppButton
+                            variant="primary"
+                            disabled={deciding}
+                            onClick={() => setPendingDecision('approve')}
+                          >
+                            Approve Request
+                          </AppButton>
+                          <AppButton
+                            variant="secondary"
+                            disabled={deciding}
+                            onClick={() => setPendingDecision('reject')}
+                          >
+                            Reject Request
+                          </AppButton>
+                        </div>
+                      ) : (
+                        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                          <span className="text-sm font-medium text-amber-950">
+                            Confirm {pendingDecision === 'approve' ? 'approving' : 'rejecting'} this
+                            tanker request?
+                          </span>
+                          <AppButton
+                            variant="primary"
+                            disabled={deciding}
+                            onClick={() => void handleConfirmDecision()}
+                          >
+                            {deciding
+                              ? 'Submitting…'
+                              : pendingDecision === 'approve'
+                                ? 'Confirm Approval'
+                                : 'Confirm Rejection'}
+                          </AppButton>
+                          <AppButton
+                            variant="secondary"
+                            disabled={deciding}
+                            onClick={() => setPendingDecision(null)}
+                          >
+                            Cancel
+                          </AppButton>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Filtered Request List */}
+              <div className="lg:col-span-5 space-y-2.5">
+                {procurements.map((proc, idx) => {
+                  const isSelected = selectedProcurement?.id === proc.id
+                  return (
+                    <button
+                      key={proc.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(proc.id)
+                        setPendingDecision(null)
+                        clearFeedback()
+                      }}
+                      className={`w-full rounded-xl border p-4 text-left transition cursor-pointer ${
+                        isSelected
+                          ? 'border-indigo-600 bg-indigo-50/70 shadow-2xs'
+                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-slate-900">
+                            {proc.supplier_name ?? `Tanker Request #${offset + idx + 1}`}
+                          </p>
+                          <p className="mt-0.5 text-sm font-semibold text-slate-700 tabular-nums">
+                            {formatLiters(proc.liters)} · {formatPkr(proc.estimated_cost_pkr)}
+                          </p>
+                        </div>
+                        <StatusBadge
+                          status={
+                            proc.status === 'approved'
+                              ? 'normal'
+                              : proc.status === 'rejected'
+                                ? 'critical'
+                                : proc.status === 'draft'
+                                  ? 'warning'
+                                  : 'muted'
+                          }
+                          label={humanizeLabel(proc.status)}
+                        />
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                        <span>{formatPktTime(proc.created_at)}</span>
+                        <span>{humanizeLabel(proc.arrival_feasibility)}</span>
+                      </div>
+                    </button>
+                  )
+                })}
+
+                {showPagination && (
+                  <div className="flex items-center justify-between pt-2">
+                    <AppButton
+                      variant="secondary"
+                      disabled={!hasPrevPage}
+                      onClick={() => setOffset(Math.max(0, offset - limit))}
+                    >
+                      Previous
+                    </AppButton>
+                    <span className="text-xs text-slate-500">
+                      Showing {offset + 1}–{offset + procurements.length} of {totalFilteredCount}
+                    </span>
+                    <AppButton
+                      variant="secondary"
+                      disabled={!hasNextPage}
+                      onClick={() => setOffset(offset + limit)}
+                    >
+                      Next
+                    </AppButton>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Ranked Tanker Comparison for Projected Shortfall */}
       {!isLoading && !error && comparison.length > 0 && (
-        <div className="mt-5 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 sm:p-5">
+        <div className="mt-6 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-slate-900">
@@ -197,7 +502,7 @@ export function LiveProcurementsPanel() {
 
                 <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-100 pt-3">
                   <div>
-                    <p className="text-lg font-extrabold text-slate-950 tabular-nums">
+                    <p className="font-sans text-lg font-bold text-slate-950 tabular-nums">
                       {formatPkr(opt.estimated_cost_pkr)}
                     </p>
                     <p className="text-xs text-slate-600">
@@ -233,7 +538,7 @@ export function LiveProcurementsPanel() {
                   <span className="text-sm font-bold text-slate-900">{sup.name}</span>
                   {sup.is_fictional && <StatusBadge status="muted" label="Demo" />}
                 </div>
-                <p className="mt-2 text-base font-bold text-slate-900 tabular-nums">
+                <p className="mt-2 font-sans text-base font-bold text-slate-900 tabular-nums">
                   PKR {sup.price_pkr_per_liter}/L
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
@@ -248,257 +553,6 @@ export function LiveProcurementsPanel() {
           </div>
         </div>
       )}
-
-      {/* Procurement Requests Queue */}
-      <div className="mt-6">
-        <h3 className="mb-3 text-sm font-bold text-slate-900">
-          Tanker Order Requests ({procurements.length})
-        </h3>
-
-        {!isLoading && !error && procurements.length === 0 && (
-          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
-            <p className="text-sm font-medium text-slate-700">
-              No tanker order requests found for the selected filter.
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              When water reserves run low, AI Operations can draft a supplier request for manager approval.
-            </p>
-          </div>
-        )}
-
-        {!isLoading && !error && procurements.length > 0 && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-            {/* Request Detail Hero Card (~67% desktop, top on mobile) */}
-            {selectedProcurement && (
-              <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6 space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Tanker Request #{offset + effectiveIndex + 1}
-                    </p>
-                    <h4 className="mt-0.5 text-lg font-bold text-slate-900">
-                      {selectedProcurement.supplier_name ?? 'Tanker Supplier'}
-                    </h4>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <StatusBadge
-                      status={
-                        selectedProcurement.arrival_feasibility === 'feasible'
-                          ? 'normal'
-                          : selectedProcurement.arrival_feasibility === 'too_late'
-                            ? 'critical'
-                            : 'muted'
-                      }
-                      label={humanizeLabel(selectedProcurement.arrival_feasibility)}
-                    />
-                    <StatusBadge
-                      status={
-                        selectedProcurement.status === 'approved'
-                          ? 'normal'
-                          : selectedProcurement.status === 'rejected'
-                            ? 'critical'
-                            : selectedProcurement.status === 'draft'
-                              ? 'warning'
-                              : 'muted'
-                      }
-                      label={humanizeLabel(selectedProcurement.status)}
-                    />
-                  </div>
-                </div>
-
-                {/* Key Numbers */}
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                    <p className="text-xs text-slate-500">Order Volume</p>
-                    <p className="mt-1 text-lg font-extrabold text-slate-900 tabular-nums">
-                      {formatLiters(selectedProcurement.liters)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                    <p className="text-xs text-slate-500">Estimated Cost</p>
-                    <p className="mt-1 text-lg font-extrabold text-slate-900 tabular-nums">
-                      {formatPkr(selectedProcurement.estimated_cost_pkr)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                    <p className="text-xs text-slate-500">Projected Shortfall</p>
-                    <p className="mt-1 text-lg font-extrabold text-slate-900 tabular-nums">
-                      {formatLiters(selectedProcurement.shortfall_snapshot_liters)}
-                    </p>
-                  </div>
-                </div>
-
-                {selectedProcurement.rationale && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      Recommendation Rationale
-                    </p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-800">
-                      {selectedProcurement.rationale}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                  <span>Created: {formatPktTime(selectedProcurement.created_at)}</span>
-                  {selectedProcurement.approved_at && (
-                    <span>Decision: {formatPktTime(selectedProcurement.approved_at)}</span>
-                  )}
-                </div>
-
-                {selectedProcurement.decision_note && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-700">
-                    <span className="font-semibold text-slate-900">Manager Note: </span>
-                    {selectedProcurement.decision_note}
-                  </div>
-                )}
-
-                {decisionSuccess && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                    {decisionSuccess}
-                  </div>
-                )}
-                {decisionError && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                    {decisionError}
-                  </div>
-                )}
-
-                {selectedProcurement.status === 'draft' && (
-                  <div className="border-t border-slate-200 pt-4">
-                    <label className="block text-sm font-semibold text-slate-800">
-                      Manager Decision Note (Optional)
-                      <textarea
-                        rows={2}
-                        value={decisionNote}
-                        onChange={(e) => setDecisionNote(e.target.value)}
-                        placeholder="Add an approval or rejection note..."
-                        className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
-                      />
-                    </label>
-
-                    {!pendingDecision ? (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <AppButton
-                          variant="primary"
-                          disabled={deciding}
-                          onClick={() => setPendingDecision('approve')}
-                        >
-                          Approve Request
-                        </AppButton>
-                        <AppButton
-                          variant="secondary"
-                          disabled={deciding}
-                          onClick={() => setPendingDecision('reject')}
-                        >
-                          Reject Request
-                        </AppButton>
-                      </div>
-                    ) : (
-                      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
-                        <span className="text-sm font-medium text-amber-950">
-                          Confirm {pendingDecision === 'approve' ? 'approving' : 'rejecting'} this
-                          tanker request?
-                        </span>
-                        <AppButton
-                          variant="primary"
-                          disabled={deciding}
-                          onClick={() => void handleConfirmDecision()}
-                        >
-                          {deciding
-                            ? 'Submitting…'
-                            : pendingDecision === 'approve'
-                              ? 'Confirm Approval'
-                              : 'Confirm Rejection'}
-                        </AppButton>
-                        <AppButton
-                          variant="secondary"
-                          disabled={deciding}
-                          onClick={() => setPendingDecision(null)}
-                        >
-                          Cancel
-                        </AppButton>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Compact Request List Sidebar */}
-            <div className="lg:col-span-5 space-y-2.5">
-              {procurements.map((proc, idx) => {
-                const isSelected = selectedProcurement?.id === proc.id
-                return (
-                  <button
-                    key={proc.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(proc.id)
-                      setPendingDecision(null)
-                      clearFeedback()
-                    }}
-                    className={`w-full rounded-xl border p-4 text-left transition cursor-pointer ${
-                      isSelected
-                        ? 'border-indigo-600 bg-indigo-50/70 shadow-2xs'
-                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-slate-900">
-                          {proc.supplier_name ?? `Tanker Request #${offset + idx + 1}`}
-                        </p>
-                        <p className="mt-0.5 text-sm font-semibold text-slate-700 tabular-nums">
-                          {formatLiters(proc.liters)} · {formatPkr(proc.estimated_cost_pkr)}
-                        </p>
-                      </div>
-                      <StatusBadge
-                        status={
-                          proc.status === 'approved'
-                            ? 'normal'
-                            : proc.status === 'rejected'
-                              ? 'critical'
-                              : proc.status === 'draft'
-                                ? 'warning'
-                                : 'muted'
-                        }
-                        label={humanizeLabel(proc.status)}
-                      />
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                      <span>{formatPktTime(proc.created_at)}</span>
-                      <span>{humanizeLabel(proc.arrival_feasibility)}</span>
-                    </div>
-                  </button>
-                )
-              })}
-
-              {showPagination && (
-                <div className="flex items-center justify-between pt-2">
-                  <AppButton
-                    variant="secondary"
-                    disabled={!hasPrevPage}
-                    onClick={() => setOffset(Math.max(0, offset - limit))}
-                  >
-                    Previous
-                  </AppButton>
-                  <span className="text-xs text-slate-500">
-                    Showing {offset + 1}–{offset + procurements.length}
-                  </span>
-                  <AppButton
-                    variant="secondary"
-                    disabled={!hasNextPage}
-                    onClick={() => setOffset(offset + limit)}
-                  >
-                    Next
-                  </AppButton>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
     </section>
   )
 }

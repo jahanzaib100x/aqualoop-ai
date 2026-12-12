@@ -5,6 +5,7 @@ import { useLanguage } from '../hooks/useLanguageContext'
 import { useLiveDashboardData } from '../hooks/useLiveDashboardData'
 import type { DeviceOut, PumpStateOut } from '../types/api'
 import { humanizeLabel } from '../utils/humanize'
+import { DIGITAL_TWIN_SUBTITLE, getSiteDisplayLabel } from '../utils/siteSelection'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
 import { CircularFlowBanner } from './CircularFlowBanner'
@@ -54,9 +55,7 @@ function describePumpSafety(pump: PumpStateOut): {
 export function LiveDashboardPanel() {
   const navigate = useNavigate()
   const {
-    sites,
     activeSite,
-    setActiveSiteId,
     syntheticPreviewMode,
     signOut,
     refreshSites,
@@ -118,7 +117,7 @@ export function LiveDashboardPanel() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-bold text-slate-900">
-              {activeSite ? activeSite.name : 'No Site Selected'}
+              {activeSite ? getSiteDisplayLabel(activeSite) : 'No Site Selected'}
             </h2>
             {activeSite && (
               <>
@@ -126,8 +125,8 @@ export function LiveDashboardPanel() {
                   status={activeSite.mode === 'real' ? 'normal' : 'simulated'}
                   label={
                     activeSite.mode === 'real'
-                      ? 'Physical Prototype (Real)'
-                      : 'Digital Twin (Simulation)'
+                      ? 'Live Physical Prototype'
+                      : 'Lab-Tested Simulation'
                   }
                 />
                 <StatusBadge
@@ -138,27 +137,15 @@ export function LiveDashboardPanel() {
             )}
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            {t('liveDashboardTitle')} · Auto-refreshes every 15s
+            {activeSite?.mode === 'simulation'
+              ? DIGITAL_TWIN_SUBTITLE
+              : `${t('liveDashboardTitle')} · Auto-refreshes every 15s`}
             {lastSyncedAt ? ` · Last synced: ${formatPktTime(lastSyncedAt)}` : ''}
             {isRefreshing ? ' · Syncing…' : ''}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {sites.length > 0 && (
-            <select
-              aria-label="Select site"
-              value={activeSite?.id ?? ''}
-              onChange={(e) => setActiveSiteId(e.target.value)}
-              className="max-w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-            >
-              {sites.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.mode === 'real' ? 'Real' : 'Simulation'} · {humanizeLabel(s.role)})
-                </option>
-              ))}
-            </select>
-          )}
           <AppButton variant="secondary" onClick={handleRefreshAll}>
             {isRefreshing ? 'Refreshing…' : 'Refresh Data'}
           </AppButton>

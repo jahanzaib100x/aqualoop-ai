@@ -11,6 +11,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import { ApiRequestError, fetchUserSites } from '../services/apiClient'
 import { isSupabaseConfigured, supabase } from '../services/supabaseClient'
 import type { SitesListResponse } from '../types/api'
+import { selectPrimarySites } from '../utils/siteSelection'
 
 type SiteSummary = SitesListResponse['sites'][number]
 
@@ -48,14 +49,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadSites = useCallback(async (accessToken: string) => {
     try {
       const res = await fetchUserSites(accessToken)
-      setSites(res.sites)
+      const primarySites = selectPrimarySites(res.sites)
+      setSites(primarySites)
       const preferredDefault =
-        res.sites.find((s) => s.name === 'AquaLoop Digital Twin') ||
-        res.sites.find((s) => s.name === 'AquaLoop Physical Prototype') ||
-        res.sites.find((s) => s.mode === 'simulation') ||
-        res.sites[0]
+        primarySites.find((s) => s.mode === 'simulation') ||
+        primarySites.find((s) => s.mode === 'real') ||
+        primarySites[0]
       setActiveSiteId((prev) =>
-        prev && res.sites.some((s) => s.id === prev) ? prev : preferredDefault?.id || null,
+        prev && primarySites.some((s) => s.id === prev) ? prev : preferredDefault?.id || null,
       )
       setAuthError(null)
     } catch (err) {

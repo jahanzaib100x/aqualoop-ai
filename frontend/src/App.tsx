@@ -18,6 +18,7 @@ const IncidentsPage = lazy(() => import('./pages/desktop/IncidentsPage'))
 const CircularRecoveryPage = lazy(() => import('./pages/desktop/CircularRecoveryPage'))
 const ReportsPage = lazy(() => import('./pages/desktop/ReportsPage'))
 const SettingsPage = lazy(() => import('./pages/desktop/SettingsPage'))
+const HowItWorksPage = lazy(() => import('./pages/desktop/HowItWorksPage'))
 
 // Lazy-loaded Mobile Resident Screens (AquaLoop Home)
 const MobileHomePage = lazy(() => import('./pages/mobile/MobileHomePage'))
@@ -55,6 +56,7 @@ export default function App() {
                 <Route index element={<MobileHomePage />} />
                 <Route path="water" element={<MobileWaterPage />} />
                 <Route path="updates" element={<MobileUpdatesPage />} />
+                <Route path="how-it-works" element={<HowItWorksPage />} />
                 <Route path="profile" element={<MobileProfilePage />} />
               </Route>
               <Route path="/mobile" element={<Navigate to="/home" replace />} />
@@ -83,6 +85,7 @@ export default function App() {
                 <Route path="/incidents" element={<IncidentsPage />} />
                 <Route path="/circular-recovery" element={<CircularRecoveryPage />} />
                 <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/how-it-works" element={<HowItWorksPage />} />
                 <Route
                   path="/settings"
                   element={

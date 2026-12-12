@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AppButton from '../components/AppButton'
+import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import MaterialIcon from '../components/MaterialIcon'
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
@@ -56,7 +57,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-canvas-bg flex items-center justify-center p-md">
+    <div className="min-h-screen w-full bg-canvas-bg flex flex-col items-center justify-center gap-lg p-md">
       <div className="w-full max-w-[440px] rounded-xl bg-shell-bg border border-card-border-strong p-lg flex flex-col gap-lg">
         <header className="flex items-center justify-between gap-md">
           <div className="flex items-center gap-md">
@@ -183,6 +184,10 @@ export default function LoginPage() {
             Offline preview uses hardcoded fixtures only and does not connect to the live API or hardware. Sign in above for live production operations.
           </p>
         </div>
+      </div>
+
+      <div className="w-full max-w-[680px]">
+        <GoogleTechFooter compact />
       </div>
     </div>
   )

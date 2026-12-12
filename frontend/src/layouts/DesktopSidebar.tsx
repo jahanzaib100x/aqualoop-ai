@@ -50,6 +50,7 @@ export const DESKTOP_NAVIGATION: DesktopNavItem[] = [
     icon: 'recycling',
   },
   { label: 'Reports', breadcrumb: 'Reports', path: '/reports', icon: 'bar_chart' },
+  { label: 'How It Works', breadcrumb: 'How It Works', path: '/how-it-works', icon: 'hub' },
   {
     label: 'Settings',
     breadcrumb: 'Settings',
