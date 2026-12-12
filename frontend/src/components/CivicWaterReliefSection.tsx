@@ -504,257 +504,179 @@ export function CivicWaterReliefSection({
     <>
       <section
         aria-label="Civic Grid Relief and Clean Water Pledge"
-        className="relative overflow-hidden rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-[#0B1237] via-[#101948] to-[#0D153C] p-4 sm:p-6 text-white shadow-lg"
+        className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0D1438] p-4 sm:p-6 text-white shadow-sm"
       >
-        {/* Subtle ambient glows */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-20 top-0 h-56 w-56 rounded-full bg-cyan-400/10 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 bottom-0 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl"
-        />
-
         {/* Section Header */}
-        <header className="relative z-10 flex flex-col md:flex-row md:items-end md:justify-between gap-3 border-b border-white/10 pb-4">
+        <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 border-b border-white/10 pb-4">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/35 bg-cyan-500/15 px-3 py-0.5 font-sans text-xs font-medium text-cyan-200">
-                <MaterialIcon name="volunteer_activism" className="text-[14px]" />
-                Civic Impact &amp; Municipal Grid Relief
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 font-mono text-[11px] font-medium text-amber-200">
-                <MaterialIcon name="info" className="text-[13px]" />
-                Partner Pledge Model (Illustrative)
-              </span>
-            </div>
-            <h2 className="mt-2 font-headline text-xl sm:text-2xl font-bold text-white">
+            <p className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-cyan-200/85">
+              <MaterialIcon name="volunteer_activism" className="text-[14px] text-cyan-300" />
+              <span>Civic Impact &amp; Municipal Grid Relief</span>
+            </p>
+            <h2 className="mt-1.5 font-headline text-xl sm:text-2xl font-bold text-white">
               Civic Grid Relief &amp; Clean Water Pledge
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+            <p className="mt-1 text-xs sm:text-sm text-slate-300/90 max-w-3xl leading-relaxed">
               Translate <strong className="font-semibold text-white">{siteTitle}</strong>’s{' '}
               <span className="text-cyan-200 font-medium">{activePresetLabel}</span> greywater
-              recovery into municipal WASA relief documentation and an illustrative Pakistani
-              clean-water NGO civic pledge.
+              recovery into municipal WASA documentation and an illustrative Pakistani clean-water
+              NGO pledge.
             </p>
           </div>
-          <div className="shrink-0 rounded-xl border border-white/10 bg-slate-950/45 px-3.5 py-2 text-xs text-slate-300">
-            <span className="block font-mono text-[10px] uppercase tracking-wider text-cyan-300">
-              Synced Horizon
+          <div className="shrink-0 rounded-xl border border-white/8 bg-white/[0.03] px-3.5 py-2 text-xs text-slate-300">
+            <span className="block font-mono text-[10px] uppercase tracking-wider text-slate-400">
+              Synced Horizon · Illustrative
             </span>
-            <span className="font-semibold text-white">
+            <span className="font-semibold text-white tabular-nums">
               {activePresetLabel} · {formatNumber(targetLiters)} L
             </span>
           </div>
         </header>
 
-        {/* Two Main Civic Cards */}
-        <div className="relative z-10 mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Two Balanced Civic Cards */}
+        <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* CARD 1: WASA Aquifer & Sewerage Relief */}
           <div
             ref={wasaSectionRef}
             id="wasa-grid-relief"
-            className={`lg:col-span-5 flex flex-col justify-between gap-4 rounded-2xl border bg-slate-950/55 p-4 sm:p-5 backdrop-blur-sm transition-all duration-300 ${
+            className={`lg:col-span-5 flex flex-col justify-between gap-5 rounded-2xl border bg-slate-950/45 p-4 sm:p-5 transition-colors duration-200 ${
               highlightedCard === 'wasa'
-                ? 'border-cyan-300 ring-2 ring-cyan-400/50 shadow-cyan-500/20 shadow-lg'
-                : 'border-white/15'
+                ? 'border-cyan-300/70 ring-1 ring-cyan-400/40'
+                : 'border-white/10'
             }`}
           >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-cyan-300">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-cyan-300/85">
                     MUNICIPAL UTILITY RELIEF
                   </span>
                   <h3 className="mt-1 text-base sm:text-lg font-bold text-white">
                     WASA Aquifer &amp; Sewerage Relief
                   </h3>
-                  <p className="mt-1 text-xs text-slate-300 leading-relaxed">
-                    Every liter of greywater treated and reused on-site avoids freshwater extraction
-                    from urban borewells and keeps wastewater out of overloaded WASA drainage lines.
+                  <p className="mt-1 text-xs text-slate-300/90 leading-relaxed">
+                    Every liter of greywater treated and reused on-site avoids borewell extraction
+                    and keeps wastewater out of overloaded WASA drainage lines.
                   </p>
                 </div>
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-300/30 bg-cyan-500/15 text-cyan-200">
-                  <MaterialIcon name="account_balance" className="text-[20px]" />
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-500/12 text-cyan-200">
+                  <MaterialIcon name="account_balance" className="text-[19px]" />
                 </span>
               </div>
 
-              {/* Dynamic WASA Metrics */}
+              {/* Dynamic WASA Metrics (Soft, Calm Contrast) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-                <div className="rounded-xl border border-cyan-400/25 bg-gradient-to-r from-cyan-950/60 to-slate-900/70 p-3.5">
+                <div className="rounded-xl border border-white/8 bg-white/[0.03] p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-cyan-200">
+                    <span className="text-xs font-medium text-cyan-200/90">
                       Aquifer Extraction Avoided
                     </span>
-                    <MaterialIcon name="water" className="text-[18px] text-cyan-300" />
+                    <MaterialIcon name="water" className="text-[17px] text-cyan-300/85" />
                   </div>
                   <p className="mt-1.5 font-sans text-2xl font-bold tabular-nums text-white">
                     {formatNumber(animAquiferAvoidedL)}{' '}
-                    <span className="text-sm font-semibold text-cyan-300">L</span>
+                    <span className="text-sm font-semibold text-cyan-300/90">L</span>
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-300">
+                  <p className="mt-1 text-[11px] text-slate-400">
                     Direct groundwater &amp; municipal supply relief ({activePresetLabel})
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-emerald-400/25 bg-gradient-to-r from-emerald-950/55 to-slate-900/70 p-3.5">
+                <div className="rounded-xl border border-white/8 bg-white/[0.03] p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-emerald-200">
+                    <span className="text-xs font-medium text-emerald-200/90">
                       Municipal Sewerage Load Reduced
                     </span>
-                    <MaterialIcon name="waves" className="text-[18px] text-emerald-300" />
+                    <MaterialIcon name="waves" className="text-[17px] text-emerald-300/85" />
                   </div>
                   <p className="mt-1.5 font-sans text-2xl font-bold tabular-nums text-white">
                     {formatNumber(animSewerageReducedL)}{' '}
-                    <span className="text-sm font-semibold text-emerald-300">L</span>
+                    <span className="text-sm font-semibold text-emerald-300/90">L</span>
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-300">
+                  <p className="mt-1 text-[11px] text-slate-400">
                     Greywater diverted from municipal storm &amp; sewer mains
                   </p>
                 </div>
               </div>
 
-              {/* WASA Grid Relief Flow Breakdown Visual */}
+              {/* Calm WASA Grid Relief Flow Breakdown */}
               <div
                 aria-label="WASA Grid Relief Flow Breakdown"
-                className="rounded-xl border border-indigo-300/20 bg-gradient-to-br from-slate-900/85 via-[#0e1942]/80 to-slate-950/85 p-3.5 sm:p-4 space-y-3.5"
+                className="rounded-xl border border-white/8 bg-white/[0.025] p-4 space-y-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <MaterialIcon name="account_tree" className="text-[16px] text-cyan-300" />
-                    <span className="font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-cyan-200">
-                      WASA Grid Relief Flow Breakdown
-                    </span>
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/35 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-200">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
-                    1:1 Dual Offset
+                  <span className="text-xs font-semibold text-slate-100">
+                    Grid Relief Flow Breakdown
+                  </span>
+                  <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                    {formatNumber(animLiters)} L · 1:1 Dual Offset
                   </span>
                 </div>
 
-                {/* Source Flow Node */}
-                <div className="rounded-lg border border-white/10 bg-slate-950/65 px-3 py-2 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-500/25 border border-indigo-300/35 text-sky-200">
-                      <MaterialIcon name="recycling" className="text-[16px]" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-white truncate">
-                        100% Verified Greywater Recovery
-                      </p>
-                      <p className="text-[10px] text-slate-400 truncate">
-                        {formatNumber(dailyBaselineLiters, 1)} L/day baseline · {activePresetLabel}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="font-mono text-xs font-bold text-sky-200 tabular-nums shrink-0">
-                    {formatNumber(animLiters)} L
-                  </span>
-                </div>
-
-                {/* Branch Connector Indicator */}
-                <div className="flex items-center justify-center gap-2 text-[10px] font-mono text-slate-400">
-                  <span className="h-px flex-1 bg-gradient-to-r from-transparent via-cyan-400/40 to-cyan-400/70" />
-                  <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-slate-200">
-                    <MaterialIcon name="call_split" className="text-[12px] text-cyan-300" />
-                    Simultaneous 1:1 Municipal Grid Relief
-                  </span>
-                  <span className="h-px flex-1 bg-gradient-to-l from-transparent via-emerald-400/40 to-emerald-400/70" />
-                </div>
-
-                {/* Dual Styled Progress Bars & Flow Nodes */}
+                {/* Dual Calm Progress Bars */}
                 <div className="space-y-3">
-                  {/* Stream 1: Aquifer Extraction Avoided (Cyan/Blue) */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-cyan-100">
-                        <span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.85)]" />
-                        Aquifer Extraction Avoided
-                      </span>
-                      <span className="font-mono font-semibold text-cyan-200 tabular-nums">
+                      <span className="text-slate-200">Aquifer Extraction Avoided</span>
+                      <span className="font-mono text-cyan-200/90 tabular-nums">
                         100% · {formatNumber(animAquiferAvoidedL)} L
                       </span>
                     </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800/90 p-0.5 ring-1 ring-cyan-400/20">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-400 transition-all duration-700 ease-out"
+                        className="h-full rounded-full bg-gradient-to-r from-sky-500/90 to-cyan-400/90 transition-[width] duration-700 ease-out"
                         style={{ width: targetLiters > 0 ? '100%' : '8%' }}
                       />
                     </div>
-                    <p className="text-[10px] text-slate-400">
-                      Non-potable flushing, cooling &amp; landscape reuse offsets borewell draw 1:1
-                    </p>
                   </div>
 
-                  {/* Stream 2: Municipal Sewerage Load Reduced (Emerald/Teal) */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-emerald-100">
-                        <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
-                        Municipal Sewerage Load Reduced
-                      </span>
-                      <span className="font-mono font-semibold text-emerald-200 tabular-nums">
+                      <span className="text-slate-200">Municipal Sewerage Load Reduced</span>
+                      <span className="font-mono text-emerald-200/90 tabular-nums">
                         100% · {formatNumber(animSewerageReducedL)} L
                       </span>
                     </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800/90 p-0.5 ring-1 ring-emerald-400/20">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 transition-all duration-700 ease-out"
+                        className="h-full rounded-full bg-gradient-to-r from-emerald-500/90 to-teal-400/90 transition-[width] duration-700 ease-out"
                         style={{ width: targetLiters > 0 ? '100%' : '8%' }}
                       />
                     </div>
-                    <p className="text-[10px] text-slate-400">
-                      Greywater stays off congested WASA storm &amp; drainage trunks during peak hours
-                    </p>
                   </div>
                 </div>
 
-                {/* WASA Rawalpindi / CDA Conservation Compliance Highlight Strip */}
-                <div className="rounded-xl border border-cyan-300/25 bg-gradient-to-r from-cyan-950/65 via-indigo-950/65 to-emerald-950/60 px-3 py-2.5 space-y-2">
+                {/* Calm WASA Rawalpindi / CDA Compliance & Helpline Strip */}
+                <div className="border-t border-white/8 pt-3 space-y-2 text-[11px] text-slate-300">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white">
-                      <MaterialIcon name="verified_user" className="text-[15px] text-emerald-300" />
-                      WASA Rawalpindi / CDA Conservation Compliance
+                    <span className="inline-flex items-center gap-1.5 font-medium text-slate-100">
+                      <MaterialIcon name="verified_user" className="text-[14px] text-emerald-300/90" />
+                      WASA Rawalpindi / CDA Conservation Ready
                     </span>
-                    <span className="rounded-full border border-cyan-300/35 bg-cyan-500/15 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
-                      Audit Ready
+                    <span className="font-mono text-[10px] text-slate-400">
+                      {formatNumber(dailyBaselineLiters, 1)} L/day
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-[10px] sm:text-[11px]">
-                    <div className="rounded-lg border border-white/10 bg-slate-950/50 px-2.5 py-1.5">
-                      <span className="block text-slate-400">Reuse Boundary</span>
-                      <span className="font-semibold text-cyan-100">Strictly Non-Potable</span>
-                    </div>
-                    <div className="rounded-lg border border-white/10 bg-slate-950/50 px-2.5 py-1.5">
-                      <span className="block text-slate-400">Tanker CO₂ Offset</span>
-                      <span className="font-semibold text-emerald-200 tabular-nums">
-                        {formatNumber(targetCo2Kg, 1)} kg CO₂
-                      </span>
-                    </div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    Strictly non-potable reuse · {formatNumber(targetCo2Kg, 1)} kg CO₂ diesel tanker
+                    exhaust avoided.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
+                    <span>
+                      Helpline: <strong className="font-mono text-slate-200">1334</strong>
+                    </span>
+                    <span className="font-mono text-cyan-200/85">complaint@wasarwp.gop.pk</span>
                   </div>
                 </div>
-              </div>
-
-              {/* WASA Helpline Info Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-300">
-                <span className="inline-flex items-center gap-1.5">
-                  <MaterialIcon name="support_agent" className="text-[16px] text-cyan-300" />
-                  WASA Rawalpindi Helpline:{' '}
-                  <strong className="font-mono text-white">1334</strong>
-                </span>
-                <span className="font-mono text-[11px] text-cyan-200">
-                  complaint@wasarwp.gop.pk
-                </span>
               </div>
             </div>
 
             {/* WASA Actions */}
-            <div className="flex flex-col gap-2.5 pt-2 border-t border-white/10">
+            <div className="flex flex-col gap-2.5 pt-3 border-t border-white/8">
               <button
                 type="button"
                 onClick={() => setWasaModalOpen(true)}
-                className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-300/50 bg-cyan-500/20 px-4 py-2.5 text-xs sm:text-sm font-semibold text-cyan-50 transition-all hover:bg-cyan-500/30 hover:border-cyan-200/80 cursor-pointer"
+                className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-300/35 bg-cyan-500/15 px-4 py-2.5 text-xs sm:text-sm font-semibold text-cyan-50 shadow-none outline-none transition-colors hover:bg-cyan-500/25 focus:outline-none focus-visible:ring-1 focus-visible:ring-cyan-300/60 cursor-pointer"
               >
                 <MaterialIcon name="description" className="text-[18px] text-cyan-200" />
                 <span>Preview &amp; Download Compliance Report</span>
@@ -764,11 +686,11 @@ export function CivicWaterReliefSection({
                 href={wasaGmailUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-white/15 hover:border-white/35"
+                className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/[0.06] px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-100 shadow-none outline-none transition-colors hover:bg-white/[0.11] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
               >
-                <MaterialIcon name="mail" className="text-[18px] text-sky-300" />
+                <MaterialIcon name="mail" className="text-[18px] text-sky-300/90" />
                 <span>Contact WASA via Gmail</span>
-                <MaterialIcon name="open_in_new" className="text-[14px] text-slate-300" />
+                <MaterialIcon name="open_in_new" className="text-[14px] text-slate-400" />
               </a>
             </div>
           </div>
@@ -777,22 +699,22 @@ export function CivicWaterReliefSection({
           <div
             ref={civicPledgeSectionRef}
             id="civic-water-pledge"
-            className={`lg:col-span-7 flex flex-col justify-between gap-4 rounded-2xl border bg-slate-950/55 p-4 sm:p-5 backdrop-blur-sm transition-all duration-300 ${
+            className={`lg:col-span-7 flex flex-col justify-between gap-4 rounded-2xl border bg-slate-950/45 p-4 sm:p-5 transition-colors duration-200 ${
               highlightedCard === 'pledge'
-                ? 'border-emerald-300 ring-2 ring-emerald-400/50 shadow-emerald-500/20 shadow-lg'
-                : 'border-white/15'
+                ? 'border-emerald-300/70 ring-1 ring-emerald-400/40'
+                : 'border-white/10'
             }`}
           >
             <div className="space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-emerald-300">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-emerald-300/85">
                     TANKER-SAVINGS CIVIC PLEDGE
                   </span>
                   <h3 className="mt-1 text-base sm:text-lg font-bold text-white">
                     Redirect Avoided Tanker Spend to Rural Clean Water
                   </h3>
-                  <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                  <p className="mt-1 text-xs text-slate-300/90 leading-relaxed">
                     Commit an optional share of your building’s avoided private tanker spend (PKR{' '}
                     <span className="font-semibold text-white tabular-nums">
                       {formatNumber(targetSavingsPkr)}
@@ -800,17 +722,17 @@ export function CivicWaterReliefSection({
                     over {activePresetLabel}) to trusted Pakistani clean-water NGOs.
                   </p>
                 </div>
-                <span className="rounded-full border border-emerald-300/35 bg-emerald-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-200 shrink-0">
+                <span className="font-mono text-[11px] text-slate-400 shrink-0">
                   Illustrative Pledge
                 </span>
               </div>
 
               {/* Interactive Pledge Slider (0% - 25%, default 10%) */}
-              <div className="rounded-xl border border-emerald-400/25 bg-gradient-to-br from-emerald-950/50 via-slate-900/75 to-indigo-950/50 p-4">
+              <div className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <label
                     htmlFor="civic-pledge-slider"
-                    className="text-xs font-semibold text-emerald-200"
+                    className="text-xs font-semibold text-slate-100"
                   >
                     Pledge Share of Avoided Tanker Spend
                   </label>
@@ -832,11 +754,11 @@ export function CivicWaterReliefSection({
                     onChange={(e) => setPledgePercent(Number(e.target.value))}
                     className="w-full accent-emerald-400 cursor-pointer"
                   />
-                  <span className="font-mono text-[11px] text-emerald-200 shrink-0">25%</span>
+                  <span className="font-mono text-[11px] text-emerald-200/90 shrink-0">25%</span>
                 </div>
 
                 <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-white/10 bg-slate-950/55 px-3.5 py-2.5">
+                  <div className="rounded-lg border border-white/8 bg-slate-950/45 px-3.5 py-2.5">
                     <span className="text-[11px] text-slate-300">Live Civic Pledge Amount</span>
                     <p className="mt-0.5 font-sans text-xl sm:text-2xl font-bold tabular-nums text-white">
                       PKR {formatNumber(animPledgeAmountPkr)}
@@ -845,7 +767,7 @@ export function CivicWaterReliefSection({
                       {pledgePercent}% of PKR {formatNumber(targetSavingsPkr)} ({activePresetLabel})
                     </span>
                   </div>
-                  <div className="rounded-lg border border-white/10 bg-slate-950/55 px-3.5 py-2.5">
+                  <div className="rounded-lg border border-white/8 bg-slate-950/45 px-3.5 py-2.5">
                     <span className="text-[11px] text-slate-300">
                       Estimated Clean-Water Impact
                     </span>
@@ -866,11 +788,11 @@ export function CivicWaterReliefSection({
               {/* Digital Pledge Signature Form + Signed Badge */}
               <form
                 onSubmit={handleSignPledge}
-                className="rounded-xl border border-white/12 bg-white/[0.03] p-3.5 sm:p-4 space-y-3"
+                className="rounded-xl border border-white/8 bg-white/[0.025] p-3.5 sm:p-4 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-white flex items-center gap-1.5">
-                    <MaterialIcon name="draw" className="text-[16px] text-cyan-300" />
+                    <MaterialIcon name="draw" className="text-[16px] text-cyan-300/90" />
                     Digital Pledge Signature
                   </span>
                   <span className="text-[11px] text-slate-400">Stored locally in your browser</span>
@@ -894,7 +816,7 @@ export function CivicWaterReliefSection({
                       }}
                       placeholder="e.g. Margalla Heights Management"
                       maxLength={80}
-                      className="w-full rounded-lg border border-white/15 bg-slate-950/75 px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
+                      className="w-full rounded-lg border border-white/12 bg-slate-950/65 px-3 py-2 text-xs text-white placeholder:text-slate-400 shadow-none outline-none focus:border-cyan-400/70 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -908,7 +830,7 @@ export function CivicWaterReliefSection({
                       id="pledge-partner-select"
                       value={selectedPartner}
                       onChange={(e) => setSelectedPartner(e.target.value as NgoPartnerId)}
-                      className="w-full rounded-lg border border-white/15 bg-slate-950/75 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
+                      className="w-full rounded-lg border border-white/12 bg-slate-950/65 px-3 py-2 text-xs text-white shadow-none outline-none focus:border-cyan-400/70 focus:outline-none cursor-pointer"
                     >
                       <option value="alkhidmat" className="bg-slate-900 text-white">
                         Alkhidmat Foundation — Clean Water Program
@@ -929,7 +851,7 @@ export function CivicWaterReliefSection({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="submit"
-                    className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-emerald-300/60 bg-emerald-500/25 px-4 py-2 text-xs font-semibold text-emerald-50 transition-all hover:bg-emerald-500/35 cursor-pointer"
+                    className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-emerald-300/40 bg-emerald-500/20 px-4 py-2 text-xs font-semibold text-emerald-50 shadow-none outline-none transition-colors hover:bg-emerald-500/30 focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-300/60 cursor-pointer"
                   >
                     <MaterialIcon name="verified" className="text-[16px] text-emerald-300" />
                     <span>Digitally Sign Pledge</span>
@@ -942,7 +864,7 @@ export function CivicWaterReliefSection({
                 {signedPledge && (
                   <div
                     role="status"
-                    className="rounded-xl border border-emerald-400/45 bg-emerald-950/45 p-3 text-xs text-emerald-50 flex flex-col gap-1.5"
+                    className="rounded-xl border border-emerald-400/30 bg-emerald-950/35 p-3 text-xs text-emerald-50 flex flex-col gap-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-200">
@@ -955,7 +877,7 @@ export function CivicWaterReliefSection({
                       <button
                         type="button"
                         onClick={handleClearPledge}
-                        className="text-[11px] text-slate-300 underline hover:text-white cursor-pointer"
+                        className="text-[11px] text-slate-300 outline-none hover:text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40 rounded px-1 cursor-pointer"
                       >
                         Reset
                       </button>
@@ -969,19 +891,19 @@ export function CivicWaterReliefSection({
                       toward <strong className="text-white">{signedPledge.partnerName}</strong>{' '}
                       ({signedPledge.horizonLabel} · {signedPledge.siteName}).
                     </p>
-                    <span className="font-mono text-[10px] text-emerald-200/85">
+                    <span className="font-mono text-[10px] text-emerald-200/80">
                       Signed {signedPledge.signedAtPkt} · Partner Pledge Model (Illustrative)
                     </span>
                   </div>
                 )}
               </form>
 
-              {/* Featured Pakistani NGO Partner Cards */}
+              {/* Featured Pakistani NGO Partner Cards (Calm, Zero Hover Border/Shadow Artifacts) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {(Object.values(NGO_PARTNERS) as NgoPartnerInfo[]).map((partner) => (
                   <article
                     key={partner.id}
-                    className="flex flex-col justify-between gap-3 rounded-xl border border-white/12 bg-slate-900/70 p-3.5 hover:border-cyan-300/35 transition-colors"
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.025] p-3.5 shadow-none"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start gap-2.5">
@@ -998,14 +920,14 @@ export function CivicWaterReliefSection({
                             href={partner.websiteUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-mono text-cyan-300 hover:text-cyan-200"
+                            className="inline-flex items-center gap-1 text-[11px] font-mono text-cyan-300/90 no-underline outline-none hover:text-cyan-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-cyan-300/50 rounded"
                           >
                             <span>{partner.websiteLabel}</span>
                             <MaterialIcon name="open_in_new" className="text-[12px]" />
                           </a>
                         </div>
                       </div>
-                      <p className="text-xs text-slate-300 leading-relaxed">
+                      <p className="text-xs text-slate-300/90 leading-relaxed">
                         {partner.description}
                       </p>
                     </div>
@@ -1014,7 +936,7 @@ export function CivicWaterReliefSection({
                       href={buildPartnerGmailUrl(partner)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-cyan-400/30 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/25 hover:border-cyan-300/55"
+                      className="w-full min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-cyan-300/25 bg-cyan-500/12 px-3 py-1.5 text-xs font-semibold text-cyan-100 no-underline shadow-none outline-none transition-colors hover:bg-cyan-500/22 focus:outline-none focus-visible:ring-1 focus-visible:ring-cyan-300/50"
                     >
                       <MaterialIcon name="mail" className="text-[15px]" />
                       <span>Pledge via Gmail</span>

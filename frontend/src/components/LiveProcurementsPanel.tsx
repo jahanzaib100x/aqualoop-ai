@@ -63,6 +63,14 @@ export function LiveProcurementsPanel() {
 
   useVoiceActionListener(
     {
+      APPROVE_PROCUREMENT_REQUEST: (params) => {
+        setStatusFilter('approved')
+        setSelectedId(params?.procurement_id ?? null)
+        setPendingDecision(null)
+        setDecisionNote('')
+        clearFeedback()
+        retry()
+      },
       FILTER_SUPPLY_STATUS: (params) => {
         const rawStatus = (params?.status ?? params?.option ?? '').trim() as ProcurementStatusFilter
         const validStatuses = STATUS_TABS.map((t) => t.key)

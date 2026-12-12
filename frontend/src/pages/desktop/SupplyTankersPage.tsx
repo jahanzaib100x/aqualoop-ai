@@ -9,6 +9,7 @@ import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
 import { useAuth } from '../../hooks/useAuthContext'
 import { useLanguage } from '../../hooks/useLanguageContext'
+import { useVoiceActionListener } from '../../hooks/useVoiceActionListener'
 import { translateSyntheticText } from '../../i18n/translations'
 
 function formatNumber(n: number): string {
@@ -27,6 +28,17 @@ export default function SupplyTankersPage() {
     site.suppliers.find((s) => s.id === selectedSupplierId) || site.suppliers[0]
 
   const isPending = planApprovalState === 'Pending'
+
+  useVoiceActionListener(
+    {
+      APPROVE_PROCUREMENT_REQUEST: () => {
+        if (role === 'manager') {
+          setPlanApprovalState('Approved')
+        }
+      },
+    },
+    syntheticPreviewMode && role === 'manager',
+  )
 
   if (!syntheticPreviewMode) {
     return <LiveProcurementsPanel />

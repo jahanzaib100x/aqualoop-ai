@@ -745,5 +745,226 @@ def test_voice_system_instruction_includes_aqualoop_devfest_and_gdgoc_ist_knowle
         assert expected_phrase in prompt
 
 
+def test_voice_assistant_approve_procurement_request_executes_backend_approval_with_note(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+) -> None:
+    from contextlib import contextmanager
+    from decimal import Decimal
+    from uuid import uuid4
+
+    user_id = uuid4()
+    site_id = uuid4()
+    procurement_id = uuid4()
+
+    settings = _minimal_settings(
+        google_genai_use_vertexai=True,
+        google_api_key="AQ.ProcurementApproveVoiceTestKey123",
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    monkeypatch.setattr(
+        voice_svc,
+        "_try_resolve_live_site_context",
+        lambda **kwargs: (user_id, site_id),
+    )
+
+    @contextmanager
+    def _fake_manager_site(*, user_id: Any, site_id: Any, read_only: bool = False):
+        assert read_only is False
+        yield SimpleNamespace(user_id=user_id, site_id=site_id, is_manager=True)
+
+    monkeypatch.setattr(app.state.db_context, "manager_site", _fake_manager_site)
+
+    draft_record = SimpleNamespace(
+        id=procurement_id,
+        supplier_name="Rawal Tanker Co",
+        liters=Decimal("10000"),
+        estimated_cost_pkr=Decimal("25000"),
+        status="draft",
+        decision_note=None,
+    )
+    decided_calls: list[dict[str, Any]] = []
+
+    def _fake_get_active_draft(ctx: Any, *, for_update: bool = False) -> Any:
+        assert for_update is True
+        return draft_record
+
+    def _fake_decide_procurement(
+        ctx: Any,
+        *,
+        procurement_id: Any,
+        decision: str,
+        decision_note: str | None = None,
+    ) -> Any:
+        decided_calls.append(
+            {
+                "procurement_id": procurement_id,
+                "decision": decision,
+                "decision_note": decision_note,
+            }
+        )
+        return SimpleNamespace(
+            id=procurement_id,
+            supplier_name="Rawal Tanker Co",
+            liters=Decimal("10000"),
+            estimated_cost_pkr=Decimal("25000"),
+            status="approved",
+            decision_note=decision_note,
+        )
+
+    monkeypatch.setattr(
+        voice_svc.ProcurementRepository, "get_active_draft", staticmethod(_fake_get_active_draft)
+    )
+    monkeypatch.setattr(
+        voice_svc.ProcurementRepository,
+        "decide_procurement",
+        staticmethod(_fake_decide_procurement),
+    )
+
+    class _FakeModels:
+        def generate_content(self, **kwargs: Any) -> Any:
+            tools_by_name = {fn.__name__: fn for fn in kwargs["config"].tools}
+            assert "approve_procurement_request" in tools_by_name
+            res = tools_by_name["approve_procurement_request"](note="ASAP")
+            assert res["approved"] is True
+            assert res["procurement_id"] == str(procurement_id)
+            assert res["status"] == "approved"
+            assert res["decision_note"] == "ASAP"
+            return SimpleNamespace(text="", function_calls=[])
+
+    class _FakeGenAIClient:
+        def __init__(self, **kwargs: Any) -> None:
+            self.models = _FakeModels()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeGenAIClient)
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("approve.webm", b"approve-asap-audio", "audio/webm")},
+            data={"site_id": str(site_id), "current_route": "/supply", "language": "en"},
+            headers={"Authorization": "Bearer fake-jwt-token"},
+        )
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert decided_calls == [
+        {
+            "procurement_id": procurement_id,
+            "decision": "approve",
+            "decision_note": "ASAP",
+        }
+    ]
+    assert body["ui_action"] == "APPROVE_PROCUREMENT_REQUEST"
+    assert body["route"] == "/supply"
+    assert body["ui_action_params"] == {
+        "procurement_id": str(procurement_id),
+        "status": "approved",
+        "option": "approved",
+        "note": "ASAP",
+    }
+    assert "ASAP" in body["reply"]
+    assert "Rawal Tanker Co" in body["reply"]
+
+
+def test_voice_assistant_approve_procurement_request_handles_no_draft_and_resident_rbac(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+) -> None:
+    from contextlib import contextmanager
+    from uuid import uuid4
+
+    from app.errors import ForbiddenError
+
+    user_id = uuid4()
+    site_id = uuid4()
+
+    settings = _minimal_settings(
+        google_genai_use_vertexai=True,
+        google_api_key="AQ.ProcurementGuardVoiceTestKey456",
+    )
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    monkeypatch.setattr(
+        voice_svc,
+        "_try_resolve_live_site_context",
+        lambda **kwargs: (user_id, site_id),
+    )
+
+    # Case 1: Manager but no pending draft exists
+    @contextmanager
+    def _fake_manager_site(*, user_id: Any, site_id: Any, read_only: bool = False):
+        yield SimpleNamespace(user_id=user_id, site_id=site_id, is_manager=True)
+
+    monkeypatch.setattr(app.state.db_context, "manager_site", _fake_manager_site)
+    monkeypatch.setattr(
+        voice_svc.ProcurementRepository,
+        "get_active_draft",
+        staticmethod(lambda ctx, for_update=False: None),
+    )
+    monkeypatch.setattr(
+        voice_svc.ProcurementRepository,
+        "list_procurements",
+        staticmethod(lambda ctx, status=None, limit=1, offset=0: []),
+    )
+
+    class _FakeModels:
+        def generate_content(self, **kwargs: Any) -> Any:
+            tools_by_name = {fn.__name__: fn for fn in kwargs["config"].tools}
+            res = tools_by_name["approve_procurement_request"](note="ASAP")
+            assert res["approved"] is False
+            return SimpleNamespace(text="", function_calls=[])
+
+    class _FakeGenAIClient:
+        def __init__(self, **kwargs: Any) -> None:
+            self.models = _FakeModels()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeGenAIClient)
+
+    with TestClient(app) as client:
+        resp_empty = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("approve.webm", b"approve-asap-audio", "audio/webm")},
+            data={"site_id": str(site_id), "current_route": "/supply"},
+            headers={"Authorization": "Bearer fake-jwt-token"},
+        )
+
+    assert resp_empty.status_code == 200
+    body_empty = resp_empty.json()
+    assert body_empty["ui_action"] is None
+    assert "no pending tanker procurement requests" in body_empty["reply"].lower()
+
+    # Case 2: Resident RBAC denied (403 ForbiddenError)
+    @contextmanager
+    def _forbidden_manager_site(*, user_id: Any, site_id: Any, read_only: bool = False):
+        raise ForbiddenError("Manager role is required for write operations.")
+        yield  # pragma: no cover
+
+    monkeypatch.setattr(app.state.db_context, "manager_site", _forbidden_manager_site)
+
+    with TestClient(app) as client:
+        resp_forbidden = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("approve.webm", b"approve-asap-audio", "audio/webm")},
+            data={"site_id": str(site_id), "current_route": "/supply"},
+            headers={"Authorization": "Bearer fake-jwt-token"},
+        )
+
+    assert resp_forbidden.status_code == 200
+    body_forbidden = resp_forbidden.json()
+    assert body_forbidden["ui_action"] is None
+    assert "operations manager" in body_forbidden["reply"].lower()
+
+
+
 
 

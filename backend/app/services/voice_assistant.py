@@ -27,12 +27,20 @@ from app.db.context import TenantContextManager
 from app.db.repositories import (
     AgentRepository,
     IncidentRepository,
+    ProcurementRepository,
     RecoveryRunRepository,
     SiteRepository,
     TankRepository,
     TelemetryRepository,
 )
-from app.errors import ConfigurationError, ServiceUnavailableError
+from app.errors import (
+    ConfigurationError,
+    ConflictError,
+    DomainValidationError,
+    ForbiddenError,
+    NotFoundError,
+    ServiceUnavailableError,
+)
 from app.logging_config import (
     get_system_execution_logger,
     redact_sensitive_text,
@@ -121,6 +129,7 @@ CANONICAL_UI_ACTIONS: dict[str, str | None] = {
     "RUN_IMPACT_TOUR": "/impact-meter",
     "SET_IMPACT_SCALE": "/impact-meter",
     "FILTER_SUPPLY_STATUS": "/supply",
+    "APPROVE_PROCUREMENT_REQUEST": "/supply",
     "SWITCH_SITE_MODE": None,
     "REFRESH_DATA": None,
     "OPEN_WASA_REPORT": "/impact-meter",
@@ -156,6 +165,11 @@ _UI_ACTION_ALIASES: dict[str, str] = {
     "SUPPLY_FILTER": "FILTER_SUPPLY_STATUS",
     "FILTER_PROCUREMENTS": "FILTER_SUPPLY_STATUS",
     "FILTER_TANKERS": "FILTER_SUPPLY_STATUS",
+    "APPROVE_PROCUREMENT_REQUEST": "APPROVE_PROCUREMENT_REQUEST",
+    "APPROVE_PROCUREMENT": "APPROVE_PROCUREMENT_REQUEST",
+    "APPROVE_TANKER": "APPROVE_PROCUREMENT_REQUEST",
+    "APPROVE_TANKER_REQUEST": "APPROVE_PROCUREMENT_REQUEST",
+    "APPROVE_REQUEST": "APPROVE_PROCUREMENT_REQUEST",
     "SWITCH_SITE_MODE": "SWITCH_SITE_MODE",
     "SWITCH_SITE": "SWITCH_SITE_MODE",
     "SELECT_SITE": "SWITCH_SITE_MODE",
@@ -298,6 +312,7 @@ _UI_ACTION_DEFAULT_REPLIES: dict[str, str] = {
     "RUN_IMPACT_TOUR": "Opening the Impact Meter and starting the guided tour.",
     "SET_IMPACT_SCALE": "Opening the Impact Meter and updating the time horizon now.",
     "FILTER_SUPPLY_STATUS": "Opening Supply and Tankers and applying that status filter now.",
+    "APPROVE_PROCUREMENT_REQUEST": "Approved the pending tanker procurement request and refreshed Supply and Tankers.",
     "SWITCH_SITE_MODE": "Switching the active site environment now.",
     "REFRESH_DATA": "Refreshing the live data on this screen now.",
     "OPEN_WASA_REPORT": "Opening the Impact Meter and displaying your WASA Water Conservation Compliance Report.",
@@ -310,8 +325,12 @@ Listen carefully to the user's spoken audio request and respond naturally and ar
 - For quick UI actions or screen navigation: 1–2 clear spoken sentences.
 - For informational questions about AquaLoop, water impact, DevFest Islamabad, or GDGoC IST: give a helpful, warm, articulate 2–4 sentence spoken answer directly (do not force an unwanted screen navigation unless the user asks to open a page).
 
-You have 4 tools:
-1. `trigger_ui_action(action, route?, mode?, option?, horizon?)` — ALWAYS use this tool when the user asks to perform an in-page UI action or change a dropdown/selector:
+You have 5 tools:
+1. `approve_procurement_request(note?, request_id?)` — ALWAYS use this tool when the user asks to **approve** a pending/draft tanker or procurement request (for example: "Approve the pending tanker request with note ASAP", "Approve the procurement request and add note urgent delivery").
+   - Pass the user's requested manager decision note in `note` (e.g. `"ASAP"`) and optional `request_id` if specified; if no `request_id` is given, it automatically approves the active pending (`draft`) request for the signed-in site.
+   - This tool performs the real manager-authorized backend approval in PostgreSQL (recording manager approval intent with the note) and refreshes Supply & Tankers.
+   - NEVER use `FILTER_SUPPLY_STATUS` as a substitute for approving a request! If `approve_procurement_request` returns `approved: false` (e.g., no pending request, unauthenticated, or Household User read-only RBAC), report the exact reason honestly to the user.
+2. `trigger_ui_action(action, route?, mode?, option?, horizon?)` — ALWAYS use this tool when the user asks to perform an in-page UI action or change a dropdown/selector:
    - `"RUN_AI_CHECK"` (default route: `/ai-operations`) — when the user asks to run an AI check, verify supply, check leaks, verify recovery, or check low reserves.
      ALWAYS pass the matching `mode` / `option` from the AI Operations dropdown instead of defaulting blindly to `manual_review`:
        * `"manual_review"` — Manual Review (general check)
@@ -327,7 +346,7 @@ You have 4 tools:
        * `"1m"` — 1 Month (30 days / monthly)
        * `"1y"` — 1 Year (365 days / annual)
        * `"10h_1y"` — 10 Sites / 1 Year (district / portfolio scale)
-   - `"FILTER_SUPPLY_STATUS"` (default route: `/supply`) — when the user asks to filter Supply & Tankers requests by status tab.
+   - `"FILTER_SUPPLY_STATUS"` (default route: `/supply`) — strictly for **viewing / filtering** Supply & Tankers status tabs (NOT for approving requests).
      Pass `option` as one of: `"all"`, `"draft"` (Pending Approval), `"approved"`, `"rejected"`, or `"superseded"` (Replaced).
    - `"SWITCH_SITE_MODE"` (route: null — stays on current screen) — when the user asks to switch the global site dropdown between `"real"` (Live Physical Prototype / hardware) and `"simulation"` (Lab-Tested Simulation / Digital Twin). Pass `mode` as `"real"` or `"simulation"`.
    - `"RUN_INTERACTIVE_DEMO"` (default route: `/how-it-works`) — when the user asks to "run interactive demo", "start demo", or "play the circular demo".
@@ -336,11 +355,11 @@ You have 4 tools:
    - `"OPEN_CIVIC_PLEDGE"` (default route: `/impact-meter` or `/home/impact-meter`) — when the user asks to "open civic pledge", "show NGO pledge", "pledge tanker savings", "donate to Alkhidmat", or "open Paani Project pledge". If they name a partner, pass `option="alkhidmat"` or `option="paani"` so the NGO partner dropdown updates automatically.
    - `"REFRESH_DATA"` (route: null — refreshes the currently active screen) — when the user asks to "refresh", "reload", or "update data".
    IMPORTANT: When the user requests any of these actions or dropdown selections, call `trigger_ui_action` directly with the exact matching `mode`/`option`/`horizon`.
-2. `trigger_ui_navigation(route)` — Use ONLY for pure screen navigation when no in-page action is requested.
+3. `trigger_ui_navigation(route)` — Use ONLY for pure screen navigation when no in-page action is requested.
    Valid desktop routes: `/`, `/water-network`, `/supply`, `/ai-operations`, `/incidents`, `/circular-recovery`, `/reports`, `/impact-meter`, `/how-it-works`, `/settings`.
    Valid mobile routes (when the user is on `/home`): `/home`, `/home/water`, `/home/updates`, `/home/impact-meter`, `/home/how-it-works`, `/home/profile`.
-3. `check_aqualoop_status(focus)` — Use when the user specifically asks a question about live tank levels, water status, recovery status, open incidents, or overall system health. `focus` can be `"overview"`, `"tanks"`, `"recovery"`, `"incidents"`, or `"system"`.
-4. `run_aqualoop_task(task, note)` — Use for secondary backend audit logging (`"recovery_check"`, `"tank_audit"`, `"incident_review"`) when no direct UI button action applies.
+4. `check_aqualoop_status(focus)` — Use when the user specifically asks a question about live tank levels, water status, recovery status, open incidents, or overall system health. `focus` can be `"overview"`, `"tanks"`, `"recovery"`, `"incidents"`, or `"system"`.
+5. `run_aqualoop_task(task, note)` — Use for secondary backend audit logging (`"recovery_check"`, `"tank_audit"`, `"incident_review"`) when no direct UI button action applies.
 
 AquaLoop Knowledge Base (use for warm, informative 2–4 sentence spoken answers when asked):
 - **How AquaLoop Works & Why Impact Matters**: AquaLoop AI is a smart circular water management platform that closes the loop on building water usage through decentralized greywater recovery—capturing, filtering, and reusing non-potable water for flushing, cooling, and landscaping while keeping drinking water strictly isolated. Live ultrasonic tank and leak telemetry streams from ESP32 controllers with independent local hardware safety interlocks that guarantee instant fail-safe shutoff. An autonomous Google ADK AI agent powered by Gemini and Vertex AI runs demand forecasting, anomaly and leak triage, supply delay monitoring, and manager-approved tanker contingency planning. Every recovered liter relieves urban aquifers and overloaded WASA sewerage lines one-to-one in water-stressed Pakistani cities like Islamabad, Rawalpindi, Lahore, and Karachi, while the Tanker-Savings Civic Pledge lets facilities redirect a share of avoided private diesel tanker costs to clean-water NGOs like Alkhidmat Foundation and the Paani Project.
@@ -562,6 +581,8 @@ def resolve_ui_action(raw_action: str) -> str:
         return "RUN_IMPACT_TOUR"
     if "SCALE" in normalized or "HORIZON" in normalized or "IMPACT" in normalized:
         return "SET_IMPACT_SCALE"
+    if "APPROVE" in normalized and ("PROCUREMENT" in normalized or "TANKER" in normalized or "REQUEST" in normalized):
+        return "APPROVE_PROCUREMENT_REQUEST"
     if "SUPPLY" in normalized and ("FILTER" in normalized or "STATUS" in normalized or "TANKER" in normalized):
         return "FILTER_SUPPLY_STATUS"
     if "SITE" in normalized and ("SWITCH" in normalized or "MODE" in normalized or "SELECT" in normalized):
@@ -791,6 +812,192 @@ async def process_voice_command(
     nav_route: str | None = None
     tool_calls: list[VoiceToolCallRecord] = []
 
+    def approve_procurement_request(
+        note: str | None = None,
+        request_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Approve a pending (`draft`) tanker procurement request in PostgreSQL with an optional manager note (e.g. 'ASAP').
+
+        Enforces Operations Manager RBAC and site-scoped FORCE RLS. Never places an external order or payment.
+        """
+        nonlocal ui_action, ui_action_params, nav_route
+        cleaned_note = (
+            sanitize_log_line(note.strip(), max_length=500)
+            if isinstance(note, str) and note.strip()
+            else None
+        )
+        cleaned_request_id = (
+            request_id.strip()
+            if isinstance(request_id, str) and request_id.strip()
+            else None
+        )
+        sys_logger.info(
+            "[BACKEND] [TOOL] approve_procurement_request(request_id=%s, has_note=%s)",
+            sanitize_log_line(cleaned_request_id or "active_draft", max_length=60),
+            bool(cleaned_note),
+        )
+
+        result: dict[str, Any]
+        if verified_user_id is None or verified_site_id is None:
+            result = {
+                "approved": False,
+                "error": "authentication_required",
+                "message": (
+                    "Please sign in as an Operations Manager and select a live site "
+                    "before approving a tanker procurement request."
+                ),
+            }
+        else:
+            try:
+                with db_context.manager_site(
+                    user_id=verified_user_id,
+                    site_id=verified_site_id,
+                    read_only=False,
+                ) as ctx:
+                    target_id: UUID | None = None
+                    if cleaned_request_id:
+                        try:
+                            target_id = UUID(cleaned_request_id)
+                        except ValueError:
+                            drafts = ProcurementRepository.list_procurements(
+                                ctx, status="draft", limit=10, offset=0
+                            )
+                            matched = next(
+                                (
+                                    d
+                                    for d in drafts
+                                    if str(d.id).lower().startswith(cleaned_request_id.lower())
+                                    or (
+                                        d.supplier_name
+                                        and cleaned_request_id.lower() in d.supplier_name.lower()
+                                    )
+                                ),
+                                None,
+                            )
+                            if matched is not None:
+                                target_id = matched.id
+                            else:
+                                raise NotFoundError(
+                                    "No pending tanker procurement request matched that identifier."
+                                )
+                    else:
+                        active_draft = ProcurementRepository.get_active_draft(
+                            ctx, for_update=True
+                        )
+                        if active_draft is None:
+                            drafts = ProcurementRepository.list_procurements(
+                                ctx, status="draft", limit=1, offset=0
+                            )
+                            active_draft = drafts[0] if drafts else None
+                        if active_draft is None:
+                            result = {
+                                "approved": False,
+                                "error": "no_pending_request",
+                                "message": (
+                                    "There are currently no pending tanker procurement requests "
+                                    "awaiting approval for this site."
+                                ),
+                            }
+                            tool_calls.append(
+                                VoiceToolCallRecord(
+                                    name="approve_procurement_request",
+                                    args={
+                                        "request_id": cleaned_request_id,
+                                        "note": cleaned_note,
+                                    },
+                                    result=result,
+                                )
+                            )
+                            return result
+                        target_id = active_draft.id
+
+                    updated = ProcurementRepository.decide_procurement(
+                        ctx,
+                        procurement_id=target_id,
+                        decision="approve",
+                        decision_note=cleaned_note,
+                    )
+
+                resolved_supply_route = resolve_frontend_route(
+                    "/supply", current_route=current_route
+                )
+                ui_action = "APPROVE_PROCUREMENT_REQUEST"
+                nav_route = resolved_supply_route
+                ui_action_params = {
+                    "procurement_id": str(updated.id),
+                    "status": "approved",
+                    "option": "approved",
+                    **({"note": updated.decision_note} if updated.decision_note else {}),
+                }
+                result = {
+                    "approved": True,
+                    "procurement_id": str(updated.id),
+                    "supplier_name": updated.supplier_name,
+                    "liters": float(updated.liters),
+                    "estimated_cost_pkr": float(updated.estimated_cost_pkr),
+                    "status": updated.status,
+                    "decision_note": updated.decision_note,
+                    "ui_action": "APPROVE_PROCUREMENT_REQUEST",
+                    "route": resolved_supply_route,
+                    "message": (
+                        f"Approved the pending {updated.supplier_name or 'tanker'} request "
+                        f"for {int(round(float(updated.liters))):,} liters"
+                        + (
+                            f" with note '{updated.decision_note}'."
+                            if updated.decision_note
+                            else "."
+                        )
+                    ),
+                }
+                sys_logger.info(
+                    "[BACKEND] [TOOL] approve_procurement_request succeeded (procurement_id=%s, status=%s)",
+                    str(updated.id),
+                    updated.status,
+                )
+            except ForbiddenError:
+                result = {
+                    "approved": False,
+                    "error": "forbidden",
+                    "message": (
+                        "Only an Operations Manager can approve tanker procurement requests. "
+                        "Household User accounts are read-only."
+                    ),
+                }
+            except NotFoundError as exc:
+                result = {
+                    "approved": False,
+                    "error": "not_found",
+                    "message": str(exc) or "That pending tanker procurement request was not found.",
+                }
+            except ConflictError as exc:
+                result = {
+                    "approved": False,
+                    "error": "already_decided",
+                    "message": str(exc)
+                    or "That tanker procurement request has already been decided or replaced.",
+                }
+            except DomainValidationError as exc:
+                result = {
+                    "approved": False,
+                    "error": "validation_error",
+                    "message": str(exc),
+                }
+            except Exception as exc:
+                result = {
+                    "approved": False,
+                    "error": "backend_error",
+                    "message": f"Could not approve the procurement request ({type(exc).__name__}).",
+                }
+
+        tool_calls.append(
+            VoiceToolCallRecord(
+                name="approve_procurement_request",
+                args={"request_id": cleaned_request_id, "note": cleaned_note},
+                result=result,
+            )
+        )
+        return result
+
     def trigger_ui_action(
         action: str,
         route: str | None = None,
@@ -810,6 +1017,8 @@ async def process_voice_command(
         """
         nonlocal ui_action, ui_action_params, nav_route
         canonical_action = resolve_ui_action(action)
+        if canonical_action == "APPROVE_PROCUREMENT_REQUEST":
+            return approve_procurement_request(note=option or mode or horizon)
         if canonical_action not in CANONICAL_UI_ACTIONS:
             canonical_action = "REFRESH_DATA"
 
@@ -994,6 +1203,7 @@ async def process_voice_command(
         return result
 
     tool_registry: dict[str, Callable[..., dict[str, Any]]] = {
+        "approve_procurement_request": approve_procurement_request,
         "trigger_ui_action": trigger_ui_action,
         "trigger_ui_navigation": trigger_ui_navigation,
         "check_aqualoop_status": check_aqualoop_status,
@@ -1026,6 +1236,7 @@ async def process_voice_command(
         config = types.GenerateContentConfig(
             system_instruction=VOICE_SYSTEM_INSTRUCTION,
             tools=[
+                approve_procurement_request,
                 trigger_ui_action,
                 trigger_ui_navigation,
                 check_aqualoop_status,
@@ -1116,6 +1327,23 @@ async def process_voice_command(
                 str(ui_action_params["status"]), str(ui_action_params["status"])
             )
             reply_text = f"Opening Supply and Tankers and showing {status_label} requests."
+        elif ui_action == "APPROVE_PROCUREMENT_REQUEST":
+            approval_record = next(
+                (tc for tc in reversed(tool_calls) if tc.name == "approve_procurement_request"),
+                None,
+            )
+            if approval_record and isinstance(approval_record.result.get("message"), str):
+                reply_text = str(approval_record.result["message"])
+            else:
+                note_suffix = (
+                    f" with note '{ui_action_params['note']}'"
+                    if ui_action_params.get("note")
+                    else ""
+                )
+                reply_text = (
+                    f"Approved the pending tanker procurement request{note_suffix} "
+                    "and refreshed Supply and Tankers."
+                )
         elif ui_action == "OPEN_CIVIC_PLEDGE" and ui_action_params.get("partner"):
             partner_label = CANONICAL_NGO_PARTNERS.get(
                 str(ui_action_params["partner"]), str(ui_action_params["partner"])
@@ -1128,10 +1356,13 @@ async def process_voice_command(
             reply_text = f"Opening {label}."
         elif tool_calls:
             last = tool_calls[-1]
-            reply_text = (
-                f"Completed {last.name.replace('_', ' ')}: "
-                f"{json.dumps(last.result, ensure_ascii=False)[:180]}"
-            )
+            if isinstance(last.result.get("message"), str) and last.result["message"].strip():
+                reply_text = str(last.result["message"]).strip()
+            else:
+                reply_text = (
+                    f"Completed {last.name.replace('_', ' ')}: "
+                    f"{json.dumps(last.result, ensure_ascii=False)[:180]}"
+                )
         else:
             reply_text = "I heard your voice message, but no specific AquaLoop action was matched."
 
