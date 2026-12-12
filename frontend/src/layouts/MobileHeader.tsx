@@ -9,7 +9,6 @@ export default function MobileHeader() {
 
   const isLive = !syntheticPreviewMode && Boolean(session)
   const displayName = isLive ? getSiteDisplayLabel(activeSite) : site.siteName
-  const displayMode = isLive ? (activeSite?.mode ?? 'simulation') : site.mode
   const displayRole = isLive ? (activeSite?.role ?? 'resident') : 'resident'
 
   return (
@@ -24,7 +23,7 @@ export default function MobileHeader() {
               AquaLoop Home
             </span>
             <span className="font-sans text-xs font-medium tracking-normal text-ink-secondary truncate">
-              {displayName} · {displayRole === 'manager' ? 'Manager' : 'Resident'}
+              {displayName}
             </span>
           </div>
         </div>
@@ -36,26 +35,19 @@ export default function MobileHeader() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-xs">
-        <span className="font-sans text-xs font-medium tracking-normal text-ink-muted">
-          {isLive ? 'Live Cloud Run API' : site.headerNoticeBadge}
-        </span>
-        <span className="inline-flex items-center gap-1.5 font-sans text-xs font-medium tracking-normal text-ink-secondary">
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              displayMode === 'real' ? 'bg-emerald-400' : 'bg-status-cyan'
-            }`}
-            aria-hidden="true"
-          />
-          {isLive
-            ? displayMode === 'real'
-              ? 'Physical Prototype'
-              : 'Digital Twin Simulation'
-            : site.mode === 'simulation'
+      {!isLive && (
+        <div className="flex items-center justify-between gap-xs">
+          <span className="font-sans text-xs font-medium tracking-normal text-ink-muted">
+            {site.headerNoticeBadge}
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-sans text-xs font-medium tracking-normal text-ink-secondary">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-cyan" aria-hidden="true" />
+            {site.mode === 'simulation'
               ? 'Simulation Mode'
               : `Bench Fixture (${site.demoScaleLabel})`}
-        </span>
-      </div>
+          </span>
+        </div>
+      )}
     </header>
   )
 }

@@ -1,5 +1,7 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { DevFestBanner } from '../components/DevFestBanner'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
+import MaterialIcon from '../components/MaterialIcon'
 import { VoiceCommandControl } from '../components/VoiceCommandControl'
 import { useAuth } from '../hooks/useAuthContext'
 import { useWorkspace } from '../hooks/useWorkspaceContext'
@@ -25,6 +27,7 @@ export default function MobileLayout() {
   } = useWorkspace()
 
   const isLive = !syntheticPreviewMode && Boolean(session)
+  const effectiveMode = isLive ? (activeSite?.mode ?? 'simulation') : 'simulation'
 
   const handleSwitchToManagerConsole = () => {
     setRole('manager')
@@ -45,18 +48,45 @@ export default function MobileLayout() {
         {isLive ? (
           <div className="flex flex-wrap items-center gap-xs">
             {sites.length > 0 && (
-              <select
-                aria-label="Mobile site selector"
-                value={activeSite?.id ?? ''}
-                onChange={(e) => setActiveSiteId(e.target.value)}
-                className="max-w-[200px] rounded-full bg-card-bg border border-card-border/80 px-3 py-1 font-sans text-xs font-medium tracking-normal text-ink-primary cursor-pointer"
-              >
-                {sites.map((s) => (
-                  <option key={s.id} value={s.id} className="bg-shell-bg text-ink-primary">
-                    {getSiteDisplayLabel(s)}
-                  </option>
-                ))}
-              </select>
+              <div className="relative inline-flex items-center">
+                <span
+                  className="pointer-events-none absolute left-2.5 flex h-2 w-2 items-center justify-center"
+                  aria-hidden="true"
+                >
+                  <span
+                    className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${
+                      effectiveMode === 'real' ? 'bg-emerald-400' : 'bg-sky-400'
+                    }`}
+                  />
+                  <span
+                    className={`relative inline-flex h-2 w-2 rounded-full ${
+                      effectiveMode === 'real' ? 'bg-emerald-400' : 'bg-sky-400'
+                    }`}
+                  />
+                </span>
+                <select
+                  aria-label="Mobile site selector"
+                  value={activeSite?.id ?? ''}
+                  onChange={(e) => setActiveSiteId(e.target.value)}
+                  className={`appearance-none max-w-[230px] rounded-full border pl-6 pr-7 py-1 font-sans text-xs font-medium tracking-normal transition-colors focus:outline-none cursor-pointer ${
+                    effectiveMode === 'real'
+                      ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-100 hover:border-emerald-400/65'
+                      : 'bg-sky-950/65 border-sky-400/40 text-sky-100 hover:border-sky-300/65'
+                  }`}
+                >
+                  {sites.map((s) => (
+                    <option key={s.id} value={s.id} className="bg-shell-bg text-ink-primary">
+                      {getSiteDisplayLabel(s)}
+                    </option>
+                  ))}
+                </select>
+                <MaterialIcon
+                  name="expand_more"
+                  className={`pointer-events-none absolute right-2 text-[16px] ${
+                    effectiveMode === 'real' ? 'text-emerald-300' : 'text-sky-300'
+                  }`}
+                />
+              </div>
             )}
             <button
               type="button"
@@ -141,7 +171,8 @@ export default function MobileLayout() {
         <MobileBottomNav />
       </div>
 
-      <div className="w-full sm:max-w-[480px] md:max-w-[560px] mt-sm px-sm sm:px-0 pb-md">
+      <div className="w-full sm:max-w-[480px] md:max-w-[560px] mt-sm px-sm sm:px-0 pb-md flex flex-col gap-sm">
+        <DevFestBanner compact />
         <GoogleTechFooter compact />
       </div>
     </div>

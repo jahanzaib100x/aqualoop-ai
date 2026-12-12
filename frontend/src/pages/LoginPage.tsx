@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AppButton from '../components/AppButton'
+import { DevFestBanner } from '../components/DevFestBanner'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import MaterialIcon from '../components/MaterialIcon'
 import { useAuth } from '../hooks/useAuthContext'
@@ -186,7 +187,8 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="w-full max-w-[680px]">
+      <div className="w-full max-w-[680px] flex flex-col gap-sm">
+        <DevFestBanner compact />
         <GoogleTechFooter compact />
       </div>
     </div>

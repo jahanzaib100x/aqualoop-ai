@@ -1,5 +1,6 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import AppButton from '../components/AppButton'
+import { DevFestBanner } from '../components/DevFestBanner'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import MaterialIcon from '../components/MaterialIcon'
 import { VoiceCommandControl } from '../components/VoiceCommandControl'
@@ -72,40 +73,66 @@ export default function DesktopLayout() {
         <div className="flex flex-wrap items-center gap-sm sm:gap-md">
           {isLive ? (
             <>
-              {/* Live Connected Provenance Pill */}
-              <span
-                role="status"
-                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border font-sans text-xs font-medium tracking-normal ${
-                  effectiveMode === 'real'
-                    ? 'bg-emerald-950/60 border-emerald-500/30 text-emerald-200'
-                    : 'bg-card-bg/90 border-card-border text-ink-primary'
-                }`}
-              >
+              {/* Unified Live Site & Mode Selector Pill */}
+              {sites.length > 0 ? (
+                <div className="relative inline-flex items-center">
+                  <span
+                    className="pointer-events-none absolute left-3 flex h-2 w-2 items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <span
+                      className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${
+                        effectiveMode === 'real' ? 'bg-emerald-400' : 'bg-sky-400'
+                      }`}
+                    />
+                    <span
+                      className={`relative inline-flex h-2 w-2 rounded-full ${
+                        effectiveMode === 'real' ? 'bg-emerald-400' : 'bg-sky-400'
+                      }`}
+                    />
+                  </span>
+                  <select
+                    aria-label="Global site selector"
+                    value={activeSite?.id ?? ''}
+                    onChange={(e) => setActiveSiteId(e.target.value)}
+                    className={`appearance-none max-w-[320px] rounded-full border pl-7 pr-8 py-1.5 font-sans text-xs font-medium tracking-normal transition-colors focus:outline-none cursor-pointer ${
+                      effectiveMode === 'real'
+                        ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-100 hover:border-emerald-400/65 focus:border-emerald-400'
+                        : 'bg-sky-950/65 border-sky-400/40 text-sky-100 hover:border-sky-300/65 focus:border-sky-300'
+                    }`}
+                  >
+                    {sites.map((s) => (
+                      <option key={s.id} value={s.id} className="bg-shell-bg text-ink-primary">
+                        {getSiteDisplayLabel(s)}
+                      </option>
+                    ))}
+                  </select>
+                  <MaterialIcon
+                    name="expand_more"
+                    className={`pointer-events-none absolute right-2.5 text-[17px] ${
+                      effectiveMode === 'real' ? 'text-emerald-300' : 'text-sky-300'
+                    }`}
+                  />
+                </div>
+              ) : (
                 <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    effectiveMode === 'real' ? 'bg-emerald-400' : 'bg-status-cyan'
+                  role="status"
+                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border font-sans text-xs font-medium tracking-normal ${
+                    effectiveMode === 'real'
+                      ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-100'
+                      : 'bg-sky-950/65 border-sky-400/40 text-sky-100'
                   }`}
-                  aria-hidden="true"
-                />
-                {effectiveMode === 'real'
-                  ? 'Live · Physical Prototype'
-                  : 'Digital Twin · Lab-Tested Simulation'}
-              </span>
-
-              {/* Single Global 2-Option Site Switcher (works across all screens) */}
-              {sites.length > 0 && (
-                <select
-                  aria-label="Global site selector"
-                  value={activeSite?.id ?? ''}
-                  onChange={(e) => setActiveSiteId(e.target.value)}
-                  className="max-w-[300px] rounded-full bg-card-bg border border-card-border px-3.5 py-1 font-sans text-xs font-medium tracking-normal text-ink-primary focus:outline-none focus:border-card-border-strong cursor-pointer"
                 >
-                  {sites.map((s) => (
-                    <option key={s.id} value={s.id} className="bg-shell-bg text-ink-primary">
-                      {getSiteDisplayLabel(s)}
-                    </option>
-                  ))}
-                </select>
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      effectiveMode === 'real' ? 'bg-emerald-400' : 'bg-sky-400'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {effectiveMode === 'real'
+                    ? 'Live Physical Prototype'
+                    : 'Digital Twin (Lab-Tested Simulation)'}
+                </span>
               )}
 
               {/* Verified Role & Account Badge */}
@@ -275,6 +302,7 @@ export default function DesktopLayout() {
           </span>
         </div>
 
+        <DevFestBanner />
         <GoogleTechFooter />
       </footer>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import MaterialIcon from '../../components/MaterialIcon'
 import StatusBadge from '../../components/StatusBadge'
 import { useAuth } from '../../hooks/useAuthContext'
@@ -73,7 +73,7 @@ function usePrefersReducedMotion(): boolean {
   return reduced
 }
 
-function useAnimatedNumber(target: number, durationMs = 520, reducedMotion = false): number {
+function useAnimatedNumber(target: number, durationMs = 620, reducedMotion = false): number {
   const [value, setValue] = useState(target)
   const prevRef = useRef(target)
 
@@ -142,6 +142,7 @@ interface RadialGaugeProps {
   strokeColor: string
   trackColor: string
   icon: string
+  pulse?: boolean
 }
 
 function RadialGauge({
@@ -150,6 +151,7 @@ function RadialGauge({
   strokeColor,
   trackColor,
   icon,
+  pulse = false,
 }: RadialGaugeProps) {
   const radius = 26
   const circumference = 2 * Math.PI * radius
@@ -177,10 +179,79 @@ function RadialGauge({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="transition-[stroke-dashoffset] duration-500 ease-out"
+          className="transition-[stroke-dashoffset] duration-700 ease-out"
         />
       </svg>
-      <MaterialIcon name={icon} className={`absolute text-[22px] ${colorClass}`} />
+      <MaterialIcon
+        name={icon}
+        className={`absolute text-[22px] ${colorClass} ${pulse ? 'animate-pulse' : ''}`}
+      />
+    </div>
+  )
+}
+
+interface DocumentaryPhotoHeaderProps {
+  src: string
+  fallbackSrc?: string
+  alt: string
+  fallbackGradient: string
+  badgeText: string
+  badgeClassName: string
+  icon: string
+  iconBgClassName: string
+  heightClass?: string
+}
+
+function DocumentaryPhotoHeader({
+  src,
+  fallbackSrc,
+  alt,
+  fallbackGradient,
+  badgeText,
+  badgeClassName,
+  icon,
+  iconBgClassName,
+  heightClass = 'h-40',
+}: DocumentaryPhotoHeaderProps) {
+  const [activeSrc, setActiveSrc] = useState<string | null>(src)
+
+  const handleImgError = () => {
+    if (fallbackSrc && activeSrc !== fallbackSrc) {
+      setActiveSrc(fallbackSrc)
+    } else {
+      setActiveSrc(null)
+    }
+  }
+
+  return (
+    <div className={`relative ${heightClass} w-full overflow-hidden ${fallbackGradient}`}>
+      {activeSrc && (
+        <img
+          src={activeSrc}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={handleImgError}
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+        />
+      )}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-slate-950/15"
+      />
+      <div className="absolute inset-x-4 bottom-3 flex items-center justify-between gap-2">
+        <span
+          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-sans text-xs font-medium backdrop-blur-md ${badgeClassName}`}
+        >
+          {badgeText}
+        </span>
+        <span
+          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg backdrop-blur-md ${iconBgClassName}`}
+        >
+          <MaterialIcon name={icon} className="text-[18px]" />
+        </span>
+      </div>
     </div>
   )
 }
@@ -194,6 +265,10 @@ const PAKISTAN_CRISIS_CARDS = [
     barPct: 86,
     icon: 'water',
     accent: 'sky' as const,
+    photoUrl:
+      'https://images.unsplash.com/photo-1751315574558-d185d266b16d?auto=format&fit=crop&w=900&q=80',
+    photoAlt: 'Parched cracked earth depicting receding groundwater tables in arid urban basins',
+    fallbackGradient: 'bg-gradient-to-br from-slate-800 via-sky-950 to-slate-900',
     body: 'Expanding urban demand and borewell over-extraction are steadily exhausting freshwater aquifers under Pakistan’s twin cities and Lahore. Recycling greywater on-site for flushing and cooling cuts direct groundwater pumping immediately.',
   },
   {
@@ -204,6 +279,11 @@ const PAKISTAN_CRISIS_CARDS = [
     barPct: 78,
     icon: 'local_shipping',
     accent: 'amber' as const,
+    photoUrl: 'https://upload.wikimedia.org/wikipedia/commons/d/d4/Water_tanker_karachi.jpg',
+    fallbackPhotoUrl:
+      'https://images.unsplash.com/photo-1551171129-7ebac0152f60?auto=format&fit=crop&w=900&q=80',
+    photoAlt: 'Commercial water tanker supplying water in Karachi amid municipal shortages',
+    fallbackGradient: 'bg-gradient-to-br from-amber-950 via-slate-900 to-stone-900',
     body: 'Chronic municipal supply gaps push hostels, clinics, and households onto costly private diesel water tankers — straining facility budgets while adding avoidable urban diesel exhaust every single trip.',
   },
   {
@@ -214,26 +294,35 @@ const PAKISTAN_CRISIS_CARDS = [
     barPct: 92,
     icon: 'wb_sunny',
     accent: 'rose' as const,
+    photoUrl:
+      'https://upload.wikimedia.org/wikipedia/commons/c/c5/Truck_in_fartherst_sands_of_Tharparkar.jpg',
+    fallbackPhotoUrl:
+      'https://images.unsplash.com/photo-1551171129-7ebac0152f60?auto=format&fit=crop&w=900&q=80',
+    photoAlt: 'Arid desert terrain of Tharparkar, Pakistan highlighting acute rural water scarcity',
+    fallbackGradient: 'bg-gradient-to-br from-rose-950 via-amber-950 to-slate-900',
     body: 'In Pakistan’s most arid districts, families travel miles for basic drinking and domestic water. Conserving freshwater in water-intensive urban hostels protects shared national reserves for communities facing acute scarcity.',
   },
 ]
 
+const GLOBAL_WATER_PHOTO =
+  'https://images.unsplash.com/photo-1538300342682-cf57afb97285?auto=format&fit=crop&w=900&q=80'
+
 const CRISIS_ACCENTS = {
   sky: {
-    pill: 'bg-sky-50 border-sky-200/80 text-sky-700',
-    iconBg: 'bg-sky-100/80 text-sky-700',
+    pill: 'bg-sky-950/75 border-sky-400/40 text-sky-100',
+    iconBg: 'bg-sky-500/25 border border-sky-300/30 text-sky-200',
     stat: 'text-sky-900',
     bar: 'from-sky-600 to-cyan-400',
   },
   amber: {
-    pill: 'bg-amber-50 border-amber-200/80 text-amber-800',
-    iconBg: 'bg-amber-100/80 text-amber-700',
+    pill: 'bg-amber-950/75 border-amber-400/40 text-amber-100',
+    iconBg: 'bg-amber-500/25 border border-amber-300/30 text-amber-200',
     stat: 'text-amber-900',
     bar: 'from-amber-600 to-amber-400',
   },
   rose: {
-    pill: 'bg-rose-50 border-rose-200/80 text-rose-700',
-    iconBg: 'bg-rose-100/80 text-rose-700',
+    pill: 'bg-rose-950/75 border-rose-400/40 text-rose-100',
+    iconBg: 'bg-rose-500/25 border border-rose-300/30 text-rose-200',
     stat: 'text-rose-900',
     bar: 'from-rose-600 to-rose-400',
   },
@@ -245,10 +334,55 @@ export default function ImpactMeterPage() {
   const reducedMotion = usePrefersReducedMotion()
 
   const [selectedScale, setSelectedScale] = useState<ScalePresetId>('1m')
+  const [isTourPlaying, setIsTourPlaying] = useState(false)
+  const [globalImgOk, setGlobalImgOk] = useState(true)
   const [liveReport30d, setLiveReport30d] = useState<SiteReportResponse | null>(null)
   const [liveReport24h, setLiveReport24h] = useState<SiteReportResponse | null>(null)
   const [suppliers, setSuppliers] = useState<SupplierOut[]>([])
   const [isLoadingLive, setIsLoadingLive] = useState(false)
+
+  const tourTimersRef = useRef<number[]>([])
+
+  const stopImpactTour = useCallback(() => {
+    for (const id of tourTimersRef.current) {
+      window.clearTimeout(id)
+    }
+    tourTimersRef.current = []
+    setIsTourPlaying(false)
+  }, [])
+
+  useEffect(() => {
+    return () => stopImpactTour()
+  }, [stopImpactTour])
+
+  const startImpactTour = () => {
+    stopImpactTour()
+    setIsTourPlaying(true)
+    setSelectedScale('1d')
+
+    const steps: { delayMs: number; scale: ScalePresetId }[] = [
+      { delayMs: 1850, scale: '1m' },
+      { delayMs: 3850, scale: '1y' },
+      { delayMs: 5850, scale: '10h_1y' },
+    ]
+
+    for (const step of steps) {
+      const id = window.setTimeout(() => {
+        setSelectedScale(step.scale)
+      }, step.delayMs)
+      tourTimersRef.current.push(id)
+    }
+
+    const doneId = window.setTimeout(() => {
+      setIsTourPlaying(false)
+    }, 7700)
+    tourTimersRef.current.push(doneId)
+  }
+
+  const handleManualScaleSelect = (scale: ScalePresetId) => {
+    if (isTourPlaying) stopImpactTour()
+    setSelectedScale(scale)
+  }
 
   const isLive = !syntheticPreviewMode && Boolean(session) && Boolean(activeSite)
 
@@ -310,7 +444,11 @@ export default function ImpactMeterPage() {
   // Derive daily recovered baseline with transparent fallback when active site has 0 L logged
   const hasLiveRecovered = isLive && (liveRecovered24h > 0 || liveRecovered30d > 0)
   const dailyBaselineLiters = hasLiveRecovered
-    ? Math.max(liveRecovered24h, Math.round(liveRecovered30d / 30), liveRecovered30d > 0 && liveRecovered30d < 30 ? liveRecovered30d : 0)
+    ? Math.max(
+        liveRecovered24h,
+        Math.round(liveRecovered30d / 30),
+        liveRecovered30d > 0 && liveRecovered30d < 30 ? liveRecovered30d : 0,
+      )
     : LAB_TESTED_HOSTEL_DAILY_BASELINE_L
 
   const usingFallbackBaseline = !hasLiveRecovered
@@ -328,12 +466,12 @@ export default function ImpactMeterPage() {
   const targetSavingsPkr = targetLiters * activeSupplierRate
   const targetTankerTripsAvoided = targetLiters / STANDARD_TANKER_CAPACITY_L
 
-  // Smooth animated displays
-  const animLiters = useAnimatedNumber(targetLiters, 520, reducedMotion)
-  const animPeople = useAnimatedNumber(targetPeopleBasicWater, 520, reducedMotion)
-  const animCo2Kg = useAnimatedNumber(targetCo2Kg, 520, reducedMotion)
-  const animPkr = useAnimatedNumber(targetSavingsPkr, 520, reducedMotion)
-  const animTrips = useAnimatedNumber(targetTankerTripsAvoided, 520, reducedMotion)
+  // Smooth rolling count-up displays
+  const animLiters = useAnimatedNumber(targetLiters, 620, reducedMotion)
+  const animPeople = useAnimatedNumber(targetPeopleBasicWater, 620, reducedMotion)
+  const animCo2Kg = useAnimatedNumber(targetCo2Kg, 620, reducedMotion)
+  const animPkr = useAnimatedNumber(targetSavingsPkr, 620, reducedMotion)
+  const animTrips = useAnimatedNumber(targetTankerTripsAvoided, 620, reducedMotion)
 
   const co2Display = formatCo2(animCo2Kg)
 
@@ -347,8 +485,9 @@ export default function ImpactMeterPage() {
         aria-label="Interactive Environmental and Financial Impact Meter"
         className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
       >
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-          <div>
+        {/* Fixed Header Layout: clean horizontal alignment with zero squished right column */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 font-sans text-xs font-medium tracking-normal text-emerald-700">
                 <MaterialIcon name="eco" className="text-[14px]" />
@@ -381,11 +520,11 @@ export default function ImpactMeterPage() {
             </p>
           </div>
 
-          {/* Transparent Baseline Provenance Pill */}
-          <div className="rounded-xl border border-slate-200/90 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 max-w-xs">
-            <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-              <MaterialIcon name="verified" className="text-[15px] text-emerald-600" />
-              <span>
+          {/* Clean, compact, non-squished right-side baseline summary pill */}
+          <div className="shrink-0 w-full lg:w-auto lg:max-w-sm rounded-xl border border-slate-200/90 bg-slate-50 px-4 py-3 text-xs text-slate-700">
+            <div className="flex items-center gap-2 font-semibold text-slate-900">
+              <MaterialIcon name="verified" className="text-[16px] text-emerald-600 shrink-0" />
+              <span className="whitespace-nowrap">
                 {isLoadingLive
                   ? 'Syncing site recovery…'
                   : usingFallbackBaseline
@@ -393,7 +532,7 @@ export default function ImpactMeterPage() {
                     : `Active Site Recovery Rate: ${formatCompactNumber(dailyBaselineLiters, 1)} L/day`}
               </span>
             </div>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
               {usingFallbackBaseline
                 ? isLive
                   ? '0 L logged in current site window — showing lab-tested hostel baseline for scale projection.'
@@ -403,9 +542,42 @@ export default function ImpactMeterPage() {
           </div>
         </div>
 
-        {/* Interactive Time & Scale Selector + Synced Slider */}
-        <div className="mt-5 rounded-2xl border border-indigo-200/70 bg-gradient-to-br from-[#0D143D] via-[#131C52] to-[#192363] p-5 text-white">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Interactive Time & Scale Selector + Ambient Water Droplet Motion + Play Impact Tour */}
+        <div className="relative mt-5 overflow-hidden rounded-2xl border border-indigo-200/70 bg-gradient-to-br from-[#0D143D] via-[#131C52] to-[#192363] p-5 text-white">
+          {/* Ambient Animated Water Droplet & Glow Backdrop */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-emerald-400/15 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-sky-400/15 blur-3xl"
+          />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 180 90"
+            className="pointer-events-none absolute right-6 top-3 h-20 w-40 opacity-35 hidden sm:block"
+          >
+            <path
+              d="M28 18 C28 18 18 32 18 39 A10 10 0 0 0 38 39 C38 32 28 18 28 18 Z"
+              fill="#38bdf8"
+              className="ambient-drop-float"
+            />
+            <path
+              d="M84 10 C84 10 76 22 76 28 A8 8 0 0 0 92 28 C92 22 84 10 84 10 Z"
+              fill="#34d399"
+              className="ambient-drop-float"
+              style={{ animationDelay: '0.9s' }}
+            />
+            <path
+              d="M142 24 C142 24 132 39 132 46 A10 10 0 0 0 152 46 C152 39 142 24 142 24 Z"
+              fill="#7dd3fc"
+              className="ambient-drop-float"
+              style={{ animationDelay: '1.8s' }}
+            />
+          </svg>
+
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-sans text-xs font-medium text-sky-200">
                 Time &amp; Deployment Scale Selector
@@ -418,13 +590,37 @@ export default function ImpactMeterPage() {
               </h2>
             </div>
 
-            <div className="inline-flex items-baseline gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 backdrop-blur-xs">
-              <span className="font-sans text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">
-                {formatCompactNumber(animLiters)} L
-              </span>
-              <span className="font-sans text-xs font-medium text-slate-200">
-                freshwater offset
-              </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Play Impact Tour (Auto-Cycle) Button */}
+              <button
+                type="button"
+                onClick={isTourPlaying ? stopImpactTour : startImpactTour}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 font-sans text-xs font-semibold transition-all cursor-pointer ${
+                  isTourPlaying
+                    ? 'border-amber-300/60 bg-amber-400/20 text-amber-100 hover:bg-amber-400/30'
+                    : 'border-emerald-300/50 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30 hover:border-emerald-300/80'
+                }`}
+              >
+                <MaterialIcon
+                  name={isTourPlaying ? 'stop_circle' : 'play_circle'}
+                  className={`text-[17px] ${isTourPlaying ? 'animate-pulse text-amber-300' : 'text-emerald-300'}`}
+                />
+                <span>
+                  {isTourPlaying
+                    ? `Playing Tour (${activePresetIndex + 1}/4) · Stop`
+                    : 'Play Impact Tour'}
+                </span>
+              </button>
+
+              {/* Live Animated Freshwater Offset Pill */}
+              <div className="inline-flex items-baseline gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 backdrop-blur-xs">
+                <span className="font-sans text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">
+                  {formatCompactNumber(animLiters)} L
+                </span>
+                <span className="font-sans text-xs font-medium text-slate-200">
+                  freshwater offset
+                </span>
+              </div>
             </div>
           </div>
 
@@ -432,7 +628,7 @@ export default function ImpactMeterPage() {
           <div
             role="radiogroup"
             aria-label="Impact time and scale selector"
-            className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4"
+            className="relative z-10 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4"
           >
             {SCALE_PRESETS.map((preset) => {
               const isSelected = preset.id === selectedScale
@@ -442,16 +638,16 @@ export default function ImpactMeterPage() {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  onClick={() => setSelectedScale(preset.id)}
+                  onClick={() => handleManualScaleSelect(preset.id)}
                   className={`rounded-xl border px-3 py-2.5 text-left transition-all duration-200 cursor-pointer ${
                     isSelected
-                      ? 'border-sky-300/80 bg-white text-slate-900 shadow-md'
+                      ? 'border-sky-300/80 bg-white text-slate-900 shadow-md scale-[1.01]'
                       : 'border-white/15 bg-white/[0.06] text-slate-200 hover:bg-white/[0.12] hover:border-white/30'
                   }`}
                 >
                   <p className="font-sans text-xs sm:text-sm font-bold">{preset.label}</p>
                   <p
-                    className={`mt-0.5 font-sans text-[11px] ${
+                    className={`mt-0.5 font-sans text-[11px] tabular-nums ${
                       isSelected ? 'text-slate-600' : 'text-slate-300/80'
                     }`}
                   >
@@ -463,7 +659,7 @@ export default function ImpactMeterPage() {
           </div>
 
           {/* Interactive Range Slider for Judges */}
-          <div className="mt-4 flex items-center gap-3">
+          <div className="relative z-10 mt-4 flex items-center gap-3">
             <span className="font-sans text-xs font-medium text-slate-300 shrink-0">1 Day</span>
             <input
               type="range"
@@ -475,7 +671,7 @@ export default function ImpactMeterPage() {
               onChange={(e) => {
                 const idx = Number(e.target.value)
                 const next = SCALE_PRESETS[idx]
-                if (next) setSelectedScale(next.id)
+                if (next) handleManualScaleSelect(next.id)
               }}
               className="w-full accent-emerald-400 cursor-pointer"
             />
@@ -516,13 +712,14 @@ export default function ImpactMeterPage() {
                 strokeColor="#0284c7"
                 trackColor="#e0f2fe"
                 icon="water_drop"
+                pulse={isTourPlaying}
               />
             </div>
 
-            <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-sky-100">
+            <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-sky-100">
               <div
                 style={{ width: `${activePreset.meterFillPct}%` }}
-                className="h-full rounded-full bg-gradient-to-r from-sky-600 to-cyan-400 transition-[width] duration-500 ease-out"
+                className="water-surface-shimmer h-full rounded-full bg-gradient-to-r from-sky-600 to-cyan-400 transition-[width] duration-700 ease-out"
               />
             </div>
           </div>
@@ -560,13 +757,14 @@ export default function ImpactMeterPage() {
                 strokeColor="#059669"
                 trackColor="#d1fae5"
                 icon="co2"
+                pulse={isTourPlaying}
               />
             </div>
 
-            <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-emerald-100">
+            <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-emerald-100">
               <div
                 style={{ width: `${Math.min(100, activePreset.meterFillPct + 4)}%` }}
-                className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-400 transition-[width] duration-500 ease-out"
+                className="water-surface-shimmer h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-400 transition-[width] duration-700 ease-out"
               />
             </div>
           </div>
@@ -596,13 +794,14 @@ export default function ImpactMeterPage() {
                 strokeColor="#0d9488"
                 trackColor="#ccfbf1"
                 icon="landscape"
+                pulse={isTourPlaying}
               />
             </div>
 
-            <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-teal-100">
+            <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-teal-100">
               <div
                 style={{ width: `${activePreset.meterFillPct}%` }}
-                className="h-full rounded-full bg-gradient-to-r from-teal-600 to-emerald-400 transition-[width] duration-500 ease-out"
+                className="water-surface-shimmer h-full rounded-full bg-gradient-to-r from-teal-600 to-emerald-400 transition-[width] duration-700 ease-out"
               />
             </div>
           </div>
@@ -631,13 +830,14 @@ export default function ImpactMeterPage() {
                 strokeColor="#4f46e5"
                 trackColor="#e0e7ff"
                 icon="savings"
+                pulse={isTourPlaying}
               />
             </div>
 
-            <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+            <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-indigo-100">
               <div
                 style={{ width: `${Math.min(100, activePreset.meterFillPct + 2)}%` }}
-                className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-sky-400 transition-[width] duration-500 ease-out"
+                className="water-surface-shimmer h-full rounded-full bg-gradient-to-r from-indigo-600 to-sky-400 transition-[width] duration-700 ease-out"
               />
             </div>
           </div>
@@ -653,7 +853,7 @@ export default function ImpactMeterPage() {
         </p>
       </section>
 
-      {/* LOWER HALF: Why AquaLoop Matters (Pakistan Crisis First + Global Context) */}
+      {/* LOWER HALF: Why AquaLoop Matters (Pakistan Crisis First + Global Context with Documentary Photography) */}
       <section
         aria-label="Why AquaLoop Matters — Pakistan Water Crisis and Global Context"
         className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5"
@@ -673,34 +873,34 @@ export default function ImpactMeterPage() {
           </p>
         </div>
 
-        {/* Pakistan Crisis Cards (Primary Focus) */}
+        {/* Pakistan Crisis Cards with Respectful Documentary Photography */}
         <div className="grid gap-4 lg:grid-cols-3">
           {PAKISTAN_CRISIS_CARDS.map((card) => {
             const theme = CRISIS_ACCENTS[card.accent]
             return (
               <article
                 key={card.region}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-5 transition-all duration-200 hover:border-slate-300 hover:bg-white hover:shadow-xs"
+                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/70 transition-all duration-200 hover:border-slate-300 hover:bg-white hover:shadow-md"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-sans text-xs font-medium ${theme.pill}`}
-                    >
-                      {card.region}
-                    </span>
-                    <span
-                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${theme.iconBg}`}
-                    >
-                      <MaterialIcon name={card.icon} className="text-[20px]" />
-                    </span>
-                  </div>
+                  <DocumentaryPhotoHeader
+                    src={card.photoUrl}
+                    fallbackSrc={card.fallbackPhotoUrl}
+                    alt={card.photoAlt}
+                    fallbackGradient={card.fallbackGradient}
+                    badgeText={card.region}
+                    badgeClassName={theme.pill}
+                    icon={card.icon}
+                    iconBgClassName={theme.iconBg}
+                  />
 
-                  <h3 className="mt-3 text-base font-bold text-slate-900">{card.headline}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{card.body}</p>
+                  <div className="p-5 pb-3">
+                    <h3 className="text-base font-bold text-slate-900">{card.headline}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600">{card.body}</p>
+                  </div>
                 </div>
 
-                <div className="mt-4 pt-3.5 border-t border-slate-200/80">
+                <div className="px-5 pb-5 pt-3 border-t border-slate-200/80">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className={`font-sans text-xl font-bold tabular-nums ${theme.stat}`}>
                       {card.stat}
@@ -710,10 +910,10 @@ export default function ImpactMeterPage() {
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500">{card.statLabel}</p>
-                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
                     <div
                       style={{ width: `${card.barPct}%` }}
-                      className={`h-full rounded-full bg-gradient-to-r ${theme.bar}`}
+                      className={`water-surface-shimmer h-full rounded-full bg-gradient-to-r ${theme.bar}`}
                     />
                   </div>
                 </div>
@@ -722,11 +922,27 @@ export default function ImpactMeterPage() {
           })}
         </div>
 
-        {/* Concise Global Context Card */}
-        <div className="rounded-2xl border border-indigo-200/70 bg-gradient-to-r from-[#0F1642] via-[#17215C] to-[#1E2B6E] p-5 sm:p-6 text-white">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        {/* Global Context Card with Respectful Clean-Water Documentary Backdrop */}
+        <div className="group relative overflow-hidden rounded-2xl border border-indigo-200/70 bg-gradient-to-r from-[#0F1642] via-[#17215C] to-[#1E2B6E] text-white">
+          {globalImgOk && (
+            <img
+              src={GLOBAL_WATER_PHOTO}
+              alt="Clean freshwater stream symbolizing global access to safe water"
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setGlobalImgOk(false)}
+              className="absolute inset-0 h-full w-full object-cover opacity-30 transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+          )}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-[#0B1136]/95 via-[#131C52]/88 to-[#172554]/80"
+          />
+
+          <div className="relative z-10 p-5 sm:p-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-0.5 font-sans text-xs font-medium text-sky-200">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-0.5 font-sans text-xs font-medium text-sky-200 backdrop-blur-xs">
                 <MaterialIcon name="language" className="text-[14px]" />
                 Global Context
               </div>
@@ -746,14 +962,14 @@ export default function ImpactMeterPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 shrink-0 sm:min-w-[260px]">
-              <div className="rounded-xl border border-white/15 bg-white/[0.08] p-3.5">
+            <div className="grid grid-cols-2 gap-3 shrink-0 sm:min-w-[270px]">
+              <div className="rounded-xl border border-white/15 bg-slate-950/45 p-3.5 backdrop-blur-md">
                 <p className="font-sans text-2xl font-bold text-sky-300 tabular-nums">2B+</p>
                 <p className="mt-0.5 text-xs text-slate-200">
                   People in water-stressed countries globally
                 </p>
               </div>
-              <div className="rounded-xl border border-white/15 bg-white/[0.08] p-3.5">
+              <div className="rounded-xl border border-white/15 bg-slate-950/45 p-3.5 backdrop-blur-md">
                 <p className="font-sans text-2xl font-bold text-emerald-300 tabular-nums">
                   Up to 40%
                 </p>
