@@ -108,8 +108,12 @@ export default function DesktopSidebar() {
     <aside className="lg:w-56 shrink-0 bg-sidebar-bg border-b lg:border-b-0 lg:border-r border-card-border p-md flex flex-col justify-between gap-lg">
       <div className="flex flex-col gap-md">
         <div className="flex items-center gap-sm px-sm py-xs">
-          <div className="w-8 h-8 rounded-md bg-gradient-to-br from-nav-active to-hero-end flex items-center justify-center shrink-0">
-            <MaterialIcon name="waves" className="text-[18px] text-ink-primary" />
+          <div className="w-9 h-9 rounded-xl bg-white p-1 shadow-sm ring-1 ring-white/15 flex items-center justify-center shrink-0 overflow-hidden">
+            <img
+              src="/aqualoop-mark.png"
+              alt="AquaLoop AI"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div className="flex flex-col">
             <span className="font-headline text-title-md text-ink-primary">AquaLoop</span>

@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import AppButton from '../components/AppButton'
 import { DevFestBanner } from '../components/DevFestBanner'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
-import MaterialIcon from '../components/MaterialIcon'
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 
@@ -62,8 +61,12 @@ export default function LoginPage() {
       <div className="w-full max-w-[440px] rounded-xl bg-shell-bg border border-card-border-strong p-lg flex flex-col gap-lg">
         <header className="flex items-center justify-between gap-md">
           <div className="flex items-center gap-md">
-            <div className="w-10 h-10 rounded-md bg-gradient-to-br from-nav-active to-hero-end flex items-center justify-center shrink-0">
-              <MaterialIcon name="waves" className="text-[22px] text-ink-primary" />
+            <div className="w-12 h-12 rounded-xl bg-white p-1 shadow-md ring-1 ring-white/20 flex items-center justify-center shrink-0 overflow-hidden">
+              <img
+                src="/aqualoop-mark.png"
+                alt="AquaLoop AI"
+                className="h-full w-full object-contain"
+              />
             </div>
             <div className="flex flex-col">
               <h1 className="font-headline text-headline-md text-ink-primary">{t('appTitle')}</h1>

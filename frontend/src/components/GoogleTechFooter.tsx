@@ -222,11 +222,7 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
             : 'xl:flex-row xl:items-center xl:justify-between xl:gap-4'
         }`}
       >
-        <div
-          className={`flex flex-wrap items-center gap-1.5 sm:gap-2 ${
-            compact ? 'justify-center' : 'justify-start'
-          }`}
-        >
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <span className="font-sans text-xs font-medium tracking-normal text-ink-muted mr-1">
             Built with Google Technologies
           </span>
@@ -252,10 +248,10 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
         </div>
 
         <div
-          className={`flex flex-wrap items-center gap-2 text-xs text-ink-secondary ${
+          className={`flex flex-wrap items-center justify-center gap-2 text-xs text-ink-secondary ${
             compact
-              ? 'justify-center border-t border-card-border/70 pt-2.5 w-full'
-              : 'shrink-0 border-t border-card-border/60 pt-2.5 xl:border-t-0 xl:pt-0'
+              ? 'border-t border-card-border/70 pt-2.5 w-full'
+              : 'shrink-0 border-t border-card-border/60 pt-2.5 xl:justify-end xl:border-t-0 xl:pt-0'
           }`}
         >
           <a

@@ -1013,16 +1013,16 @@ export default function ImpactMeterPage() {
             className="absolute inset-0 bg-gradient-to-r from-[#0B1136]/95 via-[#131C52]/88 to-[#172554]/80"
           />
 
-          <div className="relative z-10 p-5 sm:p-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-2xl">
+          <div className="relative z-10 p-5 sm:p-6">
+            <div className="max-w-3xl">
               <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-0.5 font-sans text-xs font-medium text-sky-200 backdrop-blur-xs">
                 <MaterialIcon name="language" className="text-[14px]" />
                 Global Context · Scalable IoT Proof-of-Concept
               </div>
-              <h3 className="mt-2 text-lg font-bold text-white">
+              <h3 className="mt-2.5 text-lg font-bold text-white">
                 Decentralized Greywater Recycling Protects Future Generations
               </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
+              <p className="mt-2 text-sm leading-relaxed text-slate-200">
                 Over <strong className="font-semibold text-white">2 billion people</strong>{' '}
                 worldwide live in water-stressed regions (
                 <span className="text-sky-200 font-medium">UN-Water</span>) — from rapidly growing
@@ -1038,22 +1038,22 @@ export default function ImpactMeterPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 shrink-0 sm:min-w-[270px]">
-              <div className="rounded-xl border border-white/15 bg-slate-950/45 p-3.5 backdrop-blur-md">
+            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-white/15 bg-slate-950/45 p-4 backdrop-blur-md">
                 <p className="font-sans text-2xl font-bold text-sky-300 tabular-nums">2B+</p>
-                <p className="mt-0.5 text-xs text-slate-200">
+                <p className="mt-1 text-xs text-slate-200">
                   People in water-stressed countries globally
                 </p>
-                <p className="mt-1 text-[10px] font-medium text-sky-200/80">Source: UN-Water</p>
+                <p className="mt-1.5 text-[11px] font-medium text-sky-200/80">Source: UN-Water</p>
               </div>
-              <div className="rounded-xl border border-white/15 bg-slate-950/45 p-3.5 backdrop-blur-md">
+              <div className="rounded-xl border border-white/15 bg-slate-950/45 p-4 backdrop-blur-md">
                 <p className="font-sans text-2xl font-bold text-emerald-300 tabular-nums">
                   Up to 40%
                 </p>
-                <p className="mt-0.5 text-xs text-slate-200">
+                <p className="mt-1 text-xs text-slate-200">
                   Non-potable commercial &amp; residential demand offsettable via reuse
                 </p>
-                <p className="mt-1 text-[10px] font-medium text-emerald-200/80">
+                <p className="mt-1.5 text-[11px] font-medium text-emerald-200/80">
                   Source: Greywater Reuse Benchmarks
                 </p>
               </div>

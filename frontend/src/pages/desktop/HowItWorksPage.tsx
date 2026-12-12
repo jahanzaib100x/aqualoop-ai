@@ -33,53 +33,92 @@ const HOSTEL_DAILY_CYCLES = 20 // 20 cycles/day = 400 L/day -> 12,000 L/month
 const PROJECTED_MONTHLY_LITERS = DEMO_TRANSFER_TARGET_L * HOSTEL_DAILY_CYCLES * 30 // 12,000 L
 const PROJECTED_MONTHLY_PKR = PROJECTED_MONTHLY_LITERS * TANKER_RATE_PKR // PKR 30,000
 
+interface AgentDecisionStep {
+  id: number
+  text: string
+  detail: string
+  activePhases: DemoPhase[]
+  completedPhases: DemoPhase[]
+}
+
+const ADK_DECISION_FEED_STEPS: AgentDecisionStep[] = [
+  {
+    id: 1,
+    text: 'ADK Agent reading live ultrasonic & leak telemetry…',
+    detail: 'Ingesting 3 tank levels + dry manifold state',
+    activePhases: ['scanning'],
+    completedPhases: ['safety_check', 'pumping', 'filtering', 'complete'],
+  },
+  {
+    id: 2,
+    text: 'Forecasting water demand & verifying safety interlocks…',
+    detail: 'Checking reserve horizon & local hardware locks',
+    activePhases: ['safety_check'],
+    completedPhases: ['pumping', 'filtering', 'complete'],
+  },
+  {
+    id: 3,
+    text: 'Autonomously commanding Recovery Pump → ON',
+    detail: 'Dispatching bounded recovery transfer through filtration',
+    activePhases: ['pumping', 'filtering'],
+    completedPhases: ['complete'],
+  },
+  {
+    id: 4,
+    text: 'Verified +20 L recovered · Updating savings & Impact Meter',
+    detail: 'Post-settlement delta confirmed · PKR 50 offset logged',
+    activePhases: [],
+    completedPhases: ['complete'],
+  },
+]
+
 const DEMO_STEPS: Record<DemoPhase, DemoStepInfo> = {
   idle: {
     phase: 'idle',
     stepNumber: 0,
-    popupText: 'Ready to simulate the AquaLoop Circular V2 hardware cycle',
+    popupText: 'Ready to simulate the Google ADK AI Agent + Circular V2 loop',
     subtext:
-      'Click "Run Interactive Demo" to watch live ultrasonic sensing, ESP32 safety checks, animated pipe flow, greywater filtration, and real-time savings growth.',
+      'Click "Run Interactive Demo" to watch the Google ADK AI Agent read ultrasonic & leak telemetry, verify safety interlocks, command the Recovery Pump, and verify +20 L saved.',
     tone: 'info',
   },
   scanning: {
     phase: 'scanning',
     stepNumber: 1,
-    popupText: 'Ultrasonic sensors reading all 3 tank levels',
+    popupText: 'ADK Agent reading live ultrasonic & leak telemetry…',
     subtext:
-      'Probes measure Freshwater (68 L), Greywater (78 L), and Recovered Non-Potable (26 L) via the breadboard bus.',
+      'Probes stream Freshwater (68 L), Greywater (78 L), and Recovered Non-Potable (26 L) readings to the Google ADK AI Agent.',
     tone: 'cyan',
   },
   safety_check: {
     phase: 'safety_check',
     stepNumber: 2,
-    popupText: 'Leak sensors: All clear · ESP32 verified pump interlocks',
+    popupText: 'Forecasting water demand & verifying safety interlocks…',
     subtext:
-      'ESP32 confirms a dry leak manifold, adequate greywater volume, and open headroom in the Recovered Non-Potable tank.',
+      'ADK Agent forecasts demand while local ESP32 hardware interlocks confirm a dry leak manifold and open Recovered Tank headroom.',
     tone: 'normal',
   },
   pumping: {
     phase: 'pumping',
     stepNumber: 3,
-    popupText: 'ESP32 activated Recovery Pump',
+    popupText: 'Autonomously commanding Recovery Pump → ON',
     subtext:
-      'Recovery Pump energizes and routes greywater into the Multi-Stage Filtration Unit while Freshwater stays physically isolated.',
+      'Google ADK Agent dispatches the bounded recovery command; Recovery Pump routes greywater into Multi-Stage Filtration while Freshwater stays isolated.',
     tone: 'cyan',
   },
   filtering: {
     phase: 'filtering',
     stepNumber: 4,
-    popupText: 'Filtration in progress · Transferring recovered non-potable water',
+    popupText: 'Filtration in progress · ADK Agent monitoring live transfer',
     subtext:
-      'Greywater level drops smoothly while purified non-potable water flows through the pipes into the Recovered Tank (+20 L).',
+      'Greywater drops smoothly while purified non-potable water flows into the Recovered Tank (+20 L) under continuous local hardware fail-safe supervision.',
     tone: 'cyan',
   },
   complete: {
     phase: 'complete',
     stepNumber: 5,
-    popupText: 'Filtration complete: +20 L recovered · Leak sensors: All clear',
+    popupText: 'Verified +20 L recovered · Updating savings & Impact Meter',
     subtext:
-      'Post-settlement ultrasonic readings verify +20 L saved (PKR 50 avoided tanker spend). Recovery Pump safely returns to standby.',
+      'Post-settlement ultrasonic readings confirm +20 L saved (PKR 50 avoided tanker spend). Recovery Pump safely returns to standby.',
     tone: 'normal',
   },
 }
@@ -458,8 +497,9 @@ export default function HowItWorksPage() {
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 font-sans text-xs font-medium tracking-normal text-indigo-700">
-                Interactive Hardware Architecture
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 font-sans text-xs font-medium tracking-normal text-indigo-700">
+                <MaterialIcon name="hub" className="text-[14px]" />
+                Autonomous Google ADK Agent + IoT Architecture
               </span>
               <StatusBadge
                 status="normal"
@@ -471,9 +511,10 @@ export default function HowItWorksPage() {
               How AquaLoop Works
             </h1>
             <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-              Explore our physically isolated 3-tank hardware loop, animated greywater filtration
-              plumbing, ESP32 safety interlocks, and live savings growth — then run the interactive
-              demo below.
+              AquaLoop is an <strong className="font-semibold text-slate-800">autonomous AI-agent-driven water platform</strong>:
+              the Google ADK AI Agent orchestrates demand forecasting, circular recovery decisions,
+              incident triage, and tanker procurement, while independent local hardware interlocks
+              guarantee instant fail-safe shutoff.
             </p>
           </div>
 
@@ -591,6 +632,275 @@ export default function HowItWorksPage() {
               ))}
             </div>
           )}
+
+          {/* CENTERPIECE: Glowing Google ADK AI Agent (Autonomous Brain) + Synchronized Live Agent Decision Feed */}
+          <div className="relative z-10">
+            <div
+              className={`relative mx-auto max-w-4xl rounded-2xl border p-4 sm:p-5 transition-all duration-500 ${
+                phase === 'complete'
+                  ? 'border-emerald-400/55 bg-gradient-to-br from-[#141c54] via-[#17265c] to-[#0f2942] shadow-[0_0_42px_rgba(52,211,153,0.22)]'
+                  : isRunning
+                    ? 'border-indigo-400/75 bg-gradient-to-br from-[#181f63] via-[#1f2473] to-[#131d52] shadow-[0_0_48px_rgba(99,102,241,0.34)]'
+                    : 'border-indigo-400/45 bg-gradient-to-br from-[#151c52] via-[#192060] to-[#121948] shadow-[0_0_32px_rgba(99,102,241,0.20)]'
+              }`}
+            >
+              {/* Subtle top glow accent bar */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/80 to-transparent"
+              />
+
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div
+                    className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                      isRunning
+                        ? 'border-sky-300/70 bg-indigo-500/30 text-sky-200'
+                        : 'border-indigo-300/40 bg-indigo-500/20 text-indigo-200'
+                    }`}
+                  >
+                    {isRunning && !reducedMotion && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-xl border border-sky-300/60 animate-ping opacity-40"
+                      />
+                    )}
+                    <MaterialIcon name="hub" className="text-[24px]" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base sm:text-lg font-bold tracking-tight text-white">
+                        Google ADK AI Agent{' '}
+                        <span className="font-semibold text-sky-300">(Autonomous Brain)</span>
+                      </h2>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-300/40 bg-indigo-500/20 px-2.5 py-0.5 font-sans text-[11px] font-semibold text-indigo-100">
+                        <span className="relative flex h-2 w-2" aria-hidden="true">
+                          <span
+                            className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                              isRunning ? 'animate-ping bg-sky-300' : 'animate-ping bg-violet-400'
+                            }`}
+                          />
+                          <span
+                            className={`relative inline-flex h-2 w-2 rounded-full ${
+                              phase === 'complete'
+                                ? 'bg-emerald-400'
+                                : isRunning
+                                  ? 'bg-sky-300'
+                                  : 'bg-indigo-300'
+                            }`}
+                          />
+                        </span>
+                        {phase === 'idle'
+                          ? 'Autonomous Standby'
+                          : phase === 'scanning'
+                            ? 'Reading Telemetry'
+                            : phase === 'safety_check'
+                              ? 'Forecasting & Safety Audit'
+                              : phase === 'pumping' || phase === 'filtering'
+                                ? 'Commanding Recovery → ON'
+                                : 'Cycle Verified (+20 L)'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                      Orchestrates <strong className="font-semibold text-white">demand forecasting</strong>,{' '}
+                      <strong className="font-semibold text-white">autonomous circular recovery</strong>,{' '}
+                      <strong className="font-semibold text-white">incident triage</strong>, and{' '}
+                      <strong className="font-semibold text-white">tanker procurement</strong> — while
+                      independent local hardware interlocks guarantee instant fail-safe shutoff.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/ai-operations')}
+                  className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-sky-300/40 bg-white/10 px-3 py-1.5 font-sans text-xs font-semibold text-sky-100 transition-colors hover:border-sky-300/80 hover:bg-white/15 hover:text-white cursor-pointer"
+                >
+                  <span>Inspect Live AI Runs</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+
+              {/* Synchronized Live Agent Decision Feed */}
+              <div
+                aria-label="Live Agent Decision Feed"
+                className="mt-3.5 rounded-xl border border-white/12 bg-slate-950/55 p-3"
+              >
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-sans text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+                    <MaterialIcon name="auto_awesome" className="text-[14px]" />
+                    Live Agent Decision Feed
+                  </span>
+                  <span className="font-sans text-[11px] text-slate-400">
+                    {phase === 'idle'
+                      ? 'Click "Run Interactive Demo" to watch real-time autonomous reasoning'
+                      : phase === 'complete'
+                        ? 'All 4 autonomous reasoning steps verified'
+                        : 'Synchronized with live hardware telemetry & pump flow'}
+                  </span>
+                </div>
+
+                <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {ADK_DECISION_FEED_STEPS.map((step) => {
+                    const isStepDone = step.completedPhases.includes(phase)
+                    const isStepActive = step.activePhases.includes(phase)
+                    return (
+                      <li
+                        key={step.id}
+                        className={`flex flex-col justify-between rounded-lg border px-3 py-2 transition-all duration-300 ${
+                          isStepDone
+                            ? 'border-emerald-400/50 bg-emerald-500/12 text-emerald-50'
+                            : isStepActive
+                              ? 'border-sky-300/75 bg-sky-500/18 text-white ring-1 ring-sky-300/40'
+                              : 'border-white/10 bg-white/[0.03] text-slate-300'
+                        }`}
+                      >
+                        <div className="flex items-start gap-2">
+                          <span
+                            className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                              isStepDone
+                                ? 'bg-emerald-400 text-slate-950'
+                                : isStepActive
+                                  ? 'bg-sky-300 text-slate-950 animate-pulse'
+                                  : 'bg-white/10 text-slate-300'
+                            }`}
+                          >
+                            {isStepDone ? '✓' : step.id}
+                          </span>
+                          <p className="text-xs font-semibold leading-snug">{step.text}</p>
+                        </div>
+                        <p
+                          className={`mt-1.5 pl-7 text-[11px] leading-snug ${
+                            isStepDone
+                              ? 'text-emerald-200/85'
+                              : isStepActive
+                                ? 'text-sky-200'
+                                : 'text-slate-400'
+                          }`}
+                        >
+                          {step.detail}
+                        </p>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </div>
+            </div>
+
+            {/* Animated SVG Telemetry-In & Autonomous Command-Out Bus connecting ADK Brain <-> Sensors & Pump */}
+            <svg
+              viewBox="0 0 900 68"
+              className="w-full h-auto max-h-[72px] overflow-visible hidden md:block"
+              role="img"
+              aria-label="Animated dashed telemetry lines flowing from ultrasonic and leak sensors into the Google ADK AI Agent and autonomous command lines flowing out to the recovery controller"
+            >
+              <defs>
+                <path id="adk-telemetry-left" d="M 150 66 L 150 38 Q 150 26 164 26 L 418 26 Q 430 26 430 14 L 430 2" fill="none" />
+                <path id="adk-telemetry-mid" d="M 442 66 L 442 2" fill="none" />
+                <path id="adk-telemetry-right" d="M 750 66 L 750 38 Q 750 26 736 26 L 482 26 Q 470 26 470 14 L 470 2" fill="none" />
+                <path id="adk-command-out" d="M 458 2 L 458 66" fill="none" />
+              </defs>
+
+              {/* Dashed Telemetry-In Lines (Sensors -> ADK Agent) */}
+              <path
+                d="M 150 66 L 150 38 Q 150 26 164 26 L 418 26 Q 430 26 430 14 L 430 2"
+                fill="none"
+                stroke={isScanning || isRunning ? '#38bdf8' : '#475569'}
+                strokeWidth={isScanning ? '2.4' : '1.6'}
+                strokeOpacity={isScanning || isRunning ? '0.9' : '0.6'}
+                className={isScanning ? 'circular-flow-dash-fast' : 'circular-flow-dash'}
+              />
+              <path
+                d="M 442 66 L 442 2"
+                fill="none"
+                stroke={isScanning || isRunning ? '#38bdf8' : '#475569'}
+                strokeWidth={isScanning ? '2.4' : '1.6'}
+                strokeOpacity={isScanning || isRunning ? '0.9' : '0.6'}
+                className={isScanning ? 'circular-flow-dash-fast' : 'circular-flow-dash'}
+              />
+              <path
+                d="M 750 66 L 750 38 Q 750 26 736 26 L 482 26 Q 470 26 470 14 L 470 2"
+                fill="none"
+                stroke={isScanning || isRunning ? '#38bdf8' : '#475569'}
+                strokeWidth={isScanning ? '2.4' : '1.6'}
+                strokeOpacity={isScanning || isRunning ? '0.9' : '0.6'}
+                className={isScanning ? 'circular-flow-dash-fast' : 'circular-flow-dash'}
+              />
+
+              {/* Dashed Autonomous Command-Out Line (ADK Agent -> Recovery Pump / Controller) */}
+              <path
+                d="M 458 2 L 458 66"
+                fill="none"
+                stroke={isPumpActive || phase === 'complete' ? '#34d399' : '#818cf8'}
+                strokeWidth={isPumpActive ? '2.8' : '2'}
+                strokeOpacity="0.95"
+                className={isPumpActive ? 'circular-flow-dash-fast' : 'circular-flow-dash'}
+              />
+
+              {/* Directional Arrowheads */}
+              <polygon points="425,11 430,2 435,11" fill={isScanning || isRunning ? '#38bdf8' : '#64748b'} />
+              <polygon points="465,11 470,2 475,11" fill={isScanning || isRunning ? '#38bdf8' : '#64748b'} />
+              <polygon points="453,57 458,66 463,57" fill={isPumpActive || phase === 'complete' ? '#34d399' : '#818cf8'} />
+
+              {/* Animated Telemetry & Command Signal Pulses */}
+              {!reducedMotion && (
+                <>
+                  <circle r="3.4" fill="#38bdf8">
+                    <animateMotion dur={isScanning ? '1.2s' : '2.8s'} repeatCount="indefinite">
+                      <mpath href="#adk-telemetry-left" />
+                    </animateMotion>
+                  </circle>
+                  <circle r="3.4" fill="#38bdf8">
+                    <animateMotion dur={isScanning ? '1.2s' : '2.8s'} begin="0.4s" repeatCount="indefinite">
+                      <mpath href="#adk-telemetry-right" />
+                    </animateMotion>
+                  </circle>
+                  <circle r="3.8" fill={isPumpActive ? '#34d399' : '#a78bfa'}>
+                    <animateMotion dur={isPumpActive ? '0.9s' : '2.2s'} repeatCount="indefinite">
+                      <mpath href="#adk-command-out" />
+                    </animateMotion>
+                  </circle>
+                </>
+              )}
+
+              {/* Pill Labels on Bus */}
+              <rect x="205" y="13" width="174" height="22" rx="11" fill="#0c153c" stroke="#38bdf8" strokeOpacity="0.45" />
+              <text
+                x="292"
+                y="27.5"
+                textAnchor="middle"
+                fill="#bae6fd"
+                fontSize="10.5"
+                fontWeight="600"
+                fontFamily="Instrument Sans, sans-serif"
+              >
+                ↑ Telemetry In (Ultrasonic &amp; Leak)
+              </text>
+
+              <rect x="515" y="13" width="194" height="22" rx="11" fill="#0c153c" stroke={isPumpActive ? '#34d399' : '#818cf8'} strokeOpacity="0.55" />
+              <text
+                x="612"
+                y="27.5"
+                textAnchor="middle"
+                fill={isPumpActive ? '#a7f3d0' : '#c7d2fe'}
+                fontSize="10.5"
+                fontWeight="600"
+                fontFamily="Instrument Sans, sans-serif"
+              >
+                ↓ Autonomous Commands Out
+              </text>
+            </svg>
+
+            {/* Compact mobile connector badge */}
+            <div className="my-3 flex flex-wrap items-center justify-center gap-2 md:hidden">
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-medium text-sky-200">
+                ↑ Telemetry In (Ultrasonic &amp; Leak)
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/40 bg-indigo-500/20 px-2.5 py-0.5 text-[11px] font-medium text-indigo-100">
+                ↓ Autonomous Commands Out
+              </span>
+            </div>
+          </div>
 
           {/* Top Row: 3 Realistic Tanks with Mounted Ultrasonic Sensors */}
           <div className="relative z-10 grid grid-cols-1 gap-5 md:grid-cols-3">

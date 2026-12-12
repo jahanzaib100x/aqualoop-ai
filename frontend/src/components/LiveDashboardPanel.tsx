@@ -113,6 +113,36 @@ export function LiveDashboardPanel() {
       aria-label="Live Site Dashboard"
       className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
     >
+      {/* Compact AI Agent Autopilot Strip */}
+      <div
+        aria-label="Google ADK AI Agent Autopilot Status"
+        className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200/90 bg-gradient-to-r from-indigo-50/95 via-violet-50/75 to-sky-50/90 px-4 py-2.5"
+      >
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-300/70 bg-white/90 px-2.5 py-0.5 font-sans text-xs font-semibold text-indigo-800 shrink-0">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-ping" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-600" />
+            </span>
+            AI Agent Autopilot
+          </span>
+          <p className="text-xs sm:text-sm text-slate-700">
+            <strong className="font-semibold text-slate-900">Google ADK AI Agent</strong> is
+            actively monitoring tank telemetry, forecasting supply, and automating circular
+            recovery &amp; incident triage.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navigate('/ai-operations')}
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 font-sans text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 cursor-pointer"
+        >
+          <span>View Agent Decisions</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
