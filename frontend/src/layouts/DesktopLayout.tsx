@@ -365,7 +365,7 @@ export default function DesktopLayout() {
       </div>
 
       {/* Honest Provenance Footer & Google Technologies Showcase */}
-      <footer className="px-xs flex flex-col gap-sm">
+      <footer className="px-xs flex flex-col gap-sm pb-20 sm:pb-16">
         <div className="flex flex-wrap items-center justify-between gap-sm">
           <p className="font-body text-body-sm text-ink-muted">
             {isLive

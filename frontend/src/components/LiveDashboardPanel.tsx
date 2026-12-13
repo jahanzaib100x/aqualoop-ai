@@ -1,15 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import { useLiveDashboardData } from '../hooks/useLiveDashboardData'
 import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
-import type { DeviceOut, PumpStateOut } from '../types/api'
+import type {
+  DeviceOut,
+  ForecastResponse,
+  IncidentManagerOut,
+  IncidentResidentOut,
+  PumpStateOut,
+  SiteStateResponse,
+  TankStateOut,
+} from '../types/api'
 import { humanizeLabel } from '../utils/humanize'
 import { DIGITAL_TWIN_SUBTITLE, getSiteDisplayLabel } from '../utils/siteSelection'
+import {
+  BENCHTOP_TANK_CAPACITY_LITERS,
+  type CalibrationProfile,
+  useTelemetryCalibration,
+} from '../utils/telemetryCalibration'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
 import { CircularFlowBanner } from './CircularFlowBanner'
+import { HardwareTelemetrySchematic } from './HardwareTelemetrySchematic'
 import MaterialIcon from './MaterialIcon'
 import { SavingsSummaryCard } from './SavingsSummaryCard'
 import StatusBadge from './StatusBadge'
@@ -53,6 +67,238 @@ function describePumpSafety(pump: PumpStateOut): {
   }
 }
 
+function roundTwoDecimals(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+function calibratedLitersForTank(
+  tank: TankStateOut,
+  profile: CalibrationProfile,
+): number {
+  const { ml, pct } =
+    tank.kind === 'fresh'
+      ? { ml: profile.freshMl, pct: profile.freshPct }
+      : tank.kind === 'grey'
+        ? { ml: profile.greyMl, pct: profile.greyPct }
+        : { ml: profile.recycledMl, pct: profile.recycledPct }
+
+  if (tank.capacity_liters <= 1.2) {
+    return roundTwoDecimals(Math.min(tank.capacity_liters, ml / 1000))
+  }
+  return roundTwoDecimals((pct / 100) * tank.capacity_liters)
+}
+
+function buildCalibratedState(
+  liveState: SiteStateResponse | null,
+  profile: CalibrationProfile,
+  siteId: string,
+  siteName: string,
+  siteMode: 'real' | 'simulation',
+): SiteStateResponse {
+  const nowIso = new Date().toISOString()
+  const sourceKind: TankStateOut['source'] = siteMode === 'real' ? 'sensor' : 'simulated'
+
+  const baseTanks: TankStateOut[] =
+    liveState && liveState.tanks.length > 0
+      ? liveState.tanks.map((tk) => {
+          const liters = calibratedLitersForTank(tk, profile)
+          return {
+            ...tk,
+            current_liters: liters,
+            last_valid_liters: liters,
+            observed_at: nowIso,
+            last_valid_observed_at: nowIso,
+            sensor_health: 'ok',
+            sensor_fault_reason: null,
+            stale: false,
+            source: tk.source ?? sourceKind,
+          }
+        })
+      : [
+          {
+            id: 'cal-tank-fresh',
+            name: 'Freshwater Tank',
+            kind: 'fresh',
+            capacity_liters: BENCHTOP_TANK_CAPACITY_LITERS,
+            current_liters: roundTwoDecimals(profile.freshMl / 1000),
+            last_valid_liters: roundTwoDecimals(profile.freshMl / 1000),
+            observed_at: nowIso,
+            last_valid_observed_at: nowIso,
+            is_calibrated: true,
+            sensor_health: 'ok',
+            sensor_fault_reason: null,
+            source: sourceKind,
+            stale: false,
+          },
+          {
+            id: 'cal-tank-grey',
+            name: 'Greywater Tank',
+            kind: 'grey',
+            capacity_liters: BENCHTOP_TANK_CAPACITY_LITERS,
+            current_liters: roundTwoDecimals(profile.greyMl / 1000),
+            last_valid_liters: roundTwoDecimals(profile.greyMl / 1000),
+            observed_at: nowIso,
+            last_valid_observed_at: nowIso,
+            is_calibrated: true,
+            sensor_health: 'ok',
+            sensor_fault_reason: null,
+            source: sourceKind,
+            stale: false,
+          },
+          {
+            id: 'cal-tank-recycled',
+            name: 'Recycled Non-Potable Tank',
+            kind: 'recovered',
+            capacity_liters: BENCHTOP_TANK_CAPACITY_LITERS,
+            current_liters: roundTwoDecimals(profile.recycledMl / 1000),
+            last_valid_liters: roundTwoDecimals(profile.recycledMl / 1000),
+            observed_at: nowIso,
+            last_valid_observed_at: nowIso,
+            is_calibrated: true,
+            sensor_health: 'ok',
+            sensor_fault_reason: null,
+            source: sourceKind,
+            stale: false,
+          },
+        ]
+
+  const greyId = baseTanks.find((tk) => tk.kind === 'grey')?.id ?? null
+  const recoveredId = baseTanks.find((tk) => tk.kind === 'recovered')?.id ?? null
+
+  const existingPumps = liveState?.pumps ?? []
+  const existingFiltration =
+    existingPumps.find((p) => p.pump_role === 'recovery') ?? existingPumps[0] ?? null
+  const existingReuse =
+    existingPumps.find(
+      (p) => p.id !== existingFiltration?.id && (p.pump_role === 'transfer' || p.pump_role === 'bench_test'),
+    ) ??
+    existingPumps.find((p) => p.id !== existingFiltration?.id) ??
+    null
+
+  const calibratedPumps: PumpStateOut[] = [
+    {
+      id: existingFiltration?.id ?? 'cal-pump-filtration',
+      name: existingFiltration?.name ?? 'Filtration Pump',
+      pump_role: 'recovery',
+      source_tank_id: existingFiltration?.source_tank_id ?? greyId,
+      destination_tank_id: existingFiltration?.destination_tank_id ?? recoveredId,
+      autonomous_allowed: existingFiltration?.autonomous_allowed ?? true,
+      status: profile.filtrationPumpOn ? 'on' : 'off',
+      locked: profile.leakDetected,
+      lock_reason: profile.leakDetected ? 'freshwater_sidewall_leak' : null,
+      last_status_observed_at: nowIso,
+    },
+    {
+      id: existingReuse?.id ?? 'cal-pump-reuse',
+      name: existingReuse?.name ?? 'Reuse Pump',
+      pump_role: existingReuse?.pump_role ?? 'transfer',
+      source_tank_id: existingReuse?.source_tank_id ?? recoveredId,
+      destination_tank_id: existingReuse?.destination_tank_id ?? null,
+      autonomous_allowed: existingReuse?.autonomous_allowed ?? false,
+      status: profile.reusePumpOn ? 'on' : 'off',
+      locked: profile.leakDetected,
+      lock_reason: profile.leakDetected ? 'freshwater_sidewall_leak' : null,
+      last_status_observed_at: nowIso,
+    },
+  ]
+
+  const calibratedDevices: DeviceOut[] | null | undefined = liveState?.devices
+    ? liveState.devices.map((dev) => ({
+        ...dev,
+        last_seen_at: nowIso,
+        safety_flags: {
+          ...dev.safety_flags,
+          leak_detected: profile.leakDetected,
+        },
+        last_faults: profile.leakDetected ? ['freshwater_sidewall_leak'] : [],
+      }))
+    : liveState?.devices
+
+  return {
+    site_id: liveState?.site_id ?? siteId,
+    name: liveState?.name ?? siteName,
+    mode: liveState?.mode ?? siteMode,
+    demo_scale_label: liveState?.demo_scale_label ?? 'benchtop_800ml',
+    nonpotable_reuse_approved: liveState?.nonpotable_reuse_approved ?? true,
+    reserve_liters: liveState?.reserve_liters ?? 0.25,
+    incidents_open: profile.leakDetected ? 1 : profile.lowReserve ? 2 : 0,
+    utc_now: nowIso,
+    tanks: baseTanks,
+    pumps: calibratedPumps,
+    devices: calibratedDevices,
+  }
+}
+
+function buildCalibratedForecast(
+  liveForecast: ForecastResponse | null,
+  profile: CalibrationProfile,
+  calibratedState: SiteStateResponse,
+): ForecastResponse | null {
+  if (!liveForecast) return null
+  const freshTanks = calibratedState.tanks.filter((tk) => tk.kind === 'fresh')
+  const availableLiters = roundTwoDecimals(
+    freshTanks.reduce((sum, tk) => sum + Number(tk.current_liters ?? 0), 0),
+  )
+  const freshCapacity = freshTanks.reduce((sum, tk) => sum + Number(tk.capacity_liters), 0)
+  const scaledShortfall =
+    profile.shortfallLiters !== null && freshCapacity > 1.2
+      ? roundTwoDecimals((profile.shortfallLiters / BENCHTOP_TANK_CAPACITY_LITERS) * freshCapacity)
+      : profile.shortfallLiters
+
+  return {
+    ...liveForecast,
+    available_liters: availableLiters,
+    hours_to_reserve: profile.hoursToReserve,
+    shortfall_liters: scaledShortfall,
+    stale_data_warning: false,
+    plan_status: 'ready',
+    calculated_at: calibratedState.utc_now,
+  }
+}
+
+function buildCalibratedIncidents(
+  profile: CalibrationProfile,
+): (IncidentManagerOut | IncidentResidentOut)[] {
+  const nowIso = new Date().toISOString()
+  if (profile.leakDetected) {
+    return [
+      {
+        id: 'cal-incident-sidewall-leak',
+        type: 'leak',
+        severity: 'critical',
+        status: 'open',
+        created_at: nowIso,
+        resolved_at: null,
+      },
+    ]
+  }
+  if (profile.lowReserve || profile.supplyDelay) {
+    const items: IncidentResidentOut[] = []
+    if (profile.lowReserve) {
+      items.push({
+        id: 'cal-incident-low-reserve',
+        type: 'low_reserve',
+        severity: 'critical',
+        status: 'open',
+        created_at: nowIso,
+        resolved_at: null,
+      })
+    }
+    if (profile.supplyDelay) {
+      items.push({
+        id: 'cal-incident-supply-delay',
+        type: 'supply_delay',
+        severity: 'warning',
+        status: 'open',
+        created_at: nowIso,
+        resolved_at: null,
+      })
+    }
+    return items
+  }
+  return []
+}
+
 export function LiveDashboardPanel() {
   const navigate = useNavigate()
   const {
@@ -62,6 +308,7 @@ export function LiveDashboardPanel() {
     refreshSites,
   } = useAuth()
   const { t } = useLanguage()
+  const { profile: calibrationProfile } = useTelemetryCalibration()
   const {
     state,
     tanks,
@@ -80,11 +327,32 @@ export function LiveDashboardPanel() {
   const [dismissedIncidentsBanner, setDismissedIncidentsBanner] = useState(false)
   const [dismissedStaleBanner, setDismissedStaleBanner] = useState(false)
 
-  // Reset dismissed warnings whenever user switches sites
+  // Reset dismissed warnings whenever user switches sites or calibration profiles
   useEffect(() => {
     setDismissedIncidentsBanner(false)
     setDismissedStaleBanner(false)
-  }, [activeSite?.id])
+  }, [activeSite?.id, calibrationProfile?.id])
+
+  const displayState = useMemo(() => {
+    if (!calibrationProfile || !activeSite) return state
+    return buildCalibratedState(
+      state,
+      calibrationProfile,
+      activeSite.id,
+      activeSite.name,
+      activeSite.mode,
+    )
+  }, [activeSite, calibrationProfile, state])
+
+  const displayForecast = useMemo(() => {
+    if (!calibrationProfile || !displayState) return forecast
+    return buildCalibratedForecast(forecast, calibrationProfile, displayState)
+  }, [calibrationProfile, displayState, forecast])
+
+  const displayOpenIncidents = useMemo(() => {
+    if (!calibrationProfile) return openIncidents
+    return buildCalibratedIncidents(calibrationProfile)
+  }, [calibrationProfile, openIncidents])
 
   useVoiceActionListener(
     {
@@ -102,16 +370,21 @@ export function LiveDashboardPanel() {
 
   const isManager = activeSite?.role === 'manager'
 
-  const greyAvailableLiters = state
-    ? state.tanks
+  const greyAvailableLiters = displayState
+    ? displayState.tanks
         .filter((tk) => tk.kind === 'grey' && tk.current_liters !== null)
         .reduce((sum, tk) => sum + Number(tk.current_liters ?? 0), 0)
     : null
 
   const hasStaleReadings = Boolean(
-    forecast?.stale_data_warning ||
-      forecast?.plan_status === 'degraded_stale_readings' ||
-      state?.tanks.some((tk) => tk.stale),
+    displayForecast?.stale_data_warning ||
+      displayForecast?.plan_status === 'degraded_stale_readings' ||
+      displayState?.tanks.some((tk) => tk.stale),
+  )
+
+  const liveLeakDetected = Boolean(
+    displayState?.devices?.some((dev) => dev.safety_flags?.leak_detected === true) ||
+      displayOpenIncidents.some((inc) => inc.type === 'leak' && inc.status === 'open'),
   )
 
   const handleRefreshAll = () => {
@@ -246,8 +519,17 @@ export function LiveDashboardPanel() {
 
       {!isLoading && !error && activeSite && (
         <div className="mt-5 space-y-6">
+          {/* Permanent Live SCADA Hardware Telemetry Control Strip */}
+          <HardwareTelemetrySchematic
+            tanks={displayState?.tanks}
+            pumps={displayState?.pumps}
+            leakDetected={liveLeakDetected}
+            openIncidents={displayOpenIncidents}
+            mode={activeSite.mode}
+          />
+
           {/* Dismissible Active Open Incidents Alert Banner */}
-          {openIncidents.length > 0 && !dismissedIncidentsBanner && (
+          {displayOpenIncidents.length > 0 && !dismissedIncidentsBanner && (
             <div
               role="alert"
               className="rounded-xl border border-rose-200 bg-rose-50/95 p-4 text-xs text-rose-900"
@@ -256,10 +538,15 @@ export function LiveDashboardPanel() {
                 <div className="flex items-center gap-2">
                   <MaterialIcon name="warning" className="text-[18px] text-rose-600 shrink-0" />
                   <span className="text-sm font-bold text-rose-950">
-                    Open Operational Incidents ({openIncidents.length})
+                    Open Operational Incidents ({displayOpenIncidents.length})
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {calibrationProfile?.lowReserve && isManager && (
+                    <AppButton variant="primary" onClick={() => navigate('/supply')}>
+                      Review Tanker Options
+                    </AppButton>
+                  )}
                   <AppButton variant="secondary" onClick={() => navigate('/incidents')}>
                     View Incidents
                   </AppButton>
@@ -275,7 +562,7 @@ export function LiveDashboardPanel() {
                 </div>
               </div>
               <ul className="mt-2.5 space-y-1.5">
-                {openIncidents.slice(0, 5).map((inc) => (
+                {displayOpenIncidents.slice(0, 5).map((inc) => (
                   <li
                     key={inc.id}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200/80 bg-white px-3 py-2"
@@ -330,50 +617,50 @@ export function LiveDashboardPanel() {
           )}
 
           {/* Forecast & Shortage Summary */}
-          {forecast && (
+          {displayForecast && (
             <div className="grid grid-cols-1 min-[400px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
               <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50 p-3.5 sm:p-4">
                 <p className="text-xs font-medium text-slate-500">{t('planStatus')}</p>
                 <p className="mt-1 text-base font-bold text-slate-900">
-                  {humanizeLabel(forecast.plan_status)}
+                  {humanizeLabel(displayForecast.plan_status)}
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
-                  {humanizeLabel(forecast.confidence)} Confidence · {humanizeLabel(forecast.method)}
+                  {humanizeLabel(displayForecast.confidence)} Confidence · {humanizeLabel(displayForecast.method)}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
                 <p className="text-xs font-medium text-slate-500">{t('availableWater')}</p>
                 <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
-                  {forecast.available_liters !== null
-                    ? `${Number(forecast.available_liters).toLocaleString('en-US')} L`
+                  {displayForecast.available_liters !== null
+                    ? `${Number(displayForecast.available_liters).toLocaleString('en-US')} L`
                     : t('unavailable')}
                 </p>
                 <p className="mt-1 text-xs text-slate-600 tabular-nums">
-                  {t('reserveThreshold')}: {Number(forecast.reserve_liters).toLocaleString('en-US')} L
+                  {t('reserveThreshold')}: {Number(displayForecast.reserve_liters).toLocaleString('en-US')} L
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
                 <p className="text-xs font-medium text-slate-500">
-                  {t('shortfall')} ({forecast.horizon_hours}h)
+                  {t('shortfall')} ({displayForecast.horizon_hours}h)
                 </p>
                 <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
-                  {forecast.shortfall_liters !== null
-                    ? `${Number(forecast.shortfall_liters).toLocaleString('en-US')} L`
+                  {displayForecast.shortfall_liters !== null
+                    ? `${Number(displayForecast.shortfall_liters).toLocaleString('en-US')} L`
                     : t('unavailable')}
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
-                  {forecast.hours_to_reserve !== null
-                    ? `${forecast.hours_to_reserve} h to reserve`
+                  {displayForecast.hours_to_reserve !== null
+                    ? `${displayForecast.hours_to_reserve} h to reserve`
                     : t('unavailable')}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
                 <p className="text-xs font-medium text-slate-500">{t('calculatedAt')}</p>
                 <p className="mt-1 text-base font-bold text-slate-900">
-                  {formatPktTime(forecast.calculated_at)}
+                  {formatPktTime(displayForecast.calculated_at)}
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
-                  {forecast.stale_data_warning ? 'Waiting for fresh telemetry' : 'Up to date'}
+                  {displayForecast.stale_data_warning ? 'Waiting for fresh telemetry' : 'Up to date'}
                 </p>
               </div>
             </div>
@@ -390,10 +677,10 @@ export function LiveDashboardPanel() {
           )}
 
           {/* Circular V2 Animated Water Flow Visual (Real + Simulation) */}
-          {state && state.tanks.length > 0 && (
+          {displayState && displayState.tanks.length > 0 && (
             <CircularFlowBanner
-              tanks={state.tanks}
-              pumps={state.pumps}
+              tanks={displayState.tanks}
+              pumps={displayState.pumps}
               verifiedRecoveredLiters={reports?.verified_recovered_liters ?? null}
               mode={activeSite.mode}
             />
@@ -402,13 +689,13 @@ export function LiveDashboardPanel() {
           {/* Animated Live Tank Levels */}
           <div>
             <h3 className="mb-3 text-sm font-bold text-slate-900">
-              Water Tanks ({state?.tanks.length ?? tanks?.tanks.length ?? 0})
+              Water Tanks ({displayState?.tanks.length ?? tanks?.tanks.length ?? 0})
             </h3>
-            {!state || state.tanks.length === 0 ? (
+            {!displayState || displayState.tanks.length === 0 ? (
               <p className="text-sm text-slate-500">No tank readings available yet.</p>
             ) : (
               <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                {state.tanks.map((tank) => (
+                {displayState.tanks.map((tank) => (
                   <WaterTankCard key={tank.id} tank={tank} />
                 ))}
               </div>
@@ -416,13 +703,13 @@ export function LiveDashboardPanel() {
           </div>
 
           {/* Live Pumps & Hardware Interlock Status */}
-          {state && state.pumps.length > 0 && (
+          {displayState && displayState.pumps.length > 0 && (
             <div>
               <h3 className="mb-3 text-sm font-bold text-slate-900">
-                Pump Safety &amp; Interlock Status ({state.pumps.length})
+                Pump Safety &amp; Interlock Status ({displayState.pumps.length})
               </h3>
               <div className="grid gap-3.5 sm:grid-cols-2">
-                {state.pumps.map((pump) => {
+                {displayState.pumps.map((pump) => {
                   const desc = describePumpSafety(pump)
                   return (
                     <div
@@ -449,14 +736,14 @@ export function LiveDashboardPanel() {
           )}
 
           {/* Live Registered Hardware Devices (Manager-only) */}
-          {isManager && state?.devices && state.devices.length > 0 && (
+          {isManager && displayState?.devices && displayState.devices.length > 0 && (
             <div>
               <h3 className="mb-3 text-sm font-bold text-slate-900">
-                Connected Controllers ({state.devices.length})
+                Connected Controllers ({displayState.devices.length})
               </h3>
               <div className="grid gap-3.5 sm:grid-cols-2">
-                {state.devices.map((dev) => {
-                  const online = isDeviceOnline(dev, state.utc_now)
+                {displayState.devices.map((dev) => {
+                  const online = isDeviceOnline(dev, displayState.utc_now)
                   const leakNow = dev.safety_flags?.leak_detected === true
                   const faults = Array.isArray(dev.last_faults)
                     ? dev.last_faults.map((f) => humanizeLabel(String(f)))

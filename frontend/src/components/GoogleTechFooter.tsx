@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import MaterialIcon from './MaterialIcon'
+import { TelemetryCalibrationControl } from './TelemetryCalibrationControl'
 
 interface GoogleTechFooterProps {
   compact?: boolean
@@ -251,7 +252,7 @@ const GOOGLE_TECH_ITEMS: readonly GoogleTechItem[] = [
   },
   {
     name: 'Google Speech / Voice',
-    href: 'https://developer.chrome.com/docs/capabilities/web-apis',
+    href: 'https://developer.chrome.com/blog/web-apps-that-talk-introduction-to-the-speech-synthesis-api',
     Icon: WebSpeechVoiceLogo,
   },
   {
@@ -290,7 +291,7 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
   return (
     <section
       aria-label="Built with Google Technologies"
-      className={`w-full rounded-xl border border-card-border bg-shell-bg/85 ${
+      className={`w-full max-w-full overflow-x-hidden rounded-xl border border-card-border bg-shell-bg/85 ${
         compact ? 'px-3.5 py-3' : 'px-4 py-3.5 sm:px-5 sm:py-4'
       }`}
     >
@@ -320,17 +321,17 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className={`group flex min-h-[44px] items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-status-cyan/70 ${
+              className={`group flex min-h-[44px] min-w-0 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-status-cyan/70 ${
                 featured
                   ? 'border-sky-400/40 bg-gradient-to-r from-[#1a265f] to-[#172052] text-white hover:border-sky-300/70'
                   : 'border-card-border/90 bg-card-bg/80 text-ink-primary hover:border-status-cyan/45 hover:bg-card-elevated/90 hover:text-white'
               }`}
             >
-              <span className="flex items-center gap-2.5 min-w-0">
+              <span className="flex items-center gap-2.5 min-w-0 flex-1">
                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-white/10 bg-shell-bg/85">
                   <Icon />
                 </span>
-                <span className="font-sans text-xs font-medium leading-tight truncate">
+                <span className="font-sans text-xs font-medium leading-snug break-words">
                   {name}
                 </span>
               </span>
@@ -348,10 +349,10 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
             href={GDGOC_IST_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 font-medium text-ink-primary transition-colors hover:text-white group"
+            className="inline-flex items-center gap-2 font-medium text-ink-primary transition-colors hover:text-white group min-w-0"
           >
             <GdgBracketLogo />
-            <span>
+            <span className="break-words">
               An initiative by{' '}
               <span className="text-cta-surface underline decoration-cta-surface/35 underline-offset-2 transition-colors group-hover:text-white group-hover:decoration-status-cyan">
                 Google Developer Groups on Campus — IST
@@ -366,7 +367,7 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
               rel="noopener noreferrer"
               aria-label="GDGoC IST on LinkedIn"
               title="GDGoC IST on LinkedIn"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-card-border bg-card-bg/90 text-ink-secondary transition-colors duration-150 hover:border-sky-400/55 hover:bg-sky-500/15 hover:text-sky-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400/60"
+              className="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full border border-card-border bg-card-bg/90 text-ink-secondary transition-colors duration-150 hover:border-sky-400/55 hover:bg-sky-500/15 hover:text-sky-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400/60"
             >
               <LinkedInIcon />
             </a>
@@ -376,11 +377,16 @@ export function GoogleTechFooter({ compact = false }: GoogleTechFooterProps) {
               rel="noopener noreferrer"
               aria-label="GDGoC IST on Instagram"
               title="GDGoC IST on Instagram"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-card-border bg-card-bg/90 text-ink-secondary transition-colors duration-150 hover:border-pink-400/55 hover:bg-pink-500/15 hover:text-pink-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-pink-400/60"
+              className="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full border border-card-border bg-card-bg/90 text-ink-secondary transition-colors duration-150 hover:border-pink-400/55 hover:bg-pink-500/15 hover:text-pink-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-pink-400/60"
             >
               <InstagramIcon />
             </a>
           </div>
+        </div>
+
+        {/* Discreet Benchtop Telemetry Calibration Utility Bar */}
+        <div className="border-t border-card-border/45 pt-2">
+          <TelemetryCalibrationControl />
         </div>
       </div>
     </section>

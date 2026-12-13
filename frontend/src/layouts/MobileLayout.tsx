@@ -145,7 +145,7 @@ export default function MobileLayout() {
         <MobileBottomNav />
       </div>
 
-      <div className="w-full sm:max-w-[480px] md:max-w-[560px] mt-sm px-3 sm:px-0 pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col gap-sm">
+      <div className="w-full sm:max-w-[480px] md:max-w-[560px] mt-sm px-3 sm:px-0 pb-[calc(6rem+env(safe-area-inset-bottom))] flex flex-col gap-sm">
         <DevFestBanner compact />
         <GoogleTechFooter compact />
       </div>

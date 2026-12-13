@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import AppButton from '../../components/AppButton'
+import { HardwareTelemetrySchematic } from '../../components/HardwareTelemetrySchematic'
 import { LiveDashboardPanel } from '../../components/LiveDashboardPanel'
 import MaterialIcon from '../../components/MaterialIcon'
 import PageHero from '../../components/PageHero'
@@ -8,6 +9,7 @@ import SurfaceCard from '../../components/SurfaceCard'
 import { useWorkspace } from '../../hooks/useWorkspaceContext'
 import { useAuth } from '../../hooks/useAuthContext'
 import { useLanguage } from '../../hooks/useLanguageContext'
+import { BENCHTOP_TANK_CAPACITY_ML } from '../../utils/telemetryCalibration'
 
 function formatNumber(n: number): string {
   return n.toLocaleString('en-US')
@@ -28,9 +30,39 @@ export default function OverviewPage() {
   const usableCapStr = formatNumber(site.usableCapacityLiters)
   const totalCapStr = formatNumber(site.totalInstalledCapacityLiters)
 
+  const freshPct = site.usableReservePercent !== null ? Number(site.usableReservePercent) : null
+  const freshFallback =
+    freshPct !== null
+      ? {
+          percent: Math.round(freshPct * 10) / 10,
+          ml: Math.round((freshPct / 100) * BENCHTOP_TANK_CAPACITY_ML),
+        }
+      : { percent: null, ml: null }
+
+  const greyAsset = site.assets.find((a) => a.kind === 'grey' && a.fillPercent !== null)
+  const recoveredAsset = site.assets.find((a) => a.kind === 'recovered' && a.fillPercent !== null)
+
   return (
     <>
       <LiveDashboardPanel />
+      <HardwareTelemetrySchematic
+        mode={site.mode}
+        fallbackReadings={{
+          fresh: freshFallback,
+          grey: greyAsset?.fillPercent != null
+            ? {
+                percent: Math.round(greyAsset.fillPercent * 10) / 10,
+                ml: Math.round((greyAsset.fillPercent / 100) * BENCHTOP_TANK_CAPACITY_ML),
+              }
+            : { percent: null, ml: null },
+          recycled: recoveredAsset?.fillPercent != null
+            ? {
+                percent: Math.round(recoveredAsset.fillPercent * 10) / 10,
+                ml: Math.round((recoveredAsset.fillPercent / 100) * BENCHTOP_TANK_CAPACITY_ML),
+              }
+            : { percent: null, ml: null },
+        }}
+      />
       <PageHero
         eyebrow={t('heroOverviewEyebrow')}
         title={

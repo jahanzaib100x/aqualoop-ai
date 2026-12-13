@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
@@ -9,6 +9,7 @@ import {
   humanizeLabel,
   humanizeModelLabel,
 } from '../utils/humanize'
+import { useTelemetryCalibration } from '../utils/telemetryCalibration'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
 import { ManagerAccessOnlyCard } from './ManagerAccessOnlyCard'
@@ -29,6 +30,7 @@ export function LiveAgentRunsPanel() {
   const navigate = useNavigate()
   const { activeSite, syntheticPreviewMode, signOut } = useAuth()
   const { t } = useLanguage()
+  const { profile: calibrationProfile } = useTelemetryCalibration()
   const {
     runs,
     selectedRun,
@@ -50,6 +52,12 @@ export function LiveAgentRunsPanel() {
 
   const [selectedTrigger, setSelectedTrigger] =
     useState<AgentTrigger>('manual_review')
+
+  useEffect(() => {
+    if (calibrationProfile) {
+      setSelectedTrigger(calibrationProfile.recommendedTrigger)
+    }
+  }, [calibrationProfile])
 
   const isManagerLive = !syntheticPreviewMode && Boolean(activeSite) && activeSite?.role === 'manager'
 
@@ -152,6 +160,70 @@ export function LiveAgentRunsPanel() {
           </div>
         </div>
       </div>
+
+      {/* Active Benchtop Telemetry Calibration Context */}
+      {calibrationProfile && (
+        <div
+          aria-label="Active benchtop telemetry calibration summary"
+          className={`mt-4 rounded-xl border p-4 ${
+            calibrationProfile.leakDetected
+              ? 'border-rose-200 bg-rose-50/90 text-rose-950'
+              : calibrationProfile.lowReserve
+                ? 'border-amber-200 bg-amber-50/90 text-amber-950'
+                : 'border-indigo-200 bg-indigo-50/75 text-slate-900'
+          }`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2.5">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge
+                  status={
+                    calibrationProfile.leakDetected
+                      ? 'critical'
+                      : calibrationProfile.lowReserve
+                        ? 'warning'
+                        : 'cyan'
+                  }
+                  label={calibrationProfile.shortLabel}
+                />
+                <span className="font-mono text-[11px] font-semibold text-slate-600">
+                  800 mL Benchtop Telemetry
+                </span>
+              </div>
+              <h3 className="mt-1.5 text-sm font-bold text-slate-900">
+                {calibrationProfile.operationalHeadline}
+              </h3>
+              <p className="mt-1 text-xs sm:text-sm leading-relaxed text-slate-700">
+                {calibrationProfile.operationalSummary}
+              </p>
+            </div>
+            {calibrationProfile.lowReserve && (
+              <AppButton
+                variant="indigo"
+                onClick={() => navigate('/supply')}
+                className="w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center shrink-0"
+              >
+                Review Tanker Options
+              </AppButton>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-700 tabular-nums">
+            <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1">
+              Fresh {calibrationProfile.freshMl} mL ({calibrationProfile.freshPct.toFixed(1)}%)
+            </span>
+            <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1">
+              Grey {calibrationProfile.greyMl} mL ({calibrationProfile.greyPct.toFixed(1)}%)
+            </span>
+            <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1">
+              Recycled {calibrationProfile.recycledMl} mL ({calibrationProfile.recycledPct.toFixed(1)}%)
+            </span>
+            <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1">
+              Filtration {calibrationProfile.filtrationPumpOn ? 'ON' : 'OFF'} · Reuse{' '}
+              {calibrationProfile.reusePumpOn ? 'ON' : 'OFF'}
+            </span>
+          </div>
+        </div>
+      )}
 
       {createSuccess && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">

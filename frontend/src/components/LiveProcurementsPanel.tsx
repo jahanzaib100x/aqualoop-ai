@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuthContext'
 import { useLanguage } from '../hooks/useLanguageContext'
 import {
@@ -8,6 +8,10 @@ import {
 import { useVoiceActionListener } from '../hooks/useVoiceActionListener'
 import { humanizeLabel } from '../utils/humanize'
 import { DIGITAL_TWIN_SUBTITLE } from '../utils/siteSelection'
+import {
+  ISLAMABAD_CONTINGENCY_TANKERS,
+  useTelemetryCalibration,
+} from '../utils/telemetryCalibration'
 import { formatPktTime } from '../utils/time'
 import AppButton from './AppButton'
 import { ManagerAccessOnlyCard } from './ManagerAccessOnlyCard'
@@ -32,6 +36,7 @@ const STATUS_TABS: { key: ProcurementStatusFilter; label: string }[] = [
 export function LiveProcurementsPanel() {
   const { activeSite, syntheticPreviewMode, signOut } = useAuth()
   const { t } = useLanguage()
+  const { profile: calibrationProfile } = useTelemetryCalibration()
   const {
     procurements,
     totalFilteredCount,
@@ -60,6 +65,13 @@ export function LiveProcurementsPanel() {
   const [pendingDecision, setPendingDecision] = useState<'approve' | 'reject' | null>(
     null,
   )
+  const [contingencyIntent, setContingencyIntent] = useState<'pending' | 'approved' | 'rejected'>(
+    'pending',
+  )
+
+  useEffect(() => {
+    setContingencyIntent('pending')
+  }, [calibrationProfile?.id, activeSite?.id])
 
   useVoiceActionListener(
     {
@@ -132,10 +144,18 @@ export function LiveProcurementsPanel() {
   const activeTabLabel =
     STATUS_TABS.find((tab) => tab.key === statusFilter)?.label ?? 'Selected'
 
+  const showIslamabadContingency = Boolean(
+    calibrationProfile?.id === 'low_reserve_delay' &&
+      activeSite?.mode === 'real' &&
+      statusCounts.draft === 0,
+  )
+
+  const primaryContingency = ISLAMABAD_CONTINGENCY_TANKERS[0]
+
   return (
     <section
       aria-label="Live Procurements"
-      className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
+      className="mb-6 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
@@ -225,6 +245,124 @@ export function LiveProcurementsPanel() {
               Retry
             </AppButton>
           )}
+        </div>
+      )}
+
+      {/* Calibrated Low-Reserve + Supply Delay Islamabad Tanker Contingency (only when no live backend draft exists) */}
+      {!isLoading && !error && showIslamabadContingency && primaryContingency && (
+        <div
+          aria-label="Islamabad Tanker Contingency Briefing"
+          className="mt-5 rounded-2xl border border-amber-300/90 bg-gradient-to-br from-amber-50/90 via-white to-sky-50/70 p-4 sm:p-5 shadow-2xs"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge status="warning" label="Low Reserve · Supply Delay" />
+                <StatusBadge
+                  status={
+                    contingencyIntent === 'approved'
+                      ? 'normal'
+                      : contingencyIntent === 'rejected'
+                        ? 'critical'
+                        : 'info'
+                  }
+                  label={
+                    contingencyIntent === 'approved'
+                      ? 'Contingency Intent Recorded'
+                      : contingencyIntent === 'rejected'
+                        ? 'Contingency Deferred'
+                        : 'Pending Manager Review'
+                  }
+                />
+              </div>
+              <h3 className="mt-2 text-base sm:text-lg font-bold text-slate-900 break-words">
+                {primaryContingency.supplierName} — {primaryContingency.serviceArea}
+              </h3>
+              <p className="mt-1 text-xs sm:text-sm leading-relaxed text-slate-600">
+                Freshwater reserve fell to{' '}
+                <strong className="text-slate-900">138 mL (17.3% of 800 mL)</strong> during an
+                unconfirmed municipal supply delay while Reuse Pump sustains non-potable load from
+                Recycled storage (318 mL · 39.8%).
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 min-[420px]:grid-cols-3 gap-3">
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+              <p className="text-xs text-slate-500">Recommended Bowser</p>
+              <p className="mt-1 font-sans text-base sm:text-lg font-bold text-slate-900 tabular-nums">
+                {formatLiters(primaryContingency.orderLiters)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+              <p className="text-xs text-slate-500">Estimated Cost</p>
+              <p className="mt-1 font-sans text-base sm:text-lg font-bold text-slate-900 tabular-nums">
+                {formatPkr(primaryContingency.estimatedCostPkr)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+              <p className="text-xs text-slate-500">Dispatch ETA</p>
+              <p className="mt-1 font-sans text-base sm:text-lg font-bold text-emerald-700 tabular-nums">
+                {primaryContingency.leadHours}h · Feasible
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3.5 text-xs sm:text-sm text-slate-700">
+            <p className="font-semibold text-slate-900">Ranked Islamabad Tanker Options</p>
+            <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+              {ISLAMABAD_CONTINGENCY_TANKERS.map((opt, idx) => (
+                <div
+                  key={opt.id}
+                  className="rounded-lg border border-slate-200/90 bg-slate-50/75 p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-xs font-bold text-indigo-700">Option #{idx + 1}</span>
+                    <StatusBadge status="normal" label="Feasible" />
+                  </div>
+                  <p className="mt-1 text-sm font-bold text-slate-900">{opt.supplierName}</p>
+                  <p className="text-xs text-slate-600">{opt.serviceArea}</p>
+                  <p className="mt-1.5 text-xs font-semibold text-slate-900 tabular-nums">
+                    {formatPkr(opt.estimatedCostPkr)} · {formatLiters(opt.orderLiters)} ·{' '}
+                    {opt.leadHours}h ETA
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{opt.rationale}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-amber-200/80 pt-3.5">
+            <span className="text-xs text-slate-600">
+              Planning intent only · No external tanker order or payment is placed automatically.
+            </span>
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <AppButton
+                variant="primary"
+                onClick={() => setContingencyIntent('approved')}
+                className="flex-1 sm:flex-none min-h-[40px] sm:min-h-0 justify-center"
+              >
+                {contingencyIntent === 'approved' ? 'Intent Recorded' : 'Stage Contingency Intent'}
+              </AppButton>
+              {contingencyIntent !== 'pending' ? (
+                <AppButton
+                  variant="secondary"
+                  onClick={() => setContingencyIntent('pending')}
+                  className="flex-1 sm:flex-none min-h-[40px] sm:min-h-0 justify-center"
+                >
+                  Reset Status
+                </AppButton>
+              ) : (
+                <AppButton
+                  variant="secondary"
+                  onClick={() => setContingencyIntent('rejected')}
+                  className="flex-1 sm:flex-none min-h-[40px] sm:min-h-0 justify-center"
+                >
+                  Defer
+                </AppButton>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
