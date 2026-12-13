@@ -281,8 +281,9 @@ export function LiveProcurementsPanel() {
               <p className="mt-1 text-xs sm:text-sm leading-relaxed text-slate-600">
                 Freshwater reserve fell to{' '}
                 <strong className="text-slate-900">138 mL (17.3% of 800 mL)</strong> during an
-                unconfirmed municipal supply delay while Reuse Pump sustains non-potable load from
-                Recycled storage (318 mL · 39.8%).
+                unconfirmed municipal supply delay while Pump 2 (Filtered Transfer) finishes
+                replenishing the Recycled Water Tank (318 mL · 39.8%) to sustain non-potable Reuse
+                Output.
               </p>
             </div>
           </div>

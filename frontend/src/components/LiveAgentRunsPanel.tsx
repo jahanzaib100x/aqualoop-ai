@@ -218,8 +218,18 @@ export function LiveAgentRunsPanel() {
               Recycled {calibrationProfile.recycledMl} mL ({calibrationProfile.recycledPct.toFixed(1)}%)
             </span>
             <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1">
-              Filtration {calibrationProfile.filtrationPumpOn ? 'ON' : 'OFF'} · Reuse{' '}
-              {calibrationProfile.reusePumpOn ? 'ON' : 'OFF'}
+              Pump 1 (Intake){' '}
+              {calibrationProfile.leakDetected
+                ? 'LOCKED'
+                : calibrationProfile.intakePumpOn
+                  ? 'ON'
+                  : 'OFF'}{' '}
+              · Pump 2 (Transfer){' '}
+              {calibrationProfile.leakDetected
+                ? 'LOCKED'
+                : calibrationProfile.transferPumpOn
+                  ? 'ON'
+                  : 'OFF'}
             </span>
           </div>
         </div>

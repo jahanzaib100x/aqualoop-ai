@@ -166,36 +166,38 @@ function buildCalibratedState(
   const recoveredId = baseTanks.find((tk) => tk.kind === 'recovered')?.id ?? null
 
   const existingPumps = liveState?.pumps ?? []
-  const existingFiltration =
+  const existingIntakePump =
     existingPumps.find((p) => p.pump_role === 'recovery') ?? existingPumps[0] ?? null
-  const existingReuse =
+  const existingTransferPump =
     existingPumps.find(
-      (p) => p.id !== existingFiltration?.id && (p.pump_role === 'transfer' || p.pump_role === 'bench_test'),
+      (p) =>
+        p.id !== existingIntakePump?.id &&
+        (p.pump_role === 'transfer' || p.pump_role === 'bench_test'),
     ) ??
-    existingPumps.find((p) => p.id !== existingFiltration?.id) ??
+    existingPumps.find((p) => p.id !== existingIntakePump?.id) ??
     null
 
   const calibratedPumps: PumpStateOut[] = [
     {
-      id: existingFiltration?.id ?? 'cal-pump-filtration',
-      name: existingFiltration?.name ?? 'Filtration Pump',
+      id: existingIntakePump?.id ?? 'cal-pump-intake',
+      name: existingIntakePump?.name ?? 'Pump 1 · Greywater Intake Pump',
       pump_role: 'recovery',
-      source_tank_id: existingFiltration?.source_tank_id ?? greyId,
-      destination_tank_id: existingFiltration?.destination_tank_id ?? recoveredId,
-      autonomous_allowed: existingFiltration?.autonomous_allowed ?? true,
-      status: profile.filtrationPumpOn ? 'on' : 'off',
+      source_tank_id: existingIntakePump?.source_tank_id ?? greyId,
+      destination_tank_id: existingIntakePump?.destination_tank_id ?? recoveredId,
+      autonomous_allowed: existingIntakePump?.autonomous_allowed ?? true,
+      status: profile.intakePumpOn && !profile.leakDetected ? 'on' : 'off',
       locked: profile.leakDetected,
       lock_reason: profile.leakDetected ? 'freshwater_sidewall_leak' : null,
       last_status_observed_at: nowIso,
     },
     {
-      id: existingReuse?.id ?? 'cal-pump-reuse',
-      name: existingReuse?.name ?? 'Reuse Pump',
-      pump_role: existingReuse?.pump_role ?? 'transfer',
-      source_tank_id: existingReuse?.source_tank_id ?? recoveredId,
-      destination_tank_id: existingReuse?.destination_tank_id ?? null,
-      autonomous_allowed: existingReuse?.autonomous_allowed ?? false,
-      status: profile.reusePumpOn ? 'on' : 'off',
+      id: existingTransferPump?.id ?? 'cal-pump-transfer',
+      name: existingTransferPump?.name ?? 'Pump 2 · Filtered Transfer Pump',
+      pump_role: existingTransferPump?.pump_role ?? 'transfer',
+      source_tank_id: existingTransferPump?.source_tank_id ?? greyId,
+      destination_tank_id: existingTransferPump?.destination_tank_id ?? recoveredId,
+      autonomous_allowed: existingTransferPump?.autonomous_allowed ?? true,
+      status: profile.transferPumpOn && !profile.leakDetected ? 'on' : 'off',
       locked: profile.leakDetected,
       lock_reason: profile.leakDetected ? 'freshwater_sidewall_leak' : null,
       last_status_observed_at: nowIso,

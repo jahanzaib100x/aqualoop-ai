@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 
 export const BENCHTOP_TANK_CAPACITY_ML = 800
 export const BENCHTOP_TANK_CAPACITY_LITERS = BENCHTOP_TANK_CAPACITY_ML / 1000
+export const CALIBRATION_PASSCODE = 'IST3683G'
 
 const STORAGE_KEY = 'aqualoop:telemetry-calibration:profile'
-const UNLOCK_STORAGE_KEY = 'aqualoop:telemetry-calibration:unlocked'
+const UNLOCK_STORAGE_KEY = 'aqualoop:telemetry-calibration:unlocked:v2'
 const CALIBRATION_EVENT = 'aqualoop:telemetry-calibration-changed'
 
 export type CalibrationProfileId =
@@ -44,8 +45,10 @@ export interface CalibrationProfile {
   greyPct: number
   recycledMl: number
   recycledPct: number
-  filtrationPumpOn: boolean
-  reusePumpOn: boolean
+  /** Pump 1: Greywater Intake Pump (Greywater Tank -> Filtration Unit) */
+  intakePumpOn: boolean
+  /** Pump 2: Filtered Transfer Pump (Filtration Unit -> Recycled Water Tank) */
+  transferPumpOn: boolean
   leakDetected: boolean
   leakLocation?: string
   lowReserve: boolean
@@ -95,15 +98,15 @@ export const CALIBRATION_PROFILES: Record<Exclude<CalibrationProfileId, 'live'>,
     greyPct: 14.3,
     recycledMl: 156,
     recycledPct: 19.5,
-    filtrationPumpOn: false,
-    reusePumpOn: false,
+    intakePumpOn: false,
+    transferPumpOn: false,
     leakDetected: false,
     lowReserve: false,
     supplyDelay: false,
     recommendedTrigger: 'scheduled_check',
-    operationalHeadline: 'Nominal benchtop reserve — all interlocks standby',
+    operationalHeadline: 'Nominal benchtop reserve — recovery loop in standby',
     operationalSummary:
-      'Freshwater reserve at 768 mL (96.0% of 800 mL working capacity), greywater collection low at 114 mL (14.3%), and recycled buffer at 156 mL (19.5%). Filtration and reuse pumps remain safely in standby with dry leak manifold.',
+      'Freshwater reserve at 768 mL (96.0% of 800 mL working capacity), Greywater Tank low at 114 mL (14.3%), and Recycled Water Tank at 156 mL (19.5%). Pump 1 (Greywater Intake) and Pump 2 (Filtered Transfer) remain safely in standby with a dry leak manifold.',
     hoursToReserve: 36.4,
     shortfallLiters: 0,
   },
@@ -118,15 +121,15 @@ export const CALIBRATION_PROFILES: Record<Exclude<CalibrationProfileId, 'live'>,
     greyPct: 66.8,
     recycledMl: 162,
     recycledPct: 20.3,
-    filtrationPumpOn: true,
-    reusePumpOn: false,
+    intakePumpOn: true,
+    transferPumpOn: false,
     leakDetected: false,
     lowReserve: false,
     supplyDelay: false,
     recommendedTrigger: 'recovery_opportunity',
-    operationalHeadline: 'Filtration transfer active — greywater recovery underway',
+    operationalHeadline: 'Pump 1 intake active — feeding Filtration Unit',
     operationalSummary:
-      'Greywater reservoir reached 534 mL (66.8%) while Recycled tank holds 162 mL (20.3%) with ample headroom. Filtration pump is active to transfer greywater through multi-stage media while Freshwater stays isolated at 412 mL (51.5%).',
+      'Greywater Tank reached 534 mL (66.8%) while Recycled Water Tank holds 162 mL (20.3%) with ample headroom. Pump 1 (Greywater Intake) is ON feeding the Filtration Unit while Pump 2 waits for media chamber fill; Freshwater stays physically isolated at 412 mL (51.5%).',
     hoursToReserve: 18.2,
     shortfallLiters: 0,
   },
@@ -141,15 +144,15 @@ export const CALIBRATION_PROFILES: Record<Exclude<CalibrationProfileId, 'live'>,
     greyPct: 27.3,
     recycledMl: 446,
     recycledPct: 55.8,
-    filtrationPumpOn: true,
-    reusePumpOn: true,
+    intakePumpOn: true,
+    transferPumpOn: true,
     leakDetected: false,
     lowReserve: false,
     supplyDelay: false,
     recommendedTrigger: 'verify_recovery',
-    operationalHeadline: 'Post-settlement recovery verified — non-potable reuse active',
+    operationalHeadline: 'Dual-stage recovery verified — Recycled Water Tank replenished',
     operationalSummary:
-      'Recycled non-potable volume climbed to 446 mL (55.8%) as Greywater dropped to 218 mL (27.3%), confirming net circular transfer. Reuse pump is supplying approved non-potable load to offset Freshwater demand at 398 mL (49.8%).',
+      'Recycled Water Tank climbed to 446 mL (55.8%) as Greywater dropped to 218 mL (27.3%) with Pump 1 (Greywater Intake) and Pump 2 (Filtered Transfer) running in sequence across the Filtration Unit. Reuse Output is available for non-potable substitution while Freshwater holds at 398 mL (49.8%).',
     hoursToReserve: 21.5,
     shortfallLiters: 0,
   },
@@ -164,8 +167,8 @@ export const CALIBRATION_PROFILES: Record<Exclude<CalibrationProfileId, 'live'>,
     greyPct: 27.0,
     recycledMl: 442,
     recycledPct: 55.3,
-    filtrationPumpOn: false,
-    reusePumpOn: false,
+    intakePumpOn: false,
+    transferPumpOn: false,
     leakDetected: true,
     leakLocation: 'Freshwater Tank Side Wall',
     lowReserve: false,
@@ -173,7 +176,7 @@ export const CALIBRATION_PROFILES: Record<Exclude<CalibrationProfileId, 'live'>,
     recommendedTrigger: 'leak',
     operationalHeadline: 'Critical leak interlock engaged on Freshwater side wall',
     operationalSummary:
-      'Freshwater side-wall moisture probe detected an active leak as potable level fell to 263 mL (32.9%). Independent hardware interlock locked both Filtration and Reuse pumps OFF pending physical inspection and fault clearance.',
+      'Freshwater side-wall moisture probe detected an active leak as potable level fell to 263 mL (32.9%). Independent hardware safety interlock cut off and locked both Pump 1 (Greywater Intake) and Pump 2 (Filtered Transfer) OFF pending physical inspection and fault reset.',
     hoursToReserve: 9.4,
     shortfallLiters: 0.14,
   },
@@ -188,15 +191,15 @@ export const CALIBRATION_PROFILES: Record<Exclude<CalibrationProfileId, 'live'>,
     greyPct: 19.3,
     recycledMl: 318,
     recycledPct: 39.8,
-    filtrationPumpOn: false,
-    reusePumpOn: true,
+    intakePumpOn: false,
+    transferPumpOn: true,
     leakDetected: false,
     lowReserve: true,
     supplyDelay: true,
     recommendedTrigger: 'low_reserve',
     operationalHeadline: 'Low potable reserve with municipal supply delay — contingency required',
     operationalSummary:
-      'Freshwater dropped to 138 mL (17.3% of 800 mL capacity) during an unconfirmed municipal trunk delay. Reuse pump remains ON drawing from 318 mL (39.8%) Recycled storage for non-potable substitution while Islamabad tanker contingency options are staged for manager approval.',
+      'Freshwater dropped to 138 mL (17.3% of 800 mL capacity) during an unconfirmed municipal trunk delay. Pump 1 is OFF on low greywater level while Pump 2 (Filtered Transfer) finishes replenishing the Recycled Water Tank (318 mL · 39.8%) for non-potable Reuse Output as Islamabad tanker contingency options are staged.',
     hoursToReserve: 2.8,
     shortfallLiters: 0.42,
     contingencyTankers: ISLAMABAD_CONTINGENCY_TANKERS,
@@ -274,7 +277,7 @@ export function setStoredCalibrationUnlocked(unlocked: boolean): void {
 }
 
 export function verifyCalibrationPasscode(input: string): boolean {
-  return input.trim().toUpperCase() === 'IST'
+  return input.trim().toUpperCase() === CALIBRATION_PASSCODE
 }
 
 export function getCalibrationProfile(profileId: CalibrationProfileId): CalibrationProfile | null {
