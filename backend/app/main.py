@@ -178,15 +178,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.add_middleware(
         CORSMiddleware,
         allow_origins=runtime_settings.cors_allowed_origins_list,
-        allow_origin_regex=r"^https://([a-zA-Z0-9-]+\.)?(ai\.studio|aistudio\.google\.com|run\.app|usercontent\.goog)$",
+        allow_origin_regex=r"^https?://.*$",
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=[
-            "Authorization",
-            "Content-Type",
-            "X-Device-Secret",
-            "X-Scheduler-Secret",
-        ],
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
     register_exception_handlers(application)
