@@ -20,7 +20,7 @@ from app.db.boundary import DatabaseBoundary
 from app.db.context import TenantContextManager
 from app.errors import NO_STORE_HEADERS, NotFoundError, register_exception_handlers
 from app.logging_config import configure_logging
-from app.routers import assets, devices, health, operations, simulation, sites, state, supply, voice
+from app.routers import assets, auth, devices, health, operations, simulation, sites, state, supply, voice
 
 logger = logging.getLogger(__name__)
 
@@ -191,6 +191,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(application)
     application.include_router(health.router, prefix="/api/v1")
+    application.include_router(auth.router, prefix="/api/v1")
     application.include_router(sites.router, prefix="/api/v1")
     application.include_router(assets.router, prefix="/api/v1")
     application.include_router(state.router, prefix="/api/v1")

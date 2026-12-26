@@ -96,6 +96,10 @@ class Settings(BaseSettings):
     supabase_jwks_url: str | None = None
     supabase_jwt_issuer: str | None = None
     supabase_jwt_audience: str = "authenticated"
+    demo_manager_email: str | None = None
+    demo_manager_password: SecretStr | None = None
+    demo_resident_email: str | None = None
+    demo_resident_password: SecretStr | None = None
 
     # --- 3. Runtime PostgreSQL (Database-Dependent; restricted aqualoop_app) --
     # Intentionally excludes DATABASE_MIGRATION_URL, which is CLI/migration-only.
@@ -146,6 +150,10 @@ class Settings(BaseSettings):
         "supabase_secret_key",
         "supabase_jwks_url",
         "supabase_jwt_issuer",
+        "demo_manager_email",
+        "demo_manager_password",
+        "demo_resident_email",
+        "demo_resident_password",
         "database_url",
         "device_secret_pepper",
         "google_api_key",
@@ -371,6 +379,8 @@ class Settings(BaseSettings):
             self.device_secret_pepper,
             self.google_api_key,
             self.vertex_api_key,
+            self.demo_manager_password,
+            self.demo_resident_password,
         )
         values: list[str] = []
         for item in candidates:
