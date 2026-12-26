@@ -724,25 +724,29 @@ def test_voice_assistant_trigger_ui_action_dropdown_options(
     assert body["reply"]
 
 
-def test_voice_system_instruction_includes_aqualoop_devfest_and_gdgoc_ist_knowledge() -> None:
+def test_voice_system_instruction_includes_aqualoop_cloud_architecture_knowledge() -> None:
     prompt = voice_svc.VOICE_SYSTEM_INSTRUCTION
     for expected_phrase in (
         "greywater recovery",
         "WASA",
         "Alkhidmat Foundation",
         "Paani Project",
+        "Google Cloud Run",
+        "Google AI Studio",
+        "Google ADK",
+        "Gemini 3.1 Flash-Lite",
+        "Supabase PostgreSQL",
+    ):
+        assert expected_phrase in prompt
+    for removed_phrase in (
         "DevFest Islamabad",
         "GDG Islamabad",
-        "26th December",
         "Nishat Hotel",
         "GDGoC IST",
-        "Abdullah Asif",
-        "Mashood Rana",
-        "Abdullah Latif",
         "GeoGemma",
         "Switzerland",
     ):
-        assert expected_phrase in prompt
+        assert removed_phrase not in prompt
 
 
 def test_voice_assistant_approve_procurement_request_executes_backend_approval_with_note(
@@ -963,6 +967,207 @@ def test_voice_assistant_approve_procurement_request_handles_no_draft_and_reside
     body_forbidden = resp_forbidden.json()
     assert body_forbidden["ui_action"] is None
     assert "operations manager" in body_forbidden["reply"].lower()
+
+
+def test_voice_assistant_developer_api_initializes_with_api_key_without_project_or_location(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+) -> None:
+    fake_dev_key = "AIzaSyFakeDevApiVoiceKey0123456789abcdef"
+    monkeypatch.delenv("GOOGLE_GENAI_USE_VERTEXAI", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_USE_VERTEXAI", "false")
+    monkeypatch.setenv("GEMINI_API_KEY", fake_dev_key)
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "")
+    monkeypatch.delenv("GOOGLE_CLOUD_LOCATION", raising=False)
+
+    settings = Settings(_env_file=None)
+    assert settings.google_genai_use_vertexai is False
+    assert settings.google_cloud_project is None
+    assert settings.google_cloud_location is None
+    assert settings.is_agent_configured() is True
+
+    # Verify the real google.genai.Client initializes cleanly on the Developer API without project/location
+    # (both when GOOGLE_CLOUD_PROJECT is empty "" and when it is completely unset).
+    real_client = voice_svc.build_voice_genai_client(settings)
+    api_client = real_client._api_client
+    assert api_client.vertexai is False
+    assert api_client.api_key == fake_dev_key
+    assert not api_client.project
+    assert not api_client.location
+    assert api_client._http_options.base_url == "https://generativelanguage.googleapis.com/"
+
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+    real_client_unset = voice_svc.build_voice_genai_client(settings)
+    assert real_client_unset._api_client.vertexai is False
+    assert real_client_unset._api_client.api_key == fake_dev_key
+    assert real_client_unset._api_client.project is None
+    assert real_client_unset._api_client.location is None
+    assert (
+        real_client_unset._api_client._http_options.base_url
+        == "https://generativelanguage.googleapis.com/"
+    )
+
+    # Verify the HTTP voice endpoint passes only vertexai=False + api_key (no project/location) and succeeds.
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    captured_client_kwargs: dict[str, Any] = {}
+    attempted_models: list[str] = []
+
+    class _FakeModels:
+        def generate_content(self, **kwargs: Any) -> Any:
+            attempted_models.append(kwargs["model"])
+            return SimpleNamespace(
+                text="Gemini Developer API voice check succeeded.",
+                function_calls=[],
+            )
+
+    class _FakeGenAIClient:
+        def __init__(self, **kwargs: Any) -> None:
+            captured_client_kwargs.update(kwargs)
+            self.models = _FakeModels()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeGenAIClient)
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("voice.webm", b"dev-api-audio-payload", "audio/webm;codecs=opus")},
+            data={"current_route": "/", "language": "en"},
+        )
+
+    assert resp.status_code == 200
+    assert resp.json()["reply"] == "Gemini Developer API voice check succeeded."
+    assert captured_client_kwargs == {
+        "vertexai": False,
+        "api_key": fake_dev_key,
+    }
+    assert "project" not in captured_client_kwargs
+    assert "location" not in captured_client_kwargs
+    assert attempted_models == ["gemini-3.1-flash-lite"]
+
+    log_text = isolated_exec_log.read_text(encoding="utf-8")
+    assert fake_dev_key not in log_text
+
+
+def test_voice_assistant_developer_api_falls_back_on_404_to_preview_and_2_5_flash(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_exec_log: Path,
+) -> None:
+    fake_dev_key = "AIzaSyFakeDevFallbackKey9876543210abcdef"
+    monkeypatch.delenv("GOOGLE_GENAI_USE_VERTEXAI", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_USE_VERTEXAI", "false")
+    monkeypatch.setenv("GEMINI_API_KEY", fake_dev_key)
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+    monkeypatch.delenv("GOOGLE_CLOUD_LOCATION", raising=False)
+
+    settings = Settings(_env_file=None)
+    assert settings.google_genai_use_vertexai is False
+    assert voice_svc._resolve_voice_model_candidates(settings) == [
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview",
+        "gemini-2.5-flash",
+    ]
+
+    distinct_settings = Settings(_env_file=None, gemini_model="gemini-2.5-flash-lite")
+    assert voice_svc._resolve_voice_model_candidates(distinct_settings) == [
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+    ]
+
+    app = create_app(settings)
+    configure_system_execution_logger(
+        log_path=isolated_exec_log,
+        secrets=settings.secret_values(),
+    )
+
+    class _DevApiNotFoundError(RuntimeError):
+        code = 404
+
+    # Case 1: 404 on gemini-3.1-flash-lite -> falls back to gemini-3.1-flash-lite-preview
+    attempted_case_1: list[str] = []
+
+    class _FakeModelsPreviewFallback:
+        def generate_content(self, **kwargs: Any) -> Any:
+            model = kwargs["model"]
+            attempted_case_1.append(model)
+            if model == "gemini-3.1-flash-lite":
+                raise _DevApiNotFoundError(
+                    f"404 NOT_FOUND: models/gemini-3.1-flash-lite not found for key={fake_dev_key}"
+                )
+            return SimpleNamespace(
+                text="Preview fallback model succeeded.",
+                function_calls=[],
+            )
+
+    class _FakeClientPreviewFallback:
+        def __init__(self, **kwargs: Any) -> None:
+            assert kwargs == {"vertexai": False, "api_key": fake_dev_key}
+            self.models = _FakeModelsPreviewFallback()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeClientPreviewFallback)
+
+    with TestClient(app) as client:
+        resp_1 = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("voice.webm", b"webm-audio-data", "audio/webm")},
+        )
+
+    assert resp_1.status_code == 200
+    assert resp_1.json()["reply"] == "Preview fallback model succeeded."
+    assert attempted_case_1 == [
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview",
+    ]
+
+    # Case 2: 404 on both gemini-3.1-flash-lite and gemini-3.1-flash-lite-preview -> falls back to gemini-2.5-flash
+    attempted_case_2: list[str] = []
+
+    class _FakeModels25FlashFallback:
+        def generate_content(self, **kwargs: Any) -> Any:
+            model = kwargs["model"]
+            attempted_case_2.append(model)
+            if model in ("gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"):
+                raise _DevApiNotFoundError(f"404 NOT_FOUND: models/{model} unavailable")
+            return SimpleNamespace(
+                text="Gemini 2.5 Flash fallback succeeded.",
+                function_calls=[],
+            )
+
+    class _FakeClient25FlashFallback:
+        def __init__(self, **kwargs: Any) -> None:
+            assert kwargs == {"vertexai": False, "api_key": fake_dev_key}
+            self.models = _FakeModels25FlashFallback()
+
+    monkeypatch.setattr(voice_svc.genai, "Client", _FakeClient25FlashFallback)
+
+    with TestClient(app) as client:
+        resp_2 = client.post(
+            "/api/voice-assistant",
+            files={"audio": ("voice.webm", b"webm-audio-data", "audio/webm")},
+        )
+
+    assert resp_2.status_code == 200
+    assert resp_2.json()["reply"] == "Gemini 2.5 Flash fallback succeeded."
+    assert attempted_case_2 == [
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview",
+        "gemini-2.5-flash",
+    ]
+
+    log_text = isolated_exec_log.read_text(encoding="utf-8")
+    assert fake_dev_key not in log_text
+    assert "falling back to gemini-3.1-flash-lite-preview" in log_text
+    assert "falling back to gemini-2.5-flash" in log_text
+    assert "model=gemini-2.5-flash" in log_text
+
 
 
 

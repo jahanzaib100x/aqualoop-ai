@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.errors import ConfigurationError
@@ -111,8 +111,14 @@ class Settings(BaseSettings):
     device_secret_pepper: SecretStr | None = None
 
     # --- 5. Gemini AI & Google ADK (Agent-Dependent) --------------------------
-    google_genai_use_vertexai: bool = False
-    google_api_key: SecretStr | None = None
+    google_genai_use_vertexai: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("google_genai_use_vertexai", "gemini_use_vertexai"),
+    )
+    google_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("google_api_key", "gemini_api_key"),
+    )
     vertex_api_key: SecretStr | None = None
     gemini_model: str = "gemini-3.1-flash-lite"
     google_cloud_project: str | None = None

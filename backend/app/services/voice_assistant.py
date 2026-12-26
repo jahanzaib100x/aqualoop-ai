@@ -1,9 +1,10 @@
-"""Gemini Vertex AI Voice-to-Action service for AquaLoop AI.
+"""Gemini Voice-to-Action service for AquaLoop AI (Gemini Developer API & Vertex AI).
 
-Processes recorded audio via `google-genai` (`gemini-3.1-flash-lite`) with real AquaLoop
-Python tools bound via Gemini Function Calling, and logs structured execution traces
-to the dedicated `system_execution` logger (`system_execution.log`) without ever
-exposing credentials or API keys.
+Processes recorded audio via `google-genai` (`gemini-3.1-flash-lite`, with automatic
+Gemini Developer API fallbacks to `gemini-3.1-flash-lite-preview` and `gemini-2.5-flash`)
+with real AquaLoop Python tools bound via Gemini Function Calling, and logs structured
+execution traces to the dedicated `system_execution` logger (`system_execution.log`)
+without ever exposing credentials or API keys.
 """
 
 from __future__ import annotations
@@ -48,6 +49,10 @@ from app.logging_config import (
 )
 
 VOICE_MODEL_NAME = "gemini-3.1-flash-lite"
+DEVELOPER_API_VOICE_FALLBACK_MODELS: tuple[str, ...] = (
+    "gemini-3.1-flash-lite-preview",
+    "gemini-2.5-flash",
+)
 
 # Canonical AquaLoop frontend routes (Desktop + Mobile)
 CANONICAL_ROUTES: dict[str, str] = {
@@ -323,7 +328,7 @@ VOICE_SYSTEM_INSTRUCTION = """You are the AquaLoop AI Voice Assistant for smart 
 
 Listen carefully to the user's spoken audio request and respond naturally and articulately for text-to-speech:
 - For quick UI actions or screen navigation: 1–2 clear spoken sentences.
-- For informational questions about AquaLoop, water impact, DevFest Islamabad, or GDGoC IST: give a helpful, warm, articulate 2–4 sentence spoken answer directly (do not force an unwanted screen navigation unless the user asks to open a page).
+- For informational questions about AquaLoop, water impact, or its Google Cloud and Gemini architecture: give a helpful, warm, articulate 2–4 sentence spoken answer directly (do not force an unwanted screen navigation unless the user asks to open a page).
 
 You have 5 tools:
 1. `approve_procurement_request(note?, request_id?)` — ALWAYS use this tool when the user asks to **approve** a pending/draft tanker or procurement request (for example: "Approve the pending tanker request with note ASAP", "Approve the procurement request and add note urgent delivery").
@@ -362,9 +367,8 @@ You have 5 tools:
 5. `run_aqualoop_task(task, note)` — Use for secondary backend audit logging (`"recovery_check"`, `"tank_audit"`, `"incident_review"`) when no direct UI button action applies.
 
 AquaLoop Knowledge Base (use for warm, informative 2–4 sentence spoken answers when asked):
-- **How AquaLoop Works & Why Impact Matters**: AquaLoop AI is a smart circular water management platform that closes the loop on building water usage through decentralized greywater recovery—capturing, filtering, and reusing non-potable water for flushing, cooling, and landscaping while keeping drinking water strictly isolated. Live ultrasonic tank and leak telemetry streams from ESP32 controllers with independent local hardware safety interlocks that guarantee instant fail-safe shutoff. An autonomous Google ADK AI agent powered by Gemini and Vertex AI runs demand forecasting, anomaly and leak triage, supply delay monitoring, and manager-approved tanker contingency planning. Every recovered liter relieves urban aquifers and overloaded WASA sewerage lines one-to-one in water-stressed Pakistani cities like Islamabad, Rawalpindi, Lahore, and Karachi, while the Tanker-Savings Civic Pledge lets facilities redirect a share of avoided private diesel tanker costs to clean-water NGOs like Alkhidmat Foundation and the Paani Project.
-- **DevFest Islamabad & GDG Islamabad**: GDG Islamabad is hosting the flagship **DevFest Islamabad** on **26th December at Nishat Hotel, Islamabad**. Speak enthusiastically about GDG Islamabad's vibrant developer community and encourage everyone to join DevFest Islamabad for an exciting lineup of talks, hands-on sessions, networking, and major learning and career opportunities.
-- **Google Developer Groups on Campus IST (GDGoC IST)**: Highlight the phenomenal work of the GDGoC IST leadership team at the Institute of Space Technology—Campus Lead **Abdullah Asif**, Campus Co-Lead **Mashood Rana**, and Technical Operations Lead **Abdullah Latif**—and celebrate their remarkable global hackathon wins, including **GeoGemma** and international recognition in **Switzerland**.
+- **How AquaLoop Works & Why Impact Matters**: AquaLoop AI is a smart circular water management platform that closes the loop on building water usage through decentralized greywater recovery—capturing, filtering, and reusing non-potable water for flushing, cooling, and landscaping while keeping drinking water strictly isolated. Live ultrasonic tank and leak telemetry streams from ESP32 controllers with independent local hardware safety interlocks that guarantee instant fail-safe shutoff. An autonomous Google ADK AI agent powered by Gemini 3.1 Flash-Lite and Vertex AI runs demand forecasting, anomaly and leak triage, supply delay monitoring, and manager-approved tanker contingency planning. Every recovered liter relieves urban aquifers and overloaded WASA sewerage lines one-to-one in water-stressed Pakistani cities like Islamabad, Rawalpindi, Lahore, and Karachi, while the Tanker-Savings Civic Pledge lets facilities redirect a share of avoided private diesel tanker costs to clean-water NGOs like Alkhidmat Foundation and the Paani Project.
+- **Cloud & AI Architecture**: AquaLoop AI runs on **Google Cloud Run** (FastAPI backend API) and **Google AI Studio** (web operations console), orchestrating its autonomous **Google ADK** agent with **Gemini 3.1 Flash-Lite**, **Vertex AI**, and **Supabase PostgreSQL** backed by strict row-level security and deterministic water-planning guardrails.
 
 Rules:
 - Never fabricate sensor liters, telemetry readings, or claim a physical pump was started autonomously.
@@ -439,10 +443,19 @@ def normalize_audio_mime_type(
 def _resolve_voice_model_candidates(settings: Settings) -> list[str]:
     """Return ordered voice models with `VOICE_MODEL_NAME` as primary default.
 
-    Only appends `settings.gemini_model` as a fallback when explicitly configured
-    to a distinct non-placeholder model name.
+    On the Gemini Developer API (`GOOGLE_GENAI_USE_VERTEXAI=false`), automatically
+    includes `gemini-3.1-flash-lite-preview` and `gemini-2.5-flash` fallbacks so
+    404/400 model alias mismatches recover seamlessly, followed by any distinct
+    non-placeholder `settings.gemini_model`.
+
+    On Vertex AI (`GOOGLE_GENAI_USE_VERTEXAI=true`), appends `settings.gemini_model`
+    only when explicitly configured to a distinct non-placeholder model name.
     """
     candidates: list[str] = [VOICE_MODEL_NAME]
+    if not settings.google_genai_use_vertexai:
+        for fallback_model in DEVELOPER_API_VOICE_FALLBACK_MODELS:
+            if fallback_model not in candidates:
+                candidates.append(fallback_model)
     configured_fallback = (settings.gemini_model or "").strip()
     if (
         _is_configured_value(configured_fallback)
@@ -453,7 +466,7 @@ def _resolve_voice_model_candidates(settings: Settings) -> list[str]:
 
 
 def _should_fallback_voice_model(exc: Exception) -> bool:
-    """Return True if an upstream Vertex AI error is a 400/404 model/request mismatch."""
+    """Return True if an upstream Gemini/Vertex AI error is a 400/404 model/request mismatch."""
     code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
     if code in (400, 404):
         return True
@@ -649,10 +662,17 @@ class VoiceAssistantResult:
 
 
 def build_voice_genai_client(settings: Settings) -> genai.Client:
-    """Construct a `google-genai` client reusing GOOGLE_API_KEY + GOOGLE_GENAI_USE_VERTEXAI.
+    """Construct a `google-genai` client using configured API key and provider mode.
 
-    Falls back to optional VERTEX_API_KEY if GOOGLE_API_KEY is not configured, or GCP ADC
-    when GOOGLE_GENAI_USE_VERTEXAI=TRUE with GOOGLE_CLOUD_PROJECT + GOOGLE_CLOUD_LOCATION.
+    - When `GOOGLE_GENAI_USE_VERTEXAI=false` (default, or `GEMINI_USE_VERTEXAI=false`)
+      and `GOOGLE_API_KEY` / `GEMINI_API_KEY` is configured: constructs a Gemini
+      Developer API client (`vertexai=False, api_key=...`) without requiring GCP
+      `project` or `location`.
+    - When `GOOGLE_GENAI_USE_VERTEXAI=true` and `GOOGLE_API_KEY` is configured:
+      constructs a Vertex AI Express client (`vertexai=True, api_key=...`).
+    - Falls back to optional `VERTEX_API_KEY` if `GOOGLE_API_KEY` is unset, or GCP ADC
+      when `GOOGLE_GENAI_USE_VERTEXAI=true` with `GOOGLE_CLOUD_PROJECT` +
+      `GOOGLE_CLOUD_LOCATION`.
     """
     if _is_configured_secret(settings.google_api_key):
         assert settings.google_api_key is not None
@@ -1281,15 +1301,19 @@ async def process_voice_command(
         raise
     except Exception as exc:
         latency_ms = int(round((time.perf_counter() - started) * 1000))
+        provider_label = (
+            "Vertex AI" if settings.google_genai_use_vertexai else "Gemini Developer API"
+        )
         sys_logger.error(
-            "[BACKEND] [ERROR] Voice assistant Vertex AI call failed (model=%s, error_type=%s, message=%s, latency_ms=%d)",
+            "[BACKEND] [ERROR] Voice assistant %s call failed (model=%s, error_type=%s, message=%s, latency_ms=%d)",
+            provider_label,
             used_model,
             type(exc).__name__,
             _safe_exc_message(exc),
             latency_ms,
         )
         raise ServiceUnavailableError(
-            "Voice assistant could not reach Gemini Vertex AI. Please try again shortly.",
+            f"Voice assistant could not reach {provider_label}. Please try again shortly.",
             service="voice_assistant",
             extra_details={"error_type": type(exc).__name__},
         ) from exc

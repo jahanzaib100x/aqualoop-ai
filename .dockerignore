@@ -17,6 +17,14 @@
 .env.*
 **/.env
 **/.env.*
+render.env
+cloudrun-env.yaml
+cloudrun.api.env.yaml
+deploy_backend.ps1
+*.log
+render_last_3h.log
+system_execution.log
+New folder/
 *.local
 **/*.local
 *.pem

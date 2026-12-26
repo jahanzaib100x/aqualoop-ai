@@ -1,5 +1,4 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { DevFestBanner } from '../components/DevFestBanner'
 import { FloatingVoiceAssistant } from '../components/FloatingVoiceAssistant'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import { useAuth } from '../hooks/useAuthContext'
@@ -146,7 +145,6 @@ export default function MobileLayout() {
       </div>
 
       <div className="w-full sm:max-w-[480px] md:max-w-[560px] mt-sm px-3 sm:px-0 pb-[calc(6rem+env(safe-area-inset-bottom))] flex flex-col gap-sm">
-        <DevFestBanner compact />
         <GoogleTechFooter compact />
       </div>
 

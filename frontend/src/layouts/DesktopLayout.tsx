@@ -1,6 +1,5 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import AppButton from '../components/AppButton'
-import { DevFestBanner } from '../components/DevFestBanner'
 import { FloatingVoiceAssistant } from '../components/FloatingVoiceAssistant'
 import { GoogleTechFooter } from '../components/GoogleTechFooter'
 import MaterialIcon from '../components/MaterialIcon'
@@ -379,7 +378,6 @@ export default function DesktopLayout() {
           </span>
         </div>
 
-        <DevFestBanner />
         <GoogleTechFooter />
       </footer>
 

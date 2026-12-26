@@ -1,6 +1,14 @@
 .env
 .env.*
 !.env.example
+render.env
+cloudrun-env.yaml
+cloudrun.api.env.yaml
+deploy_backend.ps1
+*.log
+render_last_3h.log
+system_execution.log
+New folder/
 node_modules/
 dist/
 .venv/
